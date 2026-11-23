@@ -27,10 +27,20 @@ Guidelines for AI coding agents working in this Godot 4 repository (`Uncreative 
 
 This is a **split-screen hero tower defense + puzzle game**. The player "shifts" between solving puzzles and defending against incoming zombie waves—solving puzzles grants upgrades on the defense side, while escaped zombies sabotage the puzzle side.
 
-- **Zombie Defense Side:**
-  - Zombies follow a `Path2D` toward the bottom of the screen.
-  - If a zombie reaches the bottom of the screen, it floods over to the puzzle side and pushes the puzzle back by one step (one step per zombie).
-  - If the puzzle is pushed all the way back to the start, it is **Game Over**.
+- **Zombie Defense Side (Implemented Architecture):**
+  - **Key Scenes, Components & Resources:**
+    - `Levels/defense_level.tscn` + `defense_level.gd` (`@tool DefenseLevel`) — independently runnable left-side coordinator (also instanced inside `LeftViewport` of `Levels/game.tscn`). Syncs `TopLeftPath`, `TopPath`, and `TopRightPath` (`Path2D`) curves from `DefenseGrid` (including in the editor via `@tool`, with optional color-coded debug overlays), manages periodic zombie spawning, tracks `carried_turrets: Array[TurretData]` and `_placed_turrets`, renders a ghost `TurretPlacementPreview` on the focused buildable cell, spawns projectiles on the `Projectiles` (`z_index = 2`) layer, and emits both `DefenseLevel.zombie_escaped` and `GameEvents.zombie_escaped` when a zombie reaches the bottom-center exit.
+    - `Entities/Defense/defense_grid.tscn` + `defense_grid.gd` (`@tool DefenseGrid`) — procedurally generated `32×32` grid (`20×22` auto-fitted to `640×720`) backed by `AStar2D`. Connects three top window entries (`top-left`, `top`, `top-right`) at a dynamic `merge_row` in the upper third of the screen before winding down to the bottom-center exit with at least `min_clearance_cells = 2` empty buildable cells between parallel corridors and outer flanks. Non-path cells render as 2.5D raised tower platforms (`platform_elevation = 20`) via per-row Y-sorted drawers (`attach_raised_platform_container`), and grid-query helpers (`world_to_cell`, `is_buildable_world_pos`, `find_jump_landing`, `get_default_player_spawn_cell`) keep `DefensePlayer` decoupled for a future `TileMapLayer` visual refactor.
+    - `Entities/Player/defense_player.tscn` + `defense_player.gd` (`DefensePlayer extends CharacterBody2D`) — normalized top-down movement (`Input.get_vector` on `defense_left/right/up/down`) restricted to raised buildable platforms (`PlatformEntities`, `z_index = 1`, `y_sort_enabled = true`). Auto-jumps across sunken zombie path ledges via grid-query lookahead with a parabolic height arc, player/shadow scaling, and landing squash. Emits `place_turret_requested` (`defense_attack`) and `pickup_turret_requested` (`defense_interact`). When no turrets remain in `carried_turrets`, activates its held gun (`Sprite2D/HandAnchor/WeaponSprite` + `Muzzle` + `TurretAttackComponent`), auto-targets the nearest zombie, draws a red targeting circle over the aimed zombie, and fires through the shared projectile pipeline.
+    - `Entities/Zombie/zombie.tscn` + `zombie.gd` (`Zombie extends PathFollow2D`) — follows its parent `Path2D` (`rotates = false`, `loop = false`, `cubic_interp = false`), belongs to the `"zombies"` group, has a `Hitbox` (`Area2D`, collision layer 2), `HealthComponent`, and `StatusEffectComponent` (for DoT), flashes red on damage, dies at `0` health, and emits `reached_exit` + calls `queue_free()` at the bottom-center exit.
+    - `Entities/Towers/turret.tscn` + `turret.gd` (`Turret`) — composed of separate `BaseSprite` and rotating `TopSprite` (`Muzzle` child) plus `TurretAttackComponent`. Tracks the nearest zombie in range, supports live upgrades via `apply_turret_data(TurretData)`, and supports ghost placement previews via `set_preview_mode(true)`.
+    - `Entities/Towers/turret_projectile.tscn` + `turret_projectile.gd` (`TurretProjectile extends Area2D`) — collision mask 2 projectile configured via `ProjectileData` supporting direct damage, travel speed, splash AoE (`splash_radius`, `splash_damage`), and DoT (`dot_damage_per_tick`, `dot_tick_interval`, `dot_duration`).
+    - `Components/turret_attack_component.tscn` + `.gd` (`TurretAttackComponent`) — reusable nearest-zombie targeting and fire-cooldown component shared by `Turret` and `DefensePlayer`.
+    - `Components/status_effect_component.tscn` + `.gd` (`StatusEffectComponent`) — reusable DoT ticker component emitting `dot_tick(damage)` upward.
+    - `Resources/projectile_data.gd` (`ProjectileData`, default `default_bullet.tres`), `Resources/turret_data.gd` (`TurretData`, default `default_turret.tres`), and `Resources/weapon_data.gd` (`WeaponData`, default `default_gun.tres`).
+  - **Core Loop Notes:**
+    - If a zombie reaches the bottom-center exit, it fires `GameEvents.zombie_escaped` (not yet connected to `PuzzleLevel.knock_back_one_step()`, which will eventually push the puzzle back one step per escaped zombie; reaching the start triggers **Game Over**).
+    - Future planned work: player inventory UI for scrolling/equipping turrets, weapons, and upgrades; migrating `DefenseGrid` visuals to `TileMapLayer` once final art is ready.
 - **Puzzle Side (Implemented Architecture):**
   - **Key Scenes & Components:**
     - `Levels/puzzle_level.tscn` + `puzzle_level.gd` (`PuzzleLevel`) — independently runnable right-side coordinator (also instanced inside `RightViewport` of `Levels/game.tscn`). Tracks `completed_levels`, `current_upgrade_tier`, `_last_checkpoint_step`, `_visited_branches`, and `_move_history` (with `knock_back_one_step()` ready for zombie escape knockback).
@@ -52,7 +62,7 @@ This is a **split-screen hero tower defense + puzzle game**. The player "shifts"
   - The main scene composes them side-by-side at `1280×720` total resolution using `SubViewportContainer` + `SubViewport` nodes, split evenly in half (`640×720` each).
   - Each side (defense and puzzle) has its own `Camera2D` sized to **exactly half the width of the main game viewport** (`640×720`), aligned to the `16×16` tile grid.
 - **Cross-Mode Communication (Autoload Signal Bus):**
-  - All communication between the puzzle side and the defense side must go through **signals** on an **autoload signal bus** (avoid direct node-path coupling between the two modes so both scenes remain independently runnable).
+  - All communication between the puzzle side and the defense side must go through **signals** on the `GameEvents` autoload signal bus (`Autoloads/game_events.gd`, registered in `project.godot` under `[autoload]`) so both modes stay decoupled and independently runnable. Currently declares `signal zombie_escaped()`.
 
 ---
 

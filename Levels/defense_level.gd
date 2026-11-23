@@ -7,9 +7,21 @@ extends Node2D
 
 ## Emitted when a zombie reaches the bottom-center exit.
 signal zombie_escaped()
+## Emitted when the player places a turret on a buildable cell.
+signal turret_placed(cell: Vector2i, turret: Turret)
+## Emitted when the player picks up a placed turret back into their carried pool.
+signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
 
 ## Scene instantiated when spawning zombies along the Path2D lanes.
 @export var zombie_scene: PackedScene = preload("res://Entities/Zombie/zombie.tscn")
+## Scene instantiated when placing defense turrets.
+@export var turret_scene: PackedScene = preload("res://Entities/Towers/turret.tscn")
+## Default TurretData resource granted to the player at the start of the defense level.
+@export var default_turret_data: TurretData = preload("res://Resources/default_turret.tres")
+## Number of starting turrets the player can place right away.
+@export_range(0, 12, 1) var starting_turret_count: int = 3
+## Maximum distance in pixels from the player to pick up a placed turret with defense_interact.
+@export_range(16.0, 96.0, 4.0) var turret_pickup_radius: float = 40.0
 ## Automatically spawn zombies periodically so the defense lane is active immediately.
 @export var auto_spawn_enabled: bool = true
 ## Delay in seconds between spawned zombies.
@@ -38,17 +50,28 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 	Vector2(3.0, 2.0),
 ]
 
+const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
+const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
+
 @onready var defense_grid: DefenseGrid = $DefenseGrid
 @onready var raised_platforms: Node2D = $WorldEntities/RaisedPlatforms
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
 @onready var top_path: Path2D = $WorldEntities/Paths/TopPath
 @onready var top_right_path: Path2D = $WorldEntities/Paths/TopRightPath
+@onready var platform_entities: Node2D = $PlatformEntities
 @onready var defense_player: DefensePlayer = $PlatformEntities/DefensePlayer
+@onready var projectiles_container: Node2D = $Projectiles
 @onready var spawn_timer: Timer = $SpawnTimer
 
+## Turret configurations currently carried by the player (ready to plug into a future inventory UI).
+var carried_turrets: Array[TurretData] = []
+
 var _entry_paths: Array[Path2D] = []
+var _placed_turrets: Dictionary = {}
 var _next_spawn_index: int = 0
 var _debug_overlay: Node2D = null
+var _placement_preview: Turret = null
+var _preview_data: TurretData = null
 
 
 class _PathDebugOverlay extends Node2D:
@@ -71,11 +94,24 @@ func _ready() -> void:
 		return
 
 	defense_grid.attach_raised_platform_container(raised_platforms)
+	_init_starting_turrets()
+	_create_placement_preview()
+	defense_player.place_turret_requested.connect(_on_player_place_turret_requested)
+	defense_player.pickup_turret_requested.connect(_on_player_pickup_turret_requested)
+	defense_player.projectile_fired.connect(_on_turret_projectile_fired)
+	defense_player.set_gun_active(carried_turrets.is_empty())
+
 	spawn_timer.wait_time = spawn_interval
 	spawn_timer.timeout.connect(_on_spawn_timer_timeout)
 	if auto_spawn_enabled:
 		spawn_zombie(0)
 		spawn_timer.start()
+
+
+func _process(_delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	_update_placement_preview()
 
 
 ## Spawns a zombie on the given entry lane (0 = top-left, 1 = top, 2 = top-right; -1 = cycle).
@@ -162,3 +198,113 @@ func _on_zombie_reached_exit(_zombie: Zombie) -> void:
 		return
 	zombie_escaped.emit()
 	GameEvents.zombie_escaped.emit()
+
+
+func _init_starting_turrets() -> void:
+	carried_turrets.clear()
+	if default_turret_data == null:
+		return
+	for _i: int in range(starting_turret_count):
+		carried_turrets.append(default_turret_data.duplicate(true) as TurretData)
+
+
+func _create_placement_preview() -> void:
+	if turret_scene == null or platform_entities == null:
+		return
+	var preview: Turret = turret_scene.instantiate() as Turret
+	preview.name = "TurretPlacementPreview"
+	preview.set_preview_mode(true)
+	preview.set_platform_elevation(float(defense_grid.platform_elevation))
+	preview.visible = false
+	platform_entities.add_child(preview)
+	_placement_preview = preview
+
+
+func _update_placement_preview() -> void:
+	if _placement_preview == null or defense_player == null or defense_grid == null:
+		return
+
+	if carried_turrets.is_empty() or defense_player.is_jumping():
+		_placement_preview.visible = false
+		return
+
+	var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
+	if not defense_grid.is_buildable_cell(cell):
+		_placement_preview.visible = false
+		return
+
+	var next_data: TurretData = carried_turrets[carried_turrets.size() - 1]
+	if next_data != _preview_data:
+		_preview_data = next_data
+		_placement_preview.apply_turret_data(next_data)
+
+	_placement_preview.set_platform_elevation(float(defense_grid.platform_elevation))
+	_placement_preview.global_position = defense_grid.cell_to_world(cell)
+	_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE if _placed_turrets.has(cell) else PREVIEW_VALID_MODULATE
+	_placement_preview.visible = true
+
+
+func _on_player_place_turret_requested(world_pos: Vector2) -> void:
+	if turret_scene == null or carried_turrets.is_empty():
+		return
+
+	var cell: Vector2i = defense_grid.world_to_cell(world_pos)
+	if not defense_grid.is_buildable_cell(cell) or _placed_turrets.has(cell):
+		return
+
+	var data: TurretData = carried_turrets.pop_back()
+	var turret: Turret = turret_scene.instantiate() as Turret
+	turret.grid_cell = cell
+	turret.global_position = defense_grid.cell_to_world(cell)
+	turret.set_platform_elevation(float(defense_grid.platform_elevation))
+	turret.turret_data = data
+	turret.projectile_fired.connect(_on_turret_projectile_fired)
+	platform_entities.add_child(turret)
+
+	_placed_turrets[cell] = turret
+	defense_player.set_gun_active(carried_turrets.is_empty())
+	turret_placed.emit(cell, turret)
+
+
+func _on_player_pickup_turret_requested(world_pos: Vector2) -> void:
+	if _placed_turrets.is_empty():
+		return
+
+	var target_cell: Vector2i = defense_grid.world_to_cell(world_pos)
+	if not _placed_turrets.has(target_cell):
+		# Fall back to the nearest placed turret within turret_pickup_radius for responsive pickup.
+		var best_dist_sq: float = turret_pickup_radius * turret_pickup_radius
+		var found_cell: Vector2i = Vector2i(-1, -1)
+		for cell_variant: Variant in _placed_turrets.keys():
+			var cell: Vector2i = cell_variant
+			var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(cell))
+			if dist_sq <= best_dist_sq:
+				best_dist_sq = dist_sq
+				found_cell = cell
+		if found_cell == Vector2i(-1, -1):
+			return
+		target_cell = found_cell
+
+	var turret: Turret = _placed_turrets[target_cell] as Turret
+	_placed_turrets.erase(target_cell)
+	if turret != null and is_instance_valid(turret):
+		var saved_data: TurretData = turret.turret_data
+		if saved_data != null:
+			carried_turrets.append(saved_data)
+		turret.queue_free()
+		defense_player.set_gun_active(carried_turrets.is_empty())
+		turret_picked_up.emit(target_cell, saved_data)
+
+
+func _on_turret_projectile_fired(
+	projectile_scene: PackedScene,
+	projectile_data: ProjectileData,
+	muzzle_pos: Vector2,
+	direction: Vector2
+) -> void:
+	if projectile_scene == null or projectiles_container == null:
+		return
+
+	var projectile: TurretProjectile = projectile_scene.instantiate() as TurretProjectile
+	projectiles_container.add_child(projectile)
+	projectile.setup(projectile_data, direction, muzzle_pos)

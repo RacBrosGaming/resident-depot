@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProjectileData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Resources/projectile_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-bullet-16x16.svg" id="2_texture"]
+
+[resource]
+script = ExtResource("1_script")
+damage = 1
+speed = 380.0
+max_lifetime = 2.5
+texture = ExtResource("2_texture")
+tint = Color(1, 1, 1, 1)
+splash_radius = 0.0
+splash_damage = 0
+dot_damage_per_tick = 0
+dot_tick_interval = 0.5
+dot_duration = 0.0

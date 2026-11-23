@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TurretData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Resources/turret_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Resources/default_bullet.tres" id="2_projectile"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-turret-base-32x32.svg" id="3_base"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-turret-top-32x32.svg" id="4_top"]
+
+[resource]
+script = ExtResource("1_script")
+turret_name = "Basic Turret"
+fire_cooldown = 0.75
+detection_range = 200.0
+rotation_speed = 14.0
+projectile_data = ExtResource("2_projectile")
+base_texture = ExtResource("3_base")
+top_texture = ExtResource("4_top")
+base_tint = Color(1, 1, 1, 1)
+top_tint = Color(1, 1, 1, 1)

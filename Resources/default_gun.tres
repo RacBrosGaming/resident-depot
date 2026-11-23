@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Resources/weapon_data.gd" id="1_script"]
+[ext_resource type="Resource" path="res://Resources/default_bullet.tres" id="2_projectile"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-gun-24x12.svg" id="3_texture"]
+
+[resource]
+script = ExtResource("1_script")
+weapon_name = "Sidearm"
+fire_cooldown = 0.4
+detection_range = 220.0
+projectile_data = ExtResource("2_projectile")
+texture = ExtResource("3_texture")
+tint = Color(1, 1, 1, 1)

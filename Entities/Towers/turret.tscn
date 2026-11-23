@@ -1,0 +1,22 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Entities/Towers/turret.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-turret-base-32x32.svg" id="2_base_tex"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-turret-top-32x32.svg" id="3_top_tex"]
+[ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="4_attack"]
+
+[node name="Turret" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="BaseSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -20)
+texture = ExtResource("2_base_tex")
+
+[node name="TopSprite" type="Sprite2D" parent="."]
+position = Vector2(0, -22)
+texture = ExtResource("3_top_tex")
+
+[node name="Muzzle" type="Marker2D" parent="TopSprite"]
+position = Vector2(14, 0)
+
+[node name="TurretAttackComponent" parent="." instance=ExtResource("4_attack")]
