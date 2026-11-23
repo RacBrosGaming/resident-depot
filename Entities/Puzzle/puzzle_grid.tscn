@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://boi0um27upc0k"]
+
+[ext_resource type="Script" uid="uid://da5icyl3604lj" path="res://Entities/Puzzle/puzzle_grid.gd" id="1_script"]
+
+[node name="PuzzleGrid" type="Node2D" unique_id=1014108829]
+script = ExtResource("1_script")

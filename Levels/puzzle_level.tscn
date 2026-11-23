@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://oqswsftj5h6y"]
+
+[ext_resource type="Script" uid="uid://jp38da8or0lc" path="res://Levels/puzzle_level.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://boi0um27upc0k" path="res://Entities/Puzzle/puzzle_grid.tscn" id="2_grid"]
+[ext_resource type="PackedScene" path="res://Entities/Puzzle/puzzle_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://Entities/Puzzle/upgrade_box.tscn" id="4_box"]
+
+[node name="PuzzleLevel" type="Node2D" unique_id=1697284931]
+script = ExtResource("1_script")
+scale_entities_to_cell_size = false
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=2128173405]
+position = Vector2(320, 360)
+
+[node name="PuzzleGrid" parent="." unique_id=2040477256 instance=ExtResource("2_grid")]
+
+[node name="Entities" type="Node2D" parent="." unique_id=24679010]
+y_sort_enabled = true
+
+[node name="PuzzlePlayer" parent="Entities" unique_id=1328054681 instance=ExtResource("3_player")]
+position = Vector2(352, 616)
+
+[node name="UpgradeBox" parent="Entities" unique_id=616810841 instance=ExtResource("4_box")]
+position = Vector2(352, 552)

@@ -1,0 +1,45 @@
+[gd_scene load_steps=2 format=3 uid="uid://civokwm4fm3js"]
+
+[ext_resource type="PackedScene" path="res://Levels/puzzle_level.tscn" id="1_puzzle_level"]
+
+[node name="Game" type="Node" unique_id=685257393]
+
+[node name="SplitScreenRoot" type="HBoxContainer" parent="." unique_id=1234553257]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="LeftViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=85480224]
+physics_interpolation_mode = 1
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+stretch = true
+
+[node name="LeftViewport" type="SubViewport" parent="SplitScreenRoot/LeftViewportContainer" unique_id=92099070]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+size = Vector2i(640, 720)
+render_target_update_mode = 4
+
+[node name="RightViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=639837205]
+physics_interpolation_mode = 1
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+stretch = true
+
+[node name="RightViewport" type="SubViewport" parent="SplitScreenRoot/RightViewportContainer" unique_id=241997087]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+size = Vector2i(640, 720)
+render_target_update_mode = 4
+
+[node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" instance=ExtResource("1_puzzle_level")]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1187928451]

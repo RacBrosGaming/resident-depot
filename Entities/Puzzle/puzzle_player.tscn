@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Entities/Puzzle/puzzle_player.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-puzzle-player-32x64.svg" id="2_texture"]
+[ext_resource type="PackedScene" path="res://Components/grid_movement_component.tscn" id="3_grid_movement"]
+
+[node name="PuzzlePlayer" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -16)
+texture = ExtResource("2_texture")
+
+[node name="GridMovementComponent" parent="." instance=ExtResource("3_grid_movement")]
