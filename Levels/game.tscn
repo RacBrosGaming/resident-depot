@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://civokwm4fm3js"]
+[gd_scene load_steps=3 format=3 uid="uid://civokwm4fm3js"]
 
 [ext_resource type="PackedScene" path="res://Levels/puzzle_level.tscn" id="1_puzzle_level"]
+[ext_resource type="PackedScene" path="res://Levels/defense_level.tscn" id="2_defense_level"]
 
 [node name="Game" type="Node" unique_id=685257393]
 
@@ -25,6 +26,8 @@ handle_input_locally = false
 snap_2d_transforms_to_pixel = true
 size = Vector2i(640, 720)
 render_target_update_mode = 4
+
+[node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" instance=ExtResource("2_defense_level")]
 
 [node name="RightViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=639837205]
 physics_interpolation_mode = 1

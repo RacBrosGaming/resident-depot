@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bapqw7hpq356r"]
+
+[ext_resource type="Script" uid="uid://cs6u8iutd1d6" path="res://Entities/Defense/defense_grid.gd" id="1_script"]
+
+[node name="DefenseGrid" type="Node2D" unique_id=1877909949]
+script = ExtResource("1_script")

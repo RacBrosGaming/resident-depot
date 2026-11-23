@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Entities/Zombie/zombie.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-zombie-32x64.svg" id="2_texture"]
+[ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="3_health"]
+
+[node name="Zombie" type="PathFollow2D"]
+y_sort_enabled = true
+rotates = false
+cubic_interp = false
+loop = false
+script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -16)
+texture = ExtResource("2_texture")
+
+[node name="HealthComponent" parent="." instance=ExtResource("3_health")]
+max_health = 3

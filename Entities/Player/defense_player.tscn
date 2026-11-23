@@ -1,0 +1,23 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Entities/Player/defense_player.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-defense-player-32x64.svg" id="2_texture"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
+radius = 8.0
+
+[node name="DefensePlayer" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_foot")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+position = Vector2(0, -10)
+color = Color(0, 0, 0, 0.55)
+polygon = PackedVector2Array(-11, 0, -9.5, -2.5, -5.5, -4, 0, -4.5, 5.5, -4, 9.5, -2.5, 11, 0, 9.5, 2.5, 5.5, 4, 0, 4.5, -5.5, 4, -9.5, 2.5)
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+position = Vector2(0, -36)
+texture = ExtResource("2_texture")
