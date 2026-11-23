@@ -154,15 +154,16 @@ func regenerate(override_seed: int = -1) -> void:
 func _recalculate_grid_dimensions() -> void:
 	var full_width: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 1280))
 	var full_height: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 720))
-	half_viewport_size = Vector2i(maxi(cell_size * 7, full_width / 2), maxi(cell_size * 7, full_height))
+	var half_width: int = floori(float(full_width) * 0.5)
+	half_viewport_size = Vector2i(maxi(cell_size * 7, half_width), maxi(cell_size * 7, full_height))
 
-	grid_columns = maxi(7, half_viewport_size.x / cell_size)
-	grid_rows = maxi(7, half_viewport_size.y / cell_size)
+	grid_columns = maxi(7, floori(float(half_viewport_size.x) / float(cell_size)))
+	grid_rows = maxi(7, floori(float(half_viewport_size.y) / float(cell_size)))
 
 	var extra_x: int = maxi(0, half_viewport_size.x - grid_columns * cell_size)
 	var extra_y: int = maxi(0, half_viewport_size.y - grid_rows * cell_size)
 	# Split any leftover pixels evenly to center the grid within the half-viewport.
-	grid_offset = Vector2(float(extra_x / 2), float(extra_y / 2))
+	grid_offset = Vector2(floorf(float(extra_x) * 0.5), floorf(float(extra_y) * 0.5))
 
 
 ## Updates the currently occupied player and box cells to highlight nearby directional arrows.
@@ -181,7 +182,7 @@ func cell_to_id(cell: Vector2i) -> int:
 
 ## Converts an AStar2D point ID back to its grid cell coordinate.
 func id_to_cell(point_id: int) -> Vector2i:
-	return Vector2i(point_id % grid_columns, point_id / grid_columns)
+	return Vector2i(point_id % grid_columns, floori(float(point_id) / float(grid_columns)))
 
 
 ## Converts a logical grid cell coordinate to its world-space center.
@@ -230,7 +231,7 @@ func find_cell_path(from_cell: Vector2i, to_cell: Vector2i) -> Array[Vector2i]:
 ## Returns the starting cell for the player (first cell on the main path).
 func get_start_player_cell() -> Vector2i:
 	if main_path.is_empty():
-		return Vector2i(grid_columns / 2, grid_rows - 2)
+		return Vector2i(floori(float(grid_columns) * 0.5), grid_rows - 2)
 	return main_path[0]
 
 
@@ -244,7 +245,7 @@ func get_start_box_cell() -> Vector2i:
 ## Returns the top-center door cell at the end of the main path.
 func get_door_cell() -> Vector2i:
 	if main_path.is_empty():
-		return Vector2i(grid_columns / 2, 0)
+		return Vector2i(floori(float(grid_columns) * 0.5), 0)
 	return main_path[main_path.size() - 1]
 
 
@@ -418,7 +419,7 @@ func _draw_step_arrow(from_cell: Vector2i, to_cell: Vector2i, is_branch: bool) -
 
 
 func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Vector2i]:
-	var center_col: int = grid_columns / 2
+	var center_col: int = floori(float(grid_columns) * 0.5)
 	var door_cell: Vector2i = Vector2i(center_col, 0)
 	var pre_door_cell: Vector2i = Vector2i(center_col, 1)
 
@@ -461,7 +462,7 @@ func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Ar
 		desired_steps = rng.randi_range(min_main_steps, max_main_steps)
 	elif min_main_steps > 0 and max_main_steps < 0:
 		var min_bound: int = maxi(min_main_steps, current_steps)
-		var bonus_cap: int = maxi(8, (grid_columns + grid_rows) / 2)
+		var bonus_cap: int = maxi(8, floori(float(grid_columns + grid_rows) * 0.5))
 		desired_steps = rng.randi_range(min_bound, min_bound + bonus_cap)
 	else:
 		desired_steps = current_steps + rng.randi_range(4, maxi(6, grid_columns))
@@ -493,18 +494,18 @@ func _try_expand_path_by_two(
 			Vector2i(seg_dir.y, -seg_dir.x),
 		]
 		for p: Vector2i in perps:
-			var c1: Vector2i = a + p
-			var c2: Vector2i = b + p
-			if not _is_interior_cell(c1) or not _is_interior_cell(c2):
+			var cand_c1: Vector2i = a + p
+			var cand_c2: Vector2i = b + p
+			if not _is_interior_cell(cand_c1) or not _is_interior_cell(cand_c2):
 				continue
-			if occupied.has(c1) or occupied.has(c2):
+			if occupied.has(cand_c1) or occupied.has(cand_c2):
 				continue
-			if _count_occupied_neighbors(c1, occupied) != 1 or _count_occupied_neighbors(c2, occupied) != 1:
+			if _count_occupied_neighbors(cand_c1, occupied) != 1 or _count_occupied_neighbors(cand_c2, occupied) != 1:
 				continue
 			candidates.append({
 				"index": i,
-				"c1": c1,
-				"c2": c2,
+				"c1": cand_c1,
+				"c2": cand_c2,
 			})
 
 	if candidates.is_empty():
@@ -512,12 +513,12 @@ func _try_expand_path_by_two(
 
 	var pick: Dictionary = candidates[rng.randi_range(0, candidates.size() - 1)]
 	var insert_idx: int = pick["index"] + 1
-	var c1: Vector2i = pick["c1"]
-	var c2: Vector2i = pick["c2"]
-	path.insert(insert_idx, c2)
-	path.insert(insert_idx, c1)
-	occupied[c1] = true
-	occupied[c2] = true
+	var chosen_c1: Vector2i = pick["c1"]
+	var chosen_c2: Vector2i = pick["c2"]
+	path.insert(insert_idx, chosen_c2)
+	path.insert(insert_idx, chosen_c1)
+	occupied[chosen_c1] = true
+	occupied[chosen_c2] = true
 	return true
 
 

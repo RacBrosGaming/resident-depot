@@ -71,7 +71,7 @@ func _ready() -> void:
 
 ## Returns the target cell size for the current number of completed puzzle levels.
 func get_current_difficulty_cell_size() -> int:
-	var steps: int = completed_levels / cell_size_levels_per_step
+	var steps: int = floori(float(completed_levels) / float(cell_size_levels_per_step))
 	return maxi(min_cell_size, starting_cell_size + steps * cell_size_modifier)
 
 

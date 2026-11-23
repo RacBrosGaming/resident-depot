@@ -85,10 +85,10 @@ Use the bundled Godot binary at `.\.binary\Godot.exe` from the project root.
 ".\.binary\Godot.exe" --headless --path "." "res://relative/path/to/scene.tscn" --quit-after 1 > godot_stdout.log 2> godot_stderr.log
 ```
 
-For standalone scripts:
+For standalone scripts (checks for both parse errors and GDScript warnings):
 
 ```powershell
-".\.binary\Godot.exe" --headless --path "." "res://relative/path/to/script.gd" --quit-after 1 > godot_stdout.log 2> godot_stderr.log
+".\.binary\Godot.exe" --headless --path "." --check-only --script "res://relative/path/to/script.gd" > godot_stdout.log 2> godot_stderr.log
 ```
 
 ### 2. Full-Project Headless Run
@@ -119,7 +119,7 @@ New-Item -ItemType Directory -Force -Path $env:APPDATA, $env:LOCALAPPDATA | Out-
 ### 4. Validation Rules & Log Cleanup
 
 - **Always inspect `godot_stderr.log`** (and `godot_stdout.log` when checking runtime output).
-- **Fail on errors:** Any `ERROR:`, `SCRIPT ERROR:`, or `Parse Error` in `godot_stderr.log` is a validation failure — fix the cause and re-run validation until stderr is clean.
+- **Zero errors and zero warnings:** Any `ERROR:`, `SCRIPT ERROR:`, `Parse Error`, or `WARNING:` (including GDScript warnings such as `INTEGER_DIVISION`, `CONFUSABLE_LOCAL_DECLARATION`, `UNUSED_VARIABLE`, etc.) in `godot_stderr.log` is a validation failure — fix the cause (do not silence warnings lazily) and re-run validation until stderr is completely clean.
 - **Clean up logs:** Always delete temporary `godot_stdout.log` and `godot_stderr.log` files after inspection so the working tree stays clean.
 
 ---
