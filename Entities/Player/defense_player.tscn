@@ -229,14 +229,13 @@ polygon = PackedVector2Array(-8, 0, -7, -2, -4, -3, 0, -3.5, 4, -3, 7, -2, 8, 0,
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=709789449]
 position = Vector2(0, -24)
 sprite_frames = SubResource("SpriteFrames_defense_player")
-animation = &"idle_up"
+animation = &"idle_down"
 autoplay = "idle_down"
 
 [node name="HandAnchor" type="Marker2D" parent="AnimatedSprite2D" unique_id=898958633]
-position = Vector2(8, 16)
+position = Vector2(10, 17)
 
 [node name="WeaponSprite" type="Sprite2D" parent="AnimatedSprite2D/HandAnchor" unique_id=2016131756]
-visible = false
 texture = ExtResource("3_gun_tex")
 offset = Vector2(4.5, -1.5)
 

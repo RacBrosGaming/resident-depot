@@ -20,6 +20,8 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 @export_group("Weapon")
 ## Active WeaponData resource used when the player has no turrets left to place.
 @export var weapon_data: WeaponData = preload("res://Resources/default_gun.tres")
+## Inward X offset (in pixels) applied to HandAnchor when walking/idling left or right in side profile.
+@export_range(0.0, 12.0, 0.5) var side_hand_inset: float = 8.0
 
 @export_group("Movement")
 ## Top-down walking speed in pixels per second (diagonals are normalized).
@@ -43,6 +45,7 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 
 const JUMP_COOLDOWN_DURATION: float = 0.08
 const GUN_SWITCH_DELAY: float = 0.15
+const AIM_FLIP_HYSTERESIS: float = 6.0
 const RETICLE_RADIUS: float = 9.0
 const RETICLE_COLOR: Color = Color(1.0, 0.2, 0.2, 0.92)
 
@@ -69,6 +72,7 @@ var _land_tween: Tween = null
 var _gun_active: bool = false
 var _gun_switch_timer: float = 0.0
 var _current_target: Node2D = null
+var _aiming_left: bool = false
 var _hand_anchor_base_pos: Vector2 = Vector2.ZERO
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_shadow_pos: Vector2 = Vector2.ZERO
@@ -351,25 +355,50 @@ func _update_gun_targeting() -> void:
 	if not _gun_active:
 		return
 
-	var origin: Vector2 = hand_anchor.global_position if hand_anchor != null else global_position
-	_current_target = attack_component.find_nearest_target(origin)
+	# Use the player's stable body center (not the moving HandAnchor) for target acquisition
+	# and left/right hand-side selection with hysteresis so targets directly above/below don't jitter.
+	var body_origin: Vector2 = sprite.global_position if sprite != null else global_position
+	_current_target = attack_component.find_nearest_target(body_origin)
 
-	var aim_dir: Vector2 = facing_direction
 	if _current_target != null and is_instance_valid(_current_target):
 		var target_pos: Vector2 = _get_target_world_pos(_current_target)
-		var to_target: Vector2 = target_pos - origin
+		var dx: float = target_pos.x - body_origin.x
+		if _aiming_left and dx > AIM_FLIP_HYSTERESIS:
+			_aiming_left = false
+		elif not _aiming_left and dx < -AIM_FLIP_HYSTERESIS:
+			_aiming_left = true
+	else:
+		if _aiming_left and facing_direction.x > 0.2:
+			_aiming_left = false
+		elif not _aiming_left and facing_direction.x < -0.2:
+			_aiming_left = true
+
+	if hand_anchor != null:
+		var side_profile: bool = absf(facing_direction.x) > absf(facing_direction.y)
+		if side_profile:
+			# Keep the gun anchored on the visible side arm rather than flipping sides with aim.
+			var side_x: float = maxf(0.0, absf(_hand_anchor_base_pos.x) - side_hand_inset)
+			hand_anchor.position = Vector2(
+				-side_x if facing_direction.x > 0.0 else side_x,
+				_hand_anchor_base_pos.y
+			)
+		else:
+			hand_anchor.position = Vector2(
+				-absf(_hand_anchor_base_pos.x) if _aiming_left else absf(_hand_anchor_base_pos.x),
+				_hand_anchor_base_pos.y
+			)
+
+	var aim_origin: Vector2 = hand_anchor.global_position if hand_anchor != null else body_origin
+	var aim_dir: Vector2 = facing_direction
+	if _current_target != null and is_instance_valid(_current_target):
+		var to_target: Vector2 = _get_target_world_pos(_current_target) - aim_origin
 		if not to_target.is_zero_approx():
 			aim_dir = to_target.normalized()
 
-	var aiming_left: bool = aim_dir.x < 0.0
-	if hand_anchor != null:
-		hand_anchor.position = Vector2(
-			-absf(_hand_anchor_base_pos.x) if aiming_left else absf(_hand_anchor_base_pos.x),
-			_hand_anchor_base_pos.y
-		)
 	if weapon_sprite != null:
 		weapon_sprite.rotation = aim_dir.angle()
-		weapon_sprite.flip_v = aiming_left
+		weapon_sprite.flip_v = false
+		weapon_sprite.scale = Vector2(1.0, -1.0 if _aiming_left else 1.0)
 
 	queue_redraw()
 
