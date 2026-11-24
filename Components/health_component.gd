@@ -13,8 +13,8 @@ signal depleted()
 ## Maximum health value.
 @export_range(1, 100, 1) var max_health: int = 3
 
-## Current remaining health.
-var current_health: int = 3
+## Current remaining health (initialized from max_health in _ready).
+var current_health: int = 0
 
 
 func _ready() -> void:

@@ -60,7 +60,9 @@ func apply_dot(damage_per_tick: int, tick_interval: float, duration: float) -> v
 
 ## Returns the world-space center of the zombie's torso for turret aiming and splash distance checks.
 func get_target_position() -> Vector2:
-	return global_position + Vector2(0.0, -16.0)
+	if sprite != null:
+		return sprite.global_position
+	return global_position + Vector2(0.0, -16.0 * scale.y)
 
 
 func _cache_path_length() -> void:

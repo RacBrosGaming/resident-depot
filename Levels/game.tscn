@@ -1,9 +1,11 @@
-[gd_scene load_steps=3 format=3 uid="uid://civokwm4fm3js"]
+[gd_scene load_steps=4 format=3 uid="uid://civokwm4fm3js"]
 
+[ext_resource type="Script" path="res://Levels/game.gd" id="1_game_script"]
 [ext_resource type="PackedScene" path="res://Levels/puzzle_level.tscn" id="1_puzzle_level"]
 [ext_resource type="PackedScene" path="res://Levels/defense_level.tscn" id="2_defense_level"]
 
 [node name="Game" type="Node" unique_id=685257393]
+script = ExtResource("1_game_script")
 
 [node name="SplitScreenRoot" type="HBoxContainer" parent="." unique_id=1234553257]
 anchors_preset = 15
@@ -24,10 +26,16 @@ stretch = true
 [node name="LeftViewport" type="SubViewport" parent="SplitScreenRoot/LeftViewportContainer" unique_id=92099070]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
-size = Vector2i(640, 720)
+size = Vector2i(616, 720)
 render_target_update_mode = 4
 
 [node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" instance=ExtResource("2_defense_level")]
+
+[node name="CenterSeparator" type="ColorRect" parent="SplitScreenRoot"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_vertical = 3
+color = Color(0.08, 0.1, 0.14, 1)
 
 [node name="RightViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=639837205]
 physics_interpolation_mode = 1
@@ -40,7 +48,7 @@ stretch = true
 [node name="RightViewport" type="SubViewport" parent="SplitScreenRoot/RightViewportContainer" unique_id=241997087]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
-size = Vector2i(640, 720)
+size = Vector2i(616, 720)
 render_target_update_mode = 4
 
 [node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" instance=ExtResource("1_puzzle_level")]

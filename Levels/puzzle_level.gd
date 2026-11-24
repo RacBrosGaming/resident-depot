@@ -21,34 +21,31 @@ signal upgrade_lost(reset_step: int)
 signal pushed_back_to_start()
 
 @export_group("Difficulty Scaling")
-## Starting grid cell size on level 1.
-@export var starting_cell_size: int = 64
-## Cell size change applied every cell_size_levels_per_step levels (negative shrinks cells).
-@export var cell_size_modifier: int = -16
+## Cell size change applied every cell_size_levels_per_step levels (0 keeps the fixed 10x10 retro grid).
+@export var cell_size_modifier: int = 0
 ## Number of completed levels before applying cell_size_modifier.
 @export_range(1, 20, 1) var cell_size_levels_per_step: int = 2
-## Minimum allowed cell size.
+## Minimum allowed cell size if cell_size_modifier is negative.
 @export var min_cell_size: int = 32
 
 ## Starting main-path step count on level 1 (ignoring branches).
-@export var starting_step_target: int = 16
+@export var starting_step_target: int = 14
 ## Steps added to the main-path target each completed level.
-@export var step_target_modifier: int = 8
+@export var step_target_modifier: int = 4
 ## Maximum capped step target (beyond this, minimum stays at max_step_target and maximum is uncapped).
-@export var max_step_target: int = 64
+@export var max_step_target: int = 34
 
 ## Starting number of dead-end branches on level 1.
 @export var starting_branch_count: int = 1
 ## Dead-end branches added each completed level.
 @export var branch_count_modifier: int = 1
 ## Maximum allowed dead-end branches.
-@export var max_branch_count: int = 6
+@export var max_branch_count: int = 4
 
-## Scales player and box visually to match the active cell size relative to their 32px base footprint.
+## Scales player and box visually to match the active cell size relative to grid_config.art_tile_size.
 @export var scale_entities_to_cell_size: bool = true
 
-const BASE_ENTITY_CELL_SIZE: float = 32.0
-
+@onready var camera: Camera2D = $Camera2D
 @onready var puzzle_grid: PuzzleGrid = $PuzzleGrid
 @onready var player: PuzzlePlayer = $Entities/PuzzlePlayer
 @onready var upgrade_box: UpgradeBox = $Entities/UpgradeBox
@@ -71,8 +68,11 @@ func _ready() -> void:
 
 ## Returns the target cell size for the current number of completed puzzle levels.
 func get_current_difficulty_cell_size() -> int:
+	var base_cell_size: int = GridConfig.get_shared().cell_size
+	if cell_size_modifier == 0:
+		return base_cell_size
 	var steps: int = floori(float(completed_levels) / float(cell_size_levels_per_step))
-	return maxi(min_cell_size, starting_cell_size + steps * cell_size_modifier)
+	return maxi(min_cell_size, base_cell_size + steps * cell_size_modifier)
 
 
 ## Returns Vector2i(min_steps, max_steps) for the current level (-1 max_steps means uncapped).
@@ -131,13 +131,18 @@ func _start_new_run(regenerate_grid: bool) -> void:
 
 
 func _sync_entities_to_grid() -> void:
-	player.grid_movement.cell_size = puzzle_grid.cell_size
+	if camera != null:
+		camera.position = Vector2(puzzle_grid.half_viewport_size) * 0.5
+
+	var cfg: GridConfig = GridConfig.get_shared()
+	var override_size: int = puzzle_grid.cell_size if puzzle_grid.cell_size != cfg.cell_size else 0
+	player.grid_movement.cell_size_override = override_size
 	player.grid_movement.grid_offset = puzzle_grid.grid_offset
-	upgrade_box.grid_movement.cell_size = puzzle_grid.cell_size
+	upgrade_box.grid_movement.cell_size_override = override_size
 	upgrade_box.grid_movement.grid_offset = puzzle_grid.grid_offset
 
 	if scale_entities_to_cell_size:
-		var scale_factor: float = float(puzzle_grid.cell_size) / BASE_ENTITY_CELL_SIZE
+		var scale_factor: float = cfg.get_entity_scale_factor(puzzle_grid.cell_size)
 		var entity_scale: Vector2 = Vector2(scale_factor, scale_factor)
 		player.scale = entity_scale
 		upgrade_box.scale = entity_scale

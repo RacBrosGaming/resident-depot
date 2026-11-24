@@ -26,6 +26,8 @@ signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
 @export var auto_spawn_enabled: bool = true
 ## Delay in seconds between spawned zombies.
 @export_range(0.25, 15.0, 0.25) var spawn_interval: float = 2.5
+## Scales player, zombies, turrets, and projectiles to match GridConfig.cell_size relative to GridConfig.art_tile_size.
+@export var scale_entities_to_cell_size: bool = true
 
 @export_group("Debug Visualization")
 ## Draws all three Path2D curves on top of the grid inside the Godot editor.
@@ -53,6 +55,7 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 
+@onready var camera: Camera2D = $Camera2D
 @onready var defense_grid: DefenseGrid = $DefenseGrid
 @onready var raised_platforms: Node2D = $WorldEntities/RaisedPlatforms
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
@@ -114,6 +117,13 @@ func _process(_delta: float) -> void:
 	_update_placement_preview()
 
 
+## Returns the uniform entity scale multiplier directly from GridConfig.
+func get_entity_scale_factor() -> float:
+	if not scale_entities_to_cell_size:
+		return 1.0
+	return GridConfig.get_shared().get_entity_scale_factor()
+
+
 ## Spawns a zombie on the given entry lane (0 = top-left, 1 = top, 2 = top-right; -1 = cycle).
 func spawn_zombie(entry_index: int = -1) -> Zombie:
 	if zombie_scene == null or _entry_paths.is_empty():
@@ -128,7 +138,9 @@ func spawn_zombie(entry_index: int = -1) -> Zombie:
 	if target_path.curve == null or target_path.curve.get_baked_length() <= 0.0:
 		return null
 
+	var scale_factor: float = get_entity_scale_factor()
 	var zombie: Zombie = zombie_scene.instantiate() as Zombie
+	zombie.scale = Vector2(scale_factor, scale_factor)
 	zombie.reached_exit.connect(_on_zombie_reached_exit)
 	target_path.add_child(zombie)
 	return zombie
@@ -180,12 +192,20 @@ func _update_debug_overlay() -> void:
 
 
 func _sync_paths_from_grid() -> void:
+	if camera != null and defense_grid != null:
+		camera.position = Vector2(defense_grid.half_viewport_size) * 0.5
 	for i: int in range(_entry_paths.size()):
 		if i < defense_grid.get_entry_count():
 			_entry_paths[i].curve = defense_grid.build_curve_for_entry(i)
 	if defense_player != null:
-		defense_player.configure_grid(defense_grid)
-		defense_player.set_grid_cell(defense_grid.get_default_player_spawn_cell())
+		var scale_factor: float = get_entity_scale_factor()
+		defense_player.scale = Vector2(scale_factor, scale_factor)
+		var spawn_cell: Vector2i = defense_grid.get_default_player_spawn_cell()
+		if Engine.is_editor_hint():
+			defense_player.global_position = defense_grid.cell_to_world(spawn_cell)
+		else:
+			defense_player.configure_grid(defense_grid)
+			defense_player.set_grid_cell(spawn_cell)
 	_update_debug_overlay()
 
 
@@ -211,8 +231,10 @@ func _init_starting_turrets() -> void:
 func _create_placement_preview() -> void:
 	if turret_scene == null or platform_entities == null:
 		return
+	var scale_factor: float = get_entity_scale_factor()
 	var preview: Turret = turret_scene.instantiate() as Turret
 	preview.name = "TurretPlacementPreview"
+	preview.scale = Vector2(scale_factor, scale_factor)
 	preview.set_preview_mode(true)
 	preview.set_platform_elevation(float(defense_grid.platform_elevation))
 	preview.visible = false
@@ -238,6 +260,8 @@ func _update_placement_preview() -> void:
 		_preview_data = next_data
 		_placement_preview.apply_turret_data(next_data)
 
+	var scale_factor: float = get_entity_scale_factor()
+	_placement_preview.scale = Vector2(scale_factor, scale_factor)
 	_placement_preview.set_platform_elevation(float(defense_grid.platform_elevation))
 	_placement_preview.global_position = defense_grid.cell_to_world(cell)
 	_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE if _placed_turrets.has(cell) else PREVIEW_VALID_MODULATE
@@ -252,9 +276,11 @@ func _on_player_place_turret_requested(world_pos: Vector2) -> void:
 	if not defense_grid.is_buildable_cell(cell) or _placed_turrets.has(cell):
 		return
 
+	var scale_factor: float = get_entity_scale_factor()
 	var data: TurretData = carried_turrets.pop_back()
 	var turret: Turret = turret_scene.instantiate() as Turret
 	turret.grid_cell = cell
+	turret.scale = Vector2(scale_factor, scale_factor)
 	turret.global_position = defense_grid.cell_to_world(cell)
 	turret.set_platform_elevation(float(defense_grid.platform_elevation))
 	turret.turret_data = data
@@ -272,8 +298,9 @@ func _on_player_pickup_turret_requested(world_pos: Vector2) -> void:
 
 	var target_cell: Vector2i = defense_grid.world_to_cell(world_pos)
 	if not _placed_turrets.has(target_cell):
-		# Fall back to the nearest placed turret within turret_pickup_radius for responsive pickup.
-		var best_dist_sq: float = turret_pickup_radius * turret_pickup_radius
+		# Fall back to the nearest placed turret within scaled turret_pickup_radius for responsive pickup.
+		var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
+		var best_dist_sq: float = eff_radius * eff_radius
 		var found_cell: Vector2i = Vector2i(-1, -1)
 		for cell_variant: Variant in _placed_turrets.keys():
 			var cell: Vector2i = cell_variant
@@ -305,6 +332,8 @@ func _on_turret_projectile_fired(
 	if projectile_scene == null or projectiles_container == null:
 		return
 
+	var scale_factor: float = get_entity_scale_factor()
 	var projectile: TurretProjectile = projectile_scene.instantiate() as TurretProjectile
+	projectile.scale = Vector2(scale_factor, scale_factor)
 	projectiles_container.add_child(projectile)
 	projectile.setup(projectile_data, direction, muzzle_pos)

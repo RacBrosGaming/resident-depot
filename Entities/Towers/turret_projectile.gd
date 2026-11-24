@@ -8,8 +8,8 @@ extends Area2D
 var projectile_data: ProjectileData = null
 
 var _direction: Vector2 = Vector2.RIGHT
-var _speed: float = 380.0
-var _remaining_lifetime: float = 2.5
+var _speed: float = 0.0
+var _remaining_lifetime: float = 0.0
 var _has_hit: bool = false
 
 

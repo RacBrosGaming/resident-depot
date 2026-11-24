@@ -8,10 +8,10 @@ signal move_started(from_cell: Vector2i, to_cell: Vector2i, direction: Vector2i)
 ## Emitted when a grid step finishes and the entity arrives at the target cell.
 signal move_finished(new_cell: Vector2i)
 
-## Size of one logical grid cell in pixels (32x32 = 2x2 art tiles of 16x16).
-@export var cell_size: int = 32
 ## Pixel offset of the logical grid origin (used when the grid is centered within a viewport).
-@export var grid_offset: Vector2 = Vector2.ZERO
+var grid_offset: Vector2 = Vector2.ZERO
+## Optional per-instance cell size override (0 = read directly from GridConfig.get_shared().cell_size).
+var cell_size_override: int = 0
 ## Duration in seconds for one grid step tween. Set to 0.0 for instant movement.
 @export_range(0.0, 1.0, 0.01) var move_duration: float = 0.12
 ## Transition curve used when tweening between grid cells.
@@ -35,18 +35,25 @@ func _ready() -> void:
 	snap_to_current_position()
 
 
+## Returns the active logical cell size in pixels (directly from GridConfig unless overridden).
+func get_cell_size() -> int:
+	return cell_size_override if cell_size_override > 0 else GridConfig.get_shared().cell_size
+
+
 ## Converts a logical grid cell coordinate to the world-space center of that cell.
 func cell_to_world(cell: Vector2i) -> Vector2:
-	var half_cell: float = float(cell_size) * 0.5
-	return grid_offset + Vector2(float(cell.x * cell_size) + half_cell, float(cell.y * cell_size) + half_cell)
+	var active_size: int = get_cell_size()
+	var half_cell: float = float(active_size) * 0.5
+	return grid_offset + Vector2(float(cell.x * active_size) + half_cell, float(cell.y * active_size) + half_cell)
 
 
 ## Converts a world-space position to its containing logical grid cell coordinate.
 func world_to_cell(world_pos: Vector2) -> Vector2i:
+	var active_size: float = float(get_cell_size())
 	var local_pos: Vector2 = world_pos - grid_offset
 	return Vector2i(
-		int(floor(local_pos.x / float(cell_size))),
-		int(floor(local_pos.y / float(cell_size)))
+		int(floor(local_pos.x / active_size)),
+		int(floor(local_pos.y / active_size))
 	)
 
 

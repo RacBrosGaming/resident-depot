@@ -19,8 +19,8 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 ## Logical grid cell where this turret is currently placed.
 var grid_cell: Vector2i = Vector2i(-1, -1)
 
-var _platform_elevation: float = 20.0
-var _rotation_speed: float = 14.0
+var _platform_elevation: float = 0.0
+var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
 var _is_preview: bool = false
 
@@ -82,10 +82,11 @@ func set_platform_elevation(elevation: float) -> void:
 
 
 func _apply_elevation() -> void:
+	var local_elev: float = _platform_elevation / maxf(0.01, scale.y)
 	if base_sprite != null:
-		base_sprite.position = Vector2(0.0, -_platform_elevation)
+		base_sprite.position = Vector2(0.0, -local_elev)
 	if top_sprite != null:
-		top_sprite.position = Vector2(0.0, -_platform_elevation - 2.0)
+		top_sprite.position = Vector2(0.0, -local_elev - 2.0)
 
 
 func _on_fire_requested(target: Node2D, proj_data: ProjectileData) -> void:

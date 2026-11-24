@@ -26,7 +26,7 @@ point_count = 12
 script = ExtResource("1_script")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=980412847]
-position = Vector2(320, 360)
+position = Vector2(308, 360)
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
@@ -56,6 +56,8 @@ z_index = 1
 y_sort_enabled = true
 
 [node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
+position = Vector2(308, 432)
+scale = Vector2(1.5, 1.5)
 
 [node name="Projectiles" type="Node2D" parent="."]
 z_index = 2

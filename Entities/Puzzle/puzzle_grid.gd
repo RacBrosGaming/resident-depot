@@ -5,11 +5,36 @@ extends Node2D
 ## Procedurally builds a main path (bottom to top-center door), checkpoints, and dead-end branches,
 ## enabling O(1) connected-tile validation for the player and shortest-path queries for zombies.
 
-## Logical cell size in pixels (32x32 = 2x2 visual 16x16 tiles).
-@export var cell_size: int = 32:
+## Optional per-run cell size override (0 = read directly from GridConfig.get_shared().cell_size).
+var _cell_size_override: int = 0
+
+## Active logical cell size in pixels (read directly from GridConfig unless overridden).
+var cell_size: int:
+	get:
+		return _cell_size_override if _cell_size_override > 0 else GridConfig.get_shared().cell_size
 	set(value):
-		cell_size = maxi(1, value)
+		_cell_size_override = maxi(1, value) if value != GridConfig.get_shared().cell_size else 0
 		regenerate()
+
+## Playable interior width in cells (read directly from GridConfig).
+var playable_columns: int:
+	get:
+		return GridConfig.get_shared().puzzle_playable_columns
+
+## Playable interior height in cells (read directly from GridConfig).
+var playable_rows: int:
+	get:
+		return GridConfig.get_shared().puzzle_playable_rows
+
+## Outer border thickness in tiles all around the room (read directly from GridConfig).
+var border_tiles: int:
+	get:
+		return GridConfig.get_shared().puzzle_border_tiles
+
+## Height of the top wall housing the centered door in tiles (read directly from GridConfig).
+var top_wall_rows: int:
+	get:
+		return GridConfig.get_shared().puzzle_top_wall_rows
 
 @export_group("Path Generation")
 ## Deterministic seed for path generation. Set to 0 for a random path each run.
@@ -58,14 +83,14 @@ extends Node2D
 			min_main_steps = max_main_steps
 		regenerate()
 
-## Auto-calculated grid width in cells to fit half of the project viewport.
-var grid_columns: int = 20
-## Auto-calculated grid height in cells to fit half of the project viewport.
-var grid_rows: int = 22
-## Evenly distributed top-left pixel margin centering the grid within the half-viewport.
+## Total grid width in cells (border + playable_columns + border).
+var grid_columns: int = 12
+## Total grid height in cells (border + top_wall_rows + playable_rows + border).
+var grid_rows: int = 14
+## Top-left pixel origin placing the puzzle room centered (or bottom-aligned if align_bottom is true).
 var grid_offset: Vector2 = Vector2.ZERO
-## Half-viewport dimensions read from ProjectSettings (e.g., 640x720 for 1280x720).
-var half_viewport_size: Vector2i = Vector2i(640, 720)
+## Half-viewport dimensions from GridConfig / ProjectSettings (e.g., 616x720 with 48px separator).
+var half_viewport_size: Vector2i = Vector2i(616, 720)
 
 ## AStar2D navigation graph containing only valid path cells and their explicit corridor connections.
 var astar: AStar2D = AStar2D.new()
@@ -80,9 +105,13 @@ var active_player_cell: Vector2i = Vector2i(-1, -1)
 ## Current box cell (used to highlight the next valid directional arrow(s)).
 var active_box_cell: Vector2i = Vector2i(-1, -1)
 
+const COLOR_OUTER_BG: Color = Color(0.04, 0.05, 0.08, 1.0)
 const COLOR_BG_A: Color = Color(0.11, 0.13, 0.17, 1.0)
 const COLOR_BG_B: Color = Color(0.13, 0.15, 0.20, 1.0)
 const COLOR_WALL: Color = Color(0.06, 0.07, 0.10, 1.0)
+const COLOR_TOP_WALL: Color = Color(0.14, 0.17, 0.23, 1.0)
+const COLOR_TOP_WALL_TRIM: Color = Color(0.07, 0.09, 0.13, 1.0)
+const COLOR_BORDER_TRIM: Color = Color(0.24, 0.29, 0.38, 0.65)
 const COLOR_PATH_WALL: Color = Color(0.04, 0.05, 0.07, 1.0)
 const COLOR_GRID_LINE: Color = Color(0.22, 0.26, 0.34, 0.35)
 const COLOR_MAIN_PATH: Color = Color(0.23, 0.30, 0.42, 1.0)
@@ -105,6 +134,9 @@ const CARDINAL_DIRECTIONS: Array[Vector2i] = [
 
 
 func _ready() -> void:
+	var cfg: GridConfig = GridConfig.get_shared()
+	if not cfg.changed.is_connected(regenerate):
+		cfg.changed.connect(regenerate)
 	regenerate()
 
 
@@ -152,18 +184,24 @@ func regenerate(override_seed: int = -1) -> void:
 
 
 func _recalculate_grid_dimensions() -> void:
-	var full_width: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 1280))
-	var full_height: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 720))
-	var half_width: int = floori(float(full_width) * 0.5)
-	half_viewport_size = Vector2i(maxi(cell_size * 7, half_width), maxi(cell_size * 7, full_height))
+	half_viewport_size = GridConfig.get_shared().get_half_viewport_size()
 
-	grid_columns = maxi(7, floori(float(half_viewport_size.x) / float(cell_size)))
-	grid_rows = maxi(7, floori(float(half_viewport_size.y) / float(cell_size)))
+	grid_columns = playable_columns + border_tiles * 2
+	grid_rows = playable_rows + top_wall_rows + border_tiles * 2
 
-	var extra_x: int = maxi(0, half_viewport_size.x - grid_columns * cell_size)
-	var extra_y: int = maxi(0, half_viewport_size.y - grid_rows * cell_size)
-	# Split any leftover pixels evenly to center the grid within the half-viewport.
-	grid_offset = Vector2(floorf(float(extra_x) * 0.5), floorf(float(extra_y) * 0.5))
+	var total_w: int = grid_columns * cell_size
+	var total_h: int = grid_rows * cell_size
+	var extra_x: int = maxi(0, half_viewport_size.x - total_w)
+	var extra_y: int = maxi(0, half_viewport_size.y - total_h)
+
+	var offset_x: float = floorf(float(extra_x) * 0.5)
+	var offset_y: float = floorf(float(extra_y) * 0.5)
+	grid_offset = Vector2(offset_x, offset_y)
+
+
+## Returns the inclusive playable interior bounds as Rect2i(min_x, min_y, width, height).
+func get_playable_rect() -> Rect2i:
+	return Rect2i(border_tiles, border_tiles + top_wall_rows, playable_columns, playable_rows)
 
 
 ## Updates the currently occupied player and box cells to highlight nearby directional arrows.
@@ -315,8 +353,16 @@ func _draw() -> void:
 		return
 
 	var size_f: float = float(cell_size)
+	var playable: Rect2i = get_playable_rect()
+	var play_min_x: int = playable.position.x
+	var play_max_x: int = playable.end.x - 1
+	var play_min_y: int = playable.position.y
+	var play_max_y: int = playable.end.y - 1
 
-	# 1. Draw the centered grid and its perimeter walls.
+	# 0. Fill the full half-viewport backdrop (covers any top/side margin outside the room).
+	draw_rect(Rect2(Vector2.ZERO, Vector2(half_viewport_size)), COLOR_OUTER_BG, true)
+
+	# 1. Draw the outer 1-tile border, 2-tile top wall, and 10x10 playable floor.
 	for row: int in range(grid_rows):
 		for col: int in range(grid_columns):
 			var rect: Rect2 = Rect2(
@@ -325,16 +371,56 @@ func _draw() -> void:
 				size_f,
 				size_f
 			)
-			var is_border: bool = col == 0 or col == grid_columns - 1 or row == 0 or row == grid_rows - 1
-			var fill: Color
-			if is_border:
-				fill = COLOR_WALL
-			elif (col + row) % 2 == 0:
-				fill = COLOR_BG_A
+			var is_outer_border: bool = (
+				col < border_tiles
+				or col >= grid_columns - border_tiles
+				or row < border_tiles
+				or row >= grid_rows - border_tiles
+			)
+			var is_top_wall: bool = not is_outer_border and row < play_min_y
+			if is_outer_border:
+				draw_rect(rect, COLOR_WALL, true)
+				draw_rect(rect, COLOR_BORDER_TRIM, false, 1.0)
+			elif is_top_wall:
+				draw_rect(rect, COLOR_TOP_WALL, true)
+				draw_rect(rect, COLOR_TOP_WALL_TRIM, false, 1.0)
+				# Subtle retro brick course seam across the 2-tile top wall.
+				var mid_y: float = rect.position.y + floorf(size_f * 0.5)
+				draw_line(
+					Vector2(rect.position.x, mid_y),
+					Vector2(rect.end.x, mid_y),
+					COLOR_TOP_WALL_TRIM,
+					1.0
+				)
 			else:
-				fill = COLOR_BG_B
-			draw_rect(rect, fill, true)
-			draw_rect(rect, COLOR_GRID_LINE, false, 1.0)
+				var fill: Color = COLOR_BG_A if (col + row) % 2 == 0 else COLOR_BG_B
+				draw_rect(rect, fill, true)
+				draw_rect(rect, COLOR_GRID_LINE, false, 1.0)
+
+	# 1b. Draw the tall 2-tile door frame centered in the top wall.
+	var door_cell: Vector2i = get_door_cell()
+	var door_top_row: int = border_tiles
+	var door_rect: Rect2 = Rect2(
+		grid_offset.x + float(door_cell.x) * size_f,
+		grid_offset.y + float(door_top_row) * size_f,
+		size_f,
+		float(top_wall_rows) * size_f
+	)
+	var frame_pad: float = maxf(2.0, round(size_f * 0.08))
+	draw_rect(door_rect, COLOR_PATH_WALL, true)
+	draw_rect(door_rect.grow(-frame_pad), COLOR_DOOR.darkened(0.25), true)
+	draw_rect(door_rect.grow(-frame_pad), COLOR_BORDER_TRIM, false, 1.5)
+	var door_mid_x: float = door_rect.position.x + floorf(size_f * 0.5)
+	draw_line(
+		Vector2(door_mid_x, door_rect.position.y + frame_pad),
+		Vector2(door_mid_x, door_rect.end.y - frame_pad),
+		COLOR_PATH_WALL,
+		2.0
+	)
+
+	# Unused bounds guard kept explicit for readability.
+	if play_min_x > play_max_x or play_min_y > play_max_y:
+		return
 
 	# 2. Draw dead-end branch tile fills with open connected edges and dark mistake walls.
 	for branch: Dictionary in branches:
@@ -400,17 +486,18 @@ func _draw_step_arrow(from_cell: Vector2i, to_cell: Vector2i, is_branch: bool) -
 	var mid: Vector2 = from_pos.lerp(to_pos, 0.5)
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
 
+	var cell_scale: float = maxf(1.0, float(cell_size) / 32.0)
 	var arrow_color: Color = COLOR_ARROW
-	var line_width: float = 1.5
-	var scale_mult: float = 1.0
+	var line_width: float = 1.5 * cell_scale
+	var scale_mult: float = cell_scale
 
 	if from_cell == active_box_cell:
 		arrow_color = COLOR_ARROW_BRANCH_ACTIVE if is_branch else COLOR_ARROW_ACTIVE
-		line_width = 2.5
-		scale_mult = 1.25
+		line_width = 2.5 * cell_scale
+		scale_mult = 1.25 * cell_scale
 	elif from_cell == active_player_cell and to_cell == active_box_cell:
 		arrow_color = COLOR_ARROW_STEPPED
-		line_width = 2.0
+		line_width = 2.0 * cell_scale
 
 	var tip: Vector2 = mid + dir * (4.5 * scale_mult)
 	var wing_a: Vector2 = mid - dir * (2.5 * scale_mult) + perp * (4.0 * scale_mult)
@@ -419,20 +506,22 @@ func _draw_step_arrow(from_cell: Vector2i, to_cell: Vector2i, is_branch: bool) -
 
 
 func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Vector2i]:
-	var center_col: int = floori(float(grid_columns) * 0.5)
-	var door_cell: Vector2i = Vector2i(center_col, 0)
-	var pre_door_cell: Vector2i = Vector2i(center_col, 1)
+	var playable: Rect2i = get_playable_rect()
+	var center_col: int = playable.position.x + floori(float(playable.size.x) * 0.5)
+	var door_cell: Vector2i = Vector2i(center_col, playable.position.y - 1)
+	var pre_door_cell: Vector2i = Vector2i(center_col, playable.position.y)
+	var bottom_row: int = playable.end.y - 1
 
-	var base_dy: int = (grid_rows - 3) - 1
+	var base_dy: int = (bottom_row - 1) - pre_door_cell.y
 	var base_steps: int = base_dy + 1 # Includes pre_door -> door step.
 	var exact_target: bool = min_main_steps > 0 and max_main_steps == min_main_steps
 
 	# Adjust start column by 1 when an exact step target has opposite Manhattan parity.
 	var start_col: int = center_col
 	if exact_target and (min_main_steps - base_steps) % 2 != 0:
-		start_col = center_col - 1 if center_col > 2 else center_col + 1
+		start_col = center_col - 1 if center_col > playable.position.x + 1 else center_col + 1
 
-	var start_cell: Vector2i = Vector2i(start_col, grid_rows - 2)
+	var start_cell: Vector2i = Vector2i(start_col, bottom_row)
 	var box_start_cell: Vector2i = start_cell + Vector2i.UP
 
 	# 1. Build shortest simple spine from start -> box_start -> pre_door -> door.
@@ -621,7 +710,8 @@ func _try_grow_branch(
 
 
 func _is_interior_cell(cell: Vector2i) -> bool:
-	return cell.x >= 1 and cell.x <= grid_columns - 2 and cell.y >= 1 and cell.y <= grid_rows - 2
+	var playable: Rect2i = get_playable_rect()
+	return playable.has_point(cell)
 
 
 func _count_occupied_neighbors(cell: Vector2i, occupied: Dictionary) -> int:
