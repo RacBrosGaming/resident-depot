@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="64" viewBox="0 0 32 64">
-	<!-- Legs (bottom 32x32 footprint region, y=32..64; shadow is handled dynamically by DefensePlayer) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="48" viewBox="0 0 32 64">
+	<!-- Legs (bottom 24x24 footprint region; shadow is handled dynamically by DefensePlayer) -->
 	<rect width="6" height="16" x="9" y="42" fill="#3a2c2e" stroke="#1e1618" stroke-width="1.5" rx="2"/>
 	<rect width="6" height="16" x="17" y="42" fill="#3a2c2e" stroke="#1e1618" stroke-width="1.5" rx="2"/>
 	<!-- Torso / defender vest -->

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 32 32">
 	<!-- Barrel pointing +X (right) for 0-radian Godot rotation alignment -->
 	<rect x="16" y="13" width="14" height="6" rx="1.5" fill="#7c8da6" stroke="#181d26" stroke-width="1.4"/>
 	<rect x="27" y="12.5" width="3.5" height="7" rx="1" fill="#d99a3a" stroke="#181d26" stroke-width="1.2"/>

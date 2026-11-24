@@ -12,6 +12,9 @@ static var _shared: GridConfig = null
 
 ## Returns the single shared GridConfig resource loaded from Resources/grid_config.tres.
 static func get_shared() -> GridConfig:
+	if Engine.is_editor_hint():
+		var editor_cfg: GridConfig = load(DEFAULT_PATH) as GridConfig
+		return editor_cfg if editor_cfg != null else GridConfig.new()
 	if _shared == null:
 		_shared = load(DEFAULT_PATH) as GridConfig
 		if _shared == null:
@@ -19,28 +22,32 @@ static func get_shared() -> GridConfig:
 	return _shared
 
 @export_group("Art & Scale")
-## Source pixel size of one tile/footprint drawn by the artist (16x16 or 32x32).
-## Flip this single setting when switching between 16x16 and 32x32 art assets.
-@export_enum("16x16:16", "32x32:32") var art_tile_size: int = 32:
+## Source pixel size of one tile/footprint drawn by the artist (16x16, 24x24, or 32x32).
+@export_enum("16x16:16", "24x24:24", "32x32:32") var art_tile_size: int = 24:
 	set(value):
 		art_tile_size = maxi(8, value)
 		emit_changed()
-## On-screen logical size of one grid cell in pixels (48px = exact 3x of 16x16, fits 10x11 + walls + borders cleanly).
-@export_range(16, 96, 4) var cell_size: int = 48:
+## Logical size of one grid cell inside each SubViewport (24px = 15 rows exact in a 640x360 logical canvas).
+@export_range(16, 96, 4) var cell_size: int = 24:
 	set(value):
 		cell_size = maxi(16, value)
 		emit_changed()
+## Integer scale factor from the logical pixel-art SubViewports (640x360) up to the main HUD viewport (1920x1080 = 3x).
+@export_range(1, 6, 1) var viewport_pixel_scale: int = 3:
+	set(value):
+		viewport_pixel_scale = maxi(1, value)
+		emit_changed()
 
 @export_group("Split-Screen Layout")
-## Width of the center separator between Defense and Puzzle in grid tiles.
-@export_range(0.0, 2.0, 0.25) var separator_width_tiles: float = 1.0:
+## Logical pixel width of the center separator in SubViewport space (16px = 48px at 1080p, giving exact 312x360 = 13x15 tiles per side).
+@export_range(0, 64, 2) var separator_width_px: int = 16:
 	set(value):
-		separator_width_tiles = maxf(0.0, value)
+		separator_width_px = maxi(0, value)
 		emit_changed()
 
 @export_group("Puzzle Side Layout")
-## Playable interior width of the puzzle grid in cells.
-@export_range(5, 20, 1) var puzzle_playable_columns: int = 10:
+## Playable interior width of the puzzle grid in cells (11 + 2 borders = 13 cols = 312px exact).
+@export_range(5, 20, 1) var puzzle_playable_columns: int = 11:
 	set(value):
 		puzzle_playable_columns = maxi(5, value)
 		emit_changed()
@@ -68,18 +75,21 @@ static func get_shared() -> GridConfig:
 		emit_changed()
 
 
-## Returns the pixel width of the split-screen center separator.
+## Returns the pixel width of the split-screen center separator in main-viewport screen pixels.
 func get_separator_width_px() -> int:
-	return roundi(float(cell_size) * separator_width_tiles)
+	return separator_width_px * viewport_pixel_scale
 
 
-## Returns the target viewport dimensions for each half-screen (Defense and Puzzle).
+## Returns the logical SubViewport dimensions for each half-screen (Defense and Puzzle).
 func get_half_viewport_size() -> Vector2i:
-	var full_width: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 1280))
-	var full_height: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 720))
+	var full_width: int = int(ProjectSettings.get_setting("display/window/size/viewport_width", 1920))
+	var full_height: int = int(ProjectSettings.get_setting("display/window/size/viewport_height", 1080))
 	var sep_px: int = get_separator_width_px()
-	var half_width: int = floori(float(maxi(cell_size * 6, full_width - sep_px)) * 0.5)
-	return Vector2i(half_width, full_height)
+	var scale_div: float = float(maxi(1, viewport_pixel_scale))
+	var screen_half_width: int = floori(float(maxi(cell_size * viewport_pixel_scale * 6, full_width - sep_px)) * 0.5)
+	var logical_width: int = maxi(cell_size * 6, floori(float(screen_half_width) / scale_div))
+	var logical_height: int = maxi(cell_size * 6, floori(float(full_height) / scale_div))
+	return Vector2i(logical_width, logical_height)
 
 
 ## Returns the uniform entity scale multiplier mapping art_tile_size sprites onto active_cell_size.

@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Entities/Puzzle/upgrade_box.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Art/placeholder-upgrade-box-32x32.svg" id="2_texture"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-upgrade-box-24x24.svg" id="2_texture"]
 [ext_resource type="PackedScene" path="res://Components/grid_movement_component.tscn" id="3_grid_movement"]
 [ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="4_health"]
 

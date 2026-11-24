@@ -23,29 +23,29 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 
 @export_group("Movement")
 ## Top-down walking speed in pixels per second (diagonals are normalized).
-@export_range(40.0, 400.0, 5.0) var move_speed: float = 150.0
+@export_range(20.0, 250.0, 5.0) var move_speed: float = 95.0
 ## Distance ahead of the player's footprint to probe for a ledge.
-@export_range(4.0, 24.0, 1.0) var ledge_probe_distance: float = 10.0
+@export_range(2.0, 16.0, 0.5) var ledge_probe_distance: float = 7.5
 
 @export_group("Auto-Jump")
 ## Maximum sunken path width (in cells) the player can auto-jump across.
 @export_range(1, 4, 1) var max_jump_gap_cells: int = 2
 ## Distance inside the target platform cell to land so the ledge doesn't immediately re-trigger.
-@export_range(4.0, 16.0, 1.0) var landing_inset: float = 10.0
+@export_range(2.0, 16.0, 0.5) var landing_inset: float = 7.5
 ## Base jump duration in seconds for a standard 1-cell gap (scales slightly for diagonal jumps).
 @export_range(0.12, 0.6, 0.02) var base_jump_duration: float = 0.26
 ## Peak visual lift in pixels above the raised platform during a jump.
-@export_range(6.0, 40.0, 1.0) var jump_height: float = 20.0
+@export_range(4.0, 30.0, 1.0) var jump_height: float = 15.0
 ## Peak player sprite scale multiplier at the apex of a jump.
 @export_range(1.0, 1.35, 0.01) var jump_peak_player_scale: float = 1.15
 ## Minimum shadow scale multiplier at the apex of a jump.
 @export_range(0.25, 1.0, 0.05) var jump_peak_shadow_scale: float = 0.55
 
-const BASE_SPRITE_Y: float = -16.0
-const BASE_SHADOW_Y: float = 10.0
+const BASE_SPRITE_Y: float = -12.0
+const BASE_SHADOW_Y: float = 7.5
 const JUMP_COOLDOWN_DURATION: float = 0.08
 const GUN_SWITCH_DELAY: float = 0.15
-const RETICLE_RADIUS: float = 12.0
+const RETICLE_RADIUS: float = 9.0
 const RETICLE_COLOR: Color = Color(1.0, 0.2, 0.2, 0.92)
 
 @onready var sprite: Sprite2D = $Sprite2D
@@ -108,7 +108,7 @@ func set_gun_active(active: bool) -> void:
 	queue_redraw()
 
 
-## Binds the player to the active DefenseGrid for platform elevation and ledge queries.
+## Binds the player to the active DefenseGrid for trench depth and ledge queries.
 func configure_grid(grid: DefenseGrid) -> void:
 	_grid = grid
 	if _grid != null:
@@ -275,13 +275,13 @@ func _process_jump(delta: float) -> void:
 
 	# Raise the player sprite in a smooth arc and scale slightly up at the apex.
 	# HandAnchor and WeaponSprite inherit Sprite2D's position and scale automatically.
-	sprite.position = Vector2(0.0, BASE_SPRITE_Y - local_elev - arc * jump_height)
+	sprite.position = Vector2(0.0, BASE_SPRITE_Y - arc * jump_height)
 	var p_scale: float = lerpf(1.0, jump_peak_player_scale, arc)
 	sprite.scale = Vector2(p_scale, p_scale)
 
-	# Drop shadow slightly when directly over the sunken path and shrink/fade with jump height.
+	# Drop shadow into the sunken trench when directly over a path and shrink/fade with jump height.
 	var over_trench: bool = _grid != null and _grid.is_path_cell(_grid.world_to_cell(global_position))
-	var target_shadow_y: float = BASE_SHADOW_Y - local_elev + (local_elev * 0.65 if over_trench else 0.0)
+	var target_shadow_y: float = BASE_SHADOW_Y + (local_elev * 0.65 if over_trench else 0.0)
 	shadow.position = Vector2(0.0, lerpf(shadow.position.y, target_shadow_y, minf(1.0, delta * 24.0)))
 	var s_scale: float = lerpf(1.0, jump_peak_shadow_scale, arc)
 	shadow.scale = Vector2(s_scale, s_scale)
@@ -306,14 +306,13 @@ func _finish_jump() -> void:
 
 
 func _apply_grounded_visuals() -> void:
-	var local_elev: float = _get_local_platform_elevation()
 	if sprite != null:
-		sprite.position = Vector2(0.0, BASE_SPRITE_Y - local_elev)
+		sprite.position = Vector2(0.0, BASE_SPRITE_Y)
 		sprite.scale = Vector2.ONE
 	if weapon_sprite != null:
 		weapon_sprite.visible = _gun_active
 	if shadow != null:
-		shadow.position = Vector2(0.0, BASE_SHADOW_Y - local_elev)
+		shadow.position = Vector2(0.0, BASE_SHADOW_Y)
 		shadow.scale = Vector2.ONE
 		shadow.modulate.a = 1.0
 

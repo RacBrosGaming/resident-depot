@@ -26,7 +26,7 @@ signal pushed_back_to_start()
 ## Number of completed levels before applying cell_size_modifier.
 @export_range(1, 20, 1) var cell_size_levels_per_step: int = 2
 ## Minimum allowed cell size if cell_size_modifier is negative.
-@export var min_cell_size: int = 32
+@export var min_cell_size: int = 16
 
 ## Starting main-path step count on level 1 (ignoring branches).
 @export var starting_step_target: int = 14
@@ -45,7 +45,6 @@ signal pushed_back_to_start()
 ## Scales player and box visually to match the active cell size relative to grid_config.art_tile_size.
 @export var scale_entities_to_cell_size: bool = true
 
-@onready var camera: Camera2D = $Camera2D
 @onready var puzzle_grid: PuzzleGrid = $PuzzleGrid
 @onready var player: PuzzlePlayer = $Entities/PuzzlePlayer
 @onready var upgrade_box: UpgradeBox = $Entities/UpgradeBox
@@ -131,9 +130,6 @@ func _start_new_run(regenerate_grid: bool) -> void:
 
 
 func _sync_entities_to_grid() -> void:
-	if camera != null:
-		camera.position = Vector2(puzzle_grid.half_viewport_size) * 0.5
-
 	var cfg: GridConfig = GridConfig.get_shared()
 	var override_size: int = puzzle_grid.cell_size if puzzle_grid.cell_size != cfg.cell_size else 0
 	player.grid_movement.cell_size_override = override_size

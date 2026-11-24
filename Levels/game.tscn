@@ -1,8 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://civokwm4fm3js"]
+[gd_scene format=3 uid="uid://civokwm4fm3js"]
 
-[ext_resource type="Script" path="res://Levels/game.gd" id="1_game_script"]
-[ext_resource type="PackedScene" path="res://Levels/puzzle_level.tscn" id="1_puzzle_level"]
-[ext_resource type="PackedScene" path="res://Levels/defense_level.tscn" id="2_defense_level"]
+[ext_resource type="Script" uid="uid://d2ot6w3hehugh" path="res://Levels/game.gd" id="1_game_script"]
+[ext_resource type="PackedScene" uid="uid://oqswsftj5h6y" path="res://Levels/puzzle_level.tscn" id="1_puzzle_level"]
+[ext_resource type="PackedScene" uid="uid://dicn51ws868n0" path="res://Levels/defense_level.tscn" id="2_defense_level"]
 
 [node name="Game" type="Node" unique_id=685257393]
 script = ExtResource("1_game_script")
@@ -22,16 +22,18 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 17
 stretch = true
+stretch_shrink = 3
 
 [node name="LeftViewport" type="SubViewport" parent="SplitScreenRoot/LeftViewportContainer" unique_id=92099070]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
-size = Vector2i(616, 720)
+canvas_item_default_texture_filter = 0
+size = Vector2i(312, 360)
 render_target_update_mode = 4
 
-[node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" instance=ExtResource("2_defense_level")]
+[node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" unique_id=863100870 instance=ExtResource("2_defense_level")]
 
-[node name="CenterSeparator" type="ColorRect" parent="SplitScreenRoot"]
+[node name="CenterSeparator" type="ColorRect" parent="SplitScreenRoot" unique_id=817323406]
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 size_flags_vertical = 3
@@ -44,13 +46,15 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 17
 stretch = true
+stretch_shrink = 3
 
 [node name="RightViewport" type="SubViewport" parent="SplitScreenRoot/RightViewportContainer" unique_id=241997087]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
-size = Vector2i(616, 720)
+canvas_item_default_texture_filter = 0
+size = Vector2i(312, 360)
 render_target_update_mode = 4
 
-[node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" instance=ExtResource("1_puzzle_level")]
+[node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" unique_id=896890763 instance=ExtResource("1_puzzle_level")]
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1187928451]

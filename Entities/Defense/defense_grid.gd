@@ -39,7 +39,7 @@ var top_wall_rows: int:
 
 @export_group("Raised Platform Visuals")
 ## Visual height (in pixels) of the raised buildable tower platforms above the sunken path.
-@export_range(8, 48, 2) var platform_elevation: int = 26:
+@export_range(4, 32, 1) var platform_elevation: int = 13:
 	set(value):
 		platform_elevation = value
 		_redraw_all()
@@ -74,8 +74,6 @@ var _draw_raised_inline: bool = true
 const COLOR_OUTER_BG: Color = Color(0.06, 0.07, 0.10, 1.0)
 const COLOR_TOP_WALL: Color = Color(0.13, 0.16, 0.22, 1.0)
 const COLOR_TOP_WALL_TRIM: Color = Color(0.07, 0.08, 0.12, 1.0)
-const COLOR_WINDOW_BG: Color = Color(0.05, 0.07, 0.11, 1.0)
-const COLOR_WINDOW_PLANK: Color = Color(0.46, 0.30, 0.18, 1.0)
 const COLOR_PATH_WALL: Color = Color(0.04, 0.05, 0.07, 1.0)
 const COLOR_PATH_FLOOR: Color = Color(0.21, 0.25, 0.32, 1.0)
 const COLOR_PATH_INNER_GUIDE: Color = Color(0.29, 0.35, 0.45, 0.35)
@@ -154,25 +152,26 @@ func build_curve_for_entry(entry_index: int) -> Curve2D:
 		return curve
 
 	var half_cell: float = float(cell_size) * 0.5
+	var elev_offset: Vector2 = Vector2(0.0, float(platform_elevation))
 	var first_cell: Vector2i = cells[0]
 	var last_cell: Vector2i = cells[cells.size() - 1]
 
-	# Start right at the top border of the entry window cell.
+	# Start right at the bottom edge of the top wall (top border of the entry spawn cell).
 	curve.add_point(cell_to_world(first_cell) + Vector2(0.0, -half_cell))
 
-	# Add cell centers at corners (plus first/last cell centers) for crisp 90-degree turns.
+	# Add sunken-floor cell centers at corners (plus first/last cell centers) for crisp 90-degree turns.
 	for i: int in range(cells.size()):
 		var curr: Vector2i = cells[i]
 		if i == 0 or i == cells.size() - 1:
-			curve.add_point(cell_to_world(curr))
+			curve.add_point(cell_to_world(curr) + elev_offset)
 		else:
 			var prev: Vector2i = cells[i - 1]
 			var next: Vector2i = cells[i + 1]
 			if (curr - prev) != (next - curr):
-				curve.add_point(cell_to_world(curr))
+				curve.add_point(cell_to_world(curr) + elev_offset)
 
 	# End right at the bottom-center border of the exit cell.
-	curve.add_point(cell_to_world(last_cell) + Vector2(0.0, half_cell))
+	curve.add_point(cell_to_world(last_cell) + Vector2(0.0, half_cell + float(platform_elevation)))
 	return curve
 
 
@@ -187,9 +186,9 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 	return grid_offset + Vector2(float(cell.x * cell_size) + half_cell, float(cell.y * cell_size) + half_cell)
 
 
-## Converts a buildable platform cell to its visually elevated world-space center (for future towers).
+## Converts a buildable platform cell to its world-space center (raised platforms sit flush on the logical grid).
 func buildable_cell_to_world(cell: Vector2i) -> Vector2:
-	return cell_to_world(cell) + Vector2(0.0, -float(platform_elevation))
+	return cell_to_world(cell)
 
 
 ## Converts a logical ground-plane world position to its grid cell coordinate.
@@ -216,13 +215,17 @@ func is_path_cell(cell: Vector2i) -> bool:
 	return _path_cell_set.has(cell)
 
 
-## Returns true if the given cell is a raised buildable tower cell (excludes the top window wall).
+## Returns true if the given cell is a raised buildable tower cell (excludes the top wall and bottom cliff row).
 func is_buildable_cell(cell: Vector2i) -> bool:
-	return is_valid_cell(cell) and cell.y >= top_wall_rows and not is_path_cell(cell)
+	return is_valid_cell(cell) and cell.y >= top_wall_rows and cell.y < grid_rows - 1 and not is_path_cell(cell)
 
 
-## Returns true if the logical world position sits on a raised buildable platform cell.
+## Returns true if the logical world position sits on a raised buildable platform cell within the visible walkable bounds.
 func is_buildable_world_pos(world_pos: Vector2) -> bool:
+	var half_cell: float = float(cell_size) * 0.5
+	var max_y: float = grid_offset.y + float((grid_rows - 1) * cell_size) - 6.0
+	if world_pos.x < half_cell or world_pos.x > float(half_viewport_size.x) - half_cell or world_pos.y < 0.0 or world_pos.y > max_y:
+		return false
 	return is_buildable_cell(world_to_cell(world_pos))
 
 
@@ -295,11 +298,12 @@ func are_cells_connected(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 func _recalculate_grid_dimensions() -> void:
 	half_viewport_size = GridConfig.get_shared().get_half_viewport_size()
 
-	grid_columns = maxi(6, floori(float(half_viewport_size.x) / float(cell_size)))
-	grid_rows = maxi(top_wall_rows + 5, floori(float(half_viewport_size.y) / float(cell_size)))
+	# Use ceil so the defense grid always fills the half-viewport edge-to-edge with no outer border.
+	grid_columns = maxi(6, ceili(float(half_viewport_size.x) / float(cell_size)))
+	grid_rows = maxi(top_wall_rows + 5, ceili(float(half_viewport_size.y) / float(cell_size)))
 
-	var extra_x: int = maxi(0, half_viewport_size.x - grid_columns * cell_size)
-	var extra_y: int = maxi(0, half_viewport_size.y - grid_rows * cell_size)
+	var extra_x: int = half_viewport_size.x - grid_columns * cell_size
+	var extra_y: int = half_viewport_size.y - grid_rows * cell_size
 	grid_offset = Vector2(floorf(float(extra_x) * 0.5), floorf(float(extra_y) * 0.5))
 
 
@@ -314,13 +318,13 @@ func _generate_dynamic_paths(rng: RandomNumberGenerator) -> void:
 	var max_x: int = grid_columns - 1 - clearance
 	var center_col: int = floori(float(grid_columns) * 0.5)
 
-	# Ensure at least min_step separation between the 3 top entry columns.
-	var left_col: int = mini(min_x, center_col - min_step)
-	var right_col: int = maxi(max_x, center_col + min_step)
+	# Inset the 2 outer entry columns 1 cell closer to center while keeping at least min_step separation.
+	var left_col: int = mini(min_x + 1, center_col - min_step)
+	var right_col: int = maxi(max_x - 1, center_col + min_step)
 	left_col = clampi(left_col, 1, center_col - 2)
 	right_col = clampi(right_col, center_col + 2, grid_columns - 2)
 
-	var entry_row: int = maxi(0, top_wall_rows - 1)
+	var entry_row: int = top_wall_rows
 	entry_cells = [
 		Vector2i(left_col, entry_row),
 		Vector2i(center_col, entry_row),
@@ -328,12 +332,10 @@ func _generate_dynamic_paths(rng: RandomNumberGenerator) -> void:
 	]
 	exit_cell = Vector2i(center_col, grid_rows - 1)
 
-	# Connect all three entries in the upper third of the playable arena below the top window wall.
-	var playable_rows: int = maxi(4, grid_rows - top_wall_rows)
-	var min_merge_row: int = top_wall_rows + clearance
-	var max_merge_row: int = maxi(min_merge_row, top_wall_rows + floori(float(playable_rows) / 3.0))
-	max_merge_row = mini(max_merge_row, grid_rows - (min_step * 2 + 2))
-	merge_row = rng.randi_range(min_merge_row, maxi(min_merge_row, max_merge_row))
+	# Always combine all three entry paths on the 3rd playable row below the top wall (row top_wall_rows + 2)
+	# so the shared trunk has maximum vertical room to zig-zag down to the exit.
+	var max_merge_row: int = maxi(top_wall_rows + clearance, grid_rows - (min_step * 2 + 2))
+	merge_row = clampi(top_wall_rows + 2, top_wall_rows + clearance, max_merge_row)
 
 	# Pick a dynamic departure column along the merge bar (left, center, or right zone).
 	var left_zone_max: int = maxi(min_x, center_col - min_step)
@@ -379,7 +381,9 @@ func _build_winding_trunk(
 	min_step: int
 ) -> Array[Vector2i]:
 	var trunk: Array[Vector2i] = [start_cell]
-	var last_lane_max_y: int = target_exit.y - min_step
+	# Reserve the bottom 2 walkable rows (target_exit.y - 2 and target_exit.y - 1) so only the
+	# straight center exit lane crosses them, leaving both flanks open for turret box staging.
+	var last_lane_max_y: int = mini(target_exit.y - min_step, target_exit.y - 3)
 
 	# Choose switchback lane rows spaced by at least min_step (leaves >= clearance empty rows).
 	var lane_rows: Array[int] = []
@@ -479,9 +483,9 @@ func _rebuild_raised_row_nodes() -> void:
 		row_node.name = "RaisedRow_%02d" % row
 		row_node.grid = self
 		row_node.row_index = row
-		# Align each row's Y-sort baseline with the center of its row so entities north of the row
-		# tuck behind the raised wall while entities south of the row render in front of the cliff.
-		row_node.position = Vector2(0.0, grid_offset.y + (float(row) + 0.5) * size_f)
+		# Align each row's Y-sort baseline with the bottom of its raised top surface so sunken zombies
+		# north of the row tuck behind the raised wall while zombies south of the row render in front of the cliff.
+		row_node.position = Vector2(0.0, grid_offset.y + float(row + 1) * size_f)
 		_raised_container.add_child(row_node)
 		_raised_row_nodes.append(row_node)
 
@@ -500,18 +504,21 @@ func _draw() -> void:
 	# Fill full half-viewport backdrop (covers top/bottom margins outside centered grid).
 	draw_rect(Rect2(Vector2.ZERO, Vector2(half_viewport_size)), COLOR_OUTER_BG, true)
 
-	# Draw the 2-tile-tall top wall housing the 3 zombie entry windows (no side/bottom borders).
+	# Draw the top wall placeholder (no side/bottom borders).
 	_draw_top_window_wall()
 
-	# Draw all sunken path cells with connected edges and darker recessed borders.
+	# Draw all sunken path cells recessed downward by platform_elevation (flush with top wall at entry spawns).
 	for cell_variant: Variant in _path_cell_set.keys():
 		var cell: Vector2i = cell_variant
 		if cell.y < top_wall_rows:
 			continue
 		var color: Color = COLOR_PATH_FLOOR
-		var open_top: bool = entry_cells.has(cell + Vector2i.UP)
+		var open_top: bool = false
 		var open_bottom: bool = false
-		if cell == exit_cell:
+		if entry_cells.has(cell):
+			color = COLOR_ENTRY_WINDOW
+			open_top = true
+		elif cell == exit_cell:
 			color = COLOR_EXIT_DOOR
 			open_bottom = true
 		_draw_sunken_path_cell(cell, color, open_top, open_bottom)
@@ -533,9 +540,8 @@ func _draw_top_window_wall() -> void:
 		float(top_wall_rows) * s
 	)
 	draw_rect(wall_rect, COLOR_TOP_WALL, true)
-	draw_rect(wall_rect, COLOR_TOP_WALL_TRIM, false, 2.0)
 
-	# Subtle brick/panel courses across the top wall.
+	# Subtle brick/panel courses across the top wall (placeholder for a static top-wall image).
 	for row: int in range(top_wall_rows):
 		var y: float = grid_offset.y + float(row) * s
 		draw_line(
@@ -548,31 +554,20 @@ func _draw_top_window_wall() -> void:
 			var x: float = grid_offset.x + float(col) * s
 			draw_line(Vector2(x, y), Vector2(x, y + s), COLOR_TOP_WALL_TRIM, 1.0)
 
-	# Draw the 3 tall barricaded zombie entry windows spanning the top wall.
-	var pad: float = maxf(4.0, round(s * 0.12))
-	for entry: Vector2i in entry_cells:
-		var win_rect: Rect2 = Rect2(
-			grid_offset.x + float(entry.x) * s + pad * 0.5,
-			grid_offset.y + pad,
-			s - pad,
-			float(top_wall_rows) * s - pad * 1.5
-		)
-		draw_rect(win_rect, COLOR_WINDOW_BG, true)
-		draw_rect(win_rect, COLOR_ENTRY_WINDOW, false, 2.0)
-		# Wooden barricade planks across each window.
-		var plank_h: float = maxf(4.0, round(s * 0.14))
-		var plank_y1: float = win_rect.position.y + win_rect.size.y * 0.25
-		var plank_y2: float = win_rect.position.y + win_rect.size.y * 0.62
-		draw_rect(Rect2(win_rect.position.x - 2.0, plank_y1, win_rect.size.x + 4.0, plank_h), COLOR_WINDOW_PLANK, true)
-		draw_rect(Rect2(win_rect.position.x - 2.0, plank_y2, win_rect.size.x + 4.0, plank_h), COLOR_WINDOW_PLANK, true)
-
 
 func _draw_sunken_path_cell(cell: Vector2i, color: Color, open_top: bool, open_bottom: bool) -> void:
 	var s: float = float(cell_size)
+	var elev: float = float(platform_elevation)
 	var x: float = grid_offset.x + float(cell.x) * s
-	var y: float = grid_offset.y + float(cell.y) * s
+	var y: float = grid_offset.y + float(cell.y) * s + elev
 	var wall: float = maxf(2.0, round(s * 0.11))
 	var inner: float = maxf(1.0, s - wall * 2.0)
+
+	# Entry spawn cells extend upward flush against the bottom of the top wall.
+	if open_top:
+		var top_y: float = grid_offset.y + float(cell.y) * s
+		draw_rect(Rect2(x, top_y, s, elev), COLOR_PATH_WALL, true)
+		draw_rect(Rect2(x + wall, top_y, inner, elev), color, true)
 
 	# Dark recessed side walls on non-connected edges (matching PuzzleGrid style).
 	draw_rect(Rect2(x, y, s, s), COLOR_PATH_WALL, true)
@@ -595,7 +590,7 @@ func _draw_sunken_path_cell(cell: Vector2i, color: Color, open_top: bool, open_b
 
 	# Cast a soft drop shadow onto the north edge of a path cell when a raised platform sits directly above it.
 	if is_buildable_cell(cell + Vector2i.UP):
-		var shadow_h: float = minf(s * 0.25, maxf(5.0, float(platform_elevation) * 0.35))
+		var shadow_h: float = minf(s * 0.25, maxf(5.0, elev * 0.35))
 		draw_rect(Rect2(x, y, s, shadow_h), COLOR_DROP_SHADOW, true)
 
 
@@ -603,7 +598,7 @@ func _draw_sunken_path_cell(cell: Vector2i, color: Color, open_top: bool, open_b
 func draw_raised_row_on_canvas(canvas: CanvasItem, row: int, y_offset: float) -> void:
 	var s: float = float(cell_size)
 	var elev: float = float(platform_elevation)
-	var y: float = grid_offset.y + float(row) * s + y_offset
+	var top_y: float = grid_offset.y + float(row) * s + y_offset
 
 	for col: int in range(grid_columns):
 		var cell: Vector2i = Vector2i(col, row)
@@ -611,7 +606,6 @@ func draw_raised_row_on_canvas(canvas: CanvasItem, row: int, y_offset: float) ->
 			continue
 
 		var x: float = grid_offset.x + float(col) * s
-		var top_y: float = y - elev
 		var top_rect: Rect2 = Rect2(x, top_y, s, s)
 
 		# 1. Raised buildable top surface (subtle checkerboard for tower grid readability).
@@ -623,7 +617,7 @@ func draw_raised_row_on_canvas(canvas: CanvasItem, row: int, y_offset: float) ->
 		var path_left: bool = is_path_cell(cell + Vector2i.LEFT)
 		var path_right: bool = is_path_cell(cell + Vector2i.RIGHT)
 		var path_up: bool = is_path_cell(cell + Vector2i.UP)
-		var path_down: bool = is_path_cell(cell + Vector2i.DOWN) or row == grid_rows - 1
+		var path_down: bool = is_path_cell(cell + Vector2i.DOWN) or row == grid_rows - 2
 
 		var bevel_w: float = maxf(3.0, round(s * 0.08))
 		var rim_w: float = maxf(1.5, round(s * 0.04))

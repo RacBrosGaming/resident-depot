@@ -84,13 +84,13 @@ var top_wall_rows: int:
 		regenerate()
 
 ## Total grid width in cells (border + playable_columns + border).
-var grid_columns: int = 12
+var grid_columns: int = 13
 ## Total grid height in cells (border + top_wall_rows + playable_rows + border).
-var grid_rows: int = 14
+var grid_rows: int = 15
 ## Top-left pixel origin placing the puzzle room centered (or bottom-aligned if align_bottom is true).
 var grid_offset: Vector2 = Vector2.ZERO
-## Half-viewport dimensions from GridConfig / ProjectSettings (e.g., 616x720 with 48px separator).
-var half_viewport_size: Vector2i = Vector2i(616, 720)
+## Half-viewport dimensions from GridConfig / ProjectSettings (312x360 with 16px logical separator).
+var half_viewport_size: Vector2i = Vector2i(312, 360)
 
 ## AStar2D navigation graph containing only valid path cells and their explicit corridor connections.
 var astar: AStar2D = AStar2D.new()

@@ -8,18 +8,13 @@
 [node name="PuzzleLevel" type="Node2D" unique_id=1697284931]
 script = ExtResource("1_script")
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=2128173405]
-position = Vector2(308, 360)
-
 [node name="PuzzleGrid" parent="." unique_id=2040477256 instance=ExtResource("2_grid")]
 
 [node name="Entities" type="Node2D" parent="." unique_id=24679010]
 y_sort_enabled = true
 
 [node name="PuzzlePlayer" parent="Entities" unique_id=1328054681 instance=ExtResource("3_player")]
-position = Vector2(308, 648)
-scale = Vector2(1.5, 1.5)
+position = Vector2(154, 324)
 
 [node name="UpgradeBox" parent="Entities" unique_id=616810841 instance=ExtResource("4_box")]
-position = Vector2(308, 600)
-scale = Vector2(1.5, 1.5)
+position = Vector2(154, 300)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqqyytspoarv4"
-path="res://.godot/imported/placeholder-turret-top-32x32.svg-a2c80dbc1cffb59fe0f8b71fc38aafb7.ctex"
+uid="uid://wvdb48pw72u7"
+path="res://.godot/imported/placeholder-puzzle-player-24x48.svg-d99de32f122a42ff8ea4d175612c58e8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-turret-top-32x32.svg"
-dest_files=["res://.godot/imported/placeholder-turret-top-32x32.svg-a2c80dbc1cffb59fe0f8b71fc38aafb7.ctex"]
+source_file="res://Art/placeholder-puzzle-player-24x48.svg"
+dest_files=["res://.godot/imported/placeholder-puzzle-player-24x48.svg-d99de32f122a42ff8ea4d175612c58e8.ctex"]
 
 [params]
 

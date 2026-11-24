@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwdoiv6rlxllp"
-path="res://.godot/imported/placeholder-upgrade-box-32x32.svg-39bbde08fcb7160ed33c498e292472cd.ctex"
+uid="uid://cxdw5hlu8oi0v"
+path="res://.godot/imported/placeholder-gun-18x9.svg-5d8d066a80fa808f208166ab6c788754.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-upgrade-box-32x32.svg"
-dest_files=["res://.godot/imported/placeholder-upgrade-box-32x32.svg-39bbde08fcb7160ed33c498e292472cd.ctex"]
+source_file="res://Art/placeholder-gun-18x9.svg"
+dest_files=["res://.godot/imported/placeholder-gun-18x9.svg-5d8d066a80fa808f208166ab6c788754.ctex"]
 
 [params]
 

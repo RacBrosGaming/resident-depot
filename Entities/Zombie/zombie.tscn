@@ -1,12 +1,12 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Entities/Zombie/zombie.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Art/placeholder-zombie-32x64.svg" id="2_texture"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-zombie-24x48.svg" id="2_texture"]
 [ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="3_health"]
 [ext_resource type="PackedScene" path="res://Components/status_effect_component.tscn" id="4_status"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(22, 46)
+size = Vector2(16, 36)
 
 [node name="Zombie" type="PathFollow2D"]
 y_sort_enabled = true
@@ -16,11 +16,11 @@ loop = false
 script = ExtResource("1_script")
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -16)
+position = Vector2(0, -12)
 texture = ExtResource("2_texture")
 
 [node name="Hitbox" type="Area2D" parent="."]
-position = Vector2(0, -16)
+position = Vector2(0, -12)
 collision_layer = 2
 collision_mask = 0
 monitoring = false

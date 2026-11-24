@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="64" viewBox="0 0 32 64">
-	<!-- Feet footprint indicator (32x32 bottom region, y=32..64) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="48" viewBox="0 0 32 64">
+	<!-- Feet footprint indicator (bottom 24x24 region) -->
 	<ellipse cx="16" cy="58" rx="11" ry="4" fill="#1b202e" opacity="0.65"/>
 	<!-- Legs -->
 	<rect width="6" height="16" x="9" y="42" fill="#2a3042" stroke="#181c26" stroke-width="1.5" rx="2"/>

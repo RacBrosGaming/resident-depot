@@ -21,7 +21,7 @@ signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
 ## Number of starting turrets the player can place right away.
 @export_range(0, 12, 1) var starting_turret_count: int = 3
 ## Maximum distance in pixels from the player to pick up a placed turret with defense_interact.
-@export_range(16.0, 96.0, 4.0) var turret_pickup_radius: float = 40.0
+@export_range(12.0, 96.0, 2.0) var turret_pickup_radius: float = 28.0
 ## Automatically spawn zombies periodically so the defense lane is active immediately.
 @export var auto_spawn_enabled: bool = true
 ## Delay in seconds between spawned zombies.
@@ -55,7 +55,6 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 
-@onready var camera: Camera2D = $Camera2D
 @onready var defense_grid: DefenseGrid = $DefenseGrid
 @onready var raised_platforms: Node2D = $WorldEntities/RaisedPlatforms
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
@@ -192,8 +191,6 @@ func _update_debug_overlay() -> void:
 
 
 func _sync_paths_from_grid() -> void:
-	if camera != null and defense_grid != null:
-		camera.position = Vector2(defense_grid.half_viewport_size) * 0.5
 	for i: int in range(_entry_paths.size()):
 		if i < defense_grid.get_entry_count():
 			_entry_paths[i].curve = defense_grid.build_curve_for_entry(i)
@@ -236,7 +233,7 @@ func _create_placement_preview() -> void:
 	preview.name = "TurretPlacementPreview"
 	preview.scale = Vector2(scale_factor, scale_factor)
 	preview.set_preview_mode(true)
-	preview.set_platform_elevation(float(defense_grid.platform_elevation))
+	preview.set_platform_elevation(0.0)
 	preview.visible = false
 	platform_entities.add_child(preview)
 	_placement_preview = preview
@@ -262,7 +259,7 @@ func _update_placement_preview() -> void:
 
 	var scale_factor: float = get_entity_scale_factor()
 	_placement_preview.scale = Vector2(scale_factor, scale_factor)
-	_placement_preview.set_platform_elevation(float(defense_grid.platform_elevation))
+	_placement_preview.set_platform_elevation(0.0)
 	_placement_preview.global_position = defense_grid.cell_to_world(cell)
 	_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE if _placed_turrets.has(cell) else PREVIEW_VALID_MODULATE
 	_placement_preview.visible = true
@@ -282,7 +279,7 @@ func _on_player_place_turret_requested(world_pos: Vector2) -> void:
 	turret.grid_cell = cell
 	turret.scale = Vector2(scale_factor, scale_factor)
 	turret.global_position = defense_grid.cell_to_world(cell)
-	turret.set_platform_elevation(float(defense_grid.platform_elevation))
+	turret.set_platform_elevation(0.0)
 	turret.turret_data = data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
 	platform_entities.add_child(turret)

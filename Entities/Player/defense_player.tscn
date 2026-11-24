@@ -1,12 +1,12 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://Entities/Player/defense_player.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Art/placeholder-defense-player-32x64.svg" id="2_texture"]
-[ext_resource type="Texture2D" path="res://Art/placeholder-gun-24x12.svg" id="3_gun_tex"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-defense-player-24x48.svg" id="2_texture"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-gun-18x9.svg" id="3_gun_tex"]
 [ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="4_attack"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
-radius = 8.0
+radius = 6.0
 
 [node name="DefensePlayer" type="CharacterBody2D"]
 motion_mode = 1
@@ -16,23 +16,23 @@ script = ExtResource("1_script")
 shape = SubResource("CircleShape2D_foot")
 
 [node name="Shadow" type="Polygon2D" parent="."]
-position = Vector2(0, -10)
+position = Vector2(0, 7.5)
 color = Color(0, 0, 0, 0.55)
-polygon = PackedVector2Array(-11, 0, -9.5, -2.5, -5.5, -4, 0, -4.5, 5.5, -4, 9.5, -2.5, 11, 0, 9.5, 2.5, 5.5, 4, 0, 4.5, -5.5, 4, -9.5, 2.5)
+polygon = PackedVector2Array(-8, 0, -7, -2, -4, -3, 0, -3.5, 4, -3, 7, -2, 8, 0, 7, 2, 4, 3, 0, 3.5, -4, 3, -7, 2)
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -36)
+position = Vector2(0, -12)
 texture = ExtResource("2_texture")
 
 [node name="HandAnchor" type="Marker2D" parent="Sprite2D"]
-position = Vector2(10, 6)
+position = Vector2(7.5, 4.5)
 
 [node name="WeaponSprite" type="Sprite2D" parent="Sprite2D/HandAnchor"]
 visible = false
 texture = ExtResource("3_gun_tex")
-offset = Vector2(6, -2)
+offset = Vector2(4.5, -1.5)
 
 [node name="Muzzle" type="Marker2D" parent="Sprite2D/HandAnchor/WeaponSprite"]
-position = Vector2(17, -2)
+position = Vector2(13, -1.5)
 
 [node name="TurretAttackComponent" parent="." instance=ExtResource("4_attack")]

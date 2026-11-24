@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c70rtgek1fean"
-path="res://.godot/imported/placeholder-defense-player-32x64.svg-751e421cd4a21b44264f3e469d520c11.ctex"
+uid="uid://dqf1p0lak5cio"
+path="res://.godot/imported/placeholder-upgrade-box-24x24.svg-5d71cf38dd736165f557b558c39fd17d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-defense-player-32x64.svg"
-dest_files=["res://.godot/imported/placeholder-defense-player-32x64.svg-751e421cd4a21b44264f3e469d520c11.ctex"]
+source_file="res://Art/placeholder-upgrade-box-24x24.svg"
+dest_files=["res://.godot/imported/placeholder-upgrade-box-24x24.svg-5d71cf38dd736165f557b558c39fd17d.ctex"]
 
 [params]
 

@@ -4,6 +4,8 @@ extends Node
 ## Main split-screen coordinator composing DefenseLevel (left) and PuzzleLevel (right)
 ## separated by a configurable tile-wide divider read directly from GridConfig.
 
+@onready var left_viewport_container: SubViewportContainer = $SplitScreenRoot/LeftViewportContainer
+@onready var right_viewport_container: SubViewportContainer = $SplitScreenRoot/RightViewportContainer
 @onready var center_separator: Control = $SplitScreenRoot/CenterSeparator
 
 
@@ -18,7 +20,14 @@ func _apply_layout_from_config() -> void:
 	if not is_node_ready():
 		return
 
-	var sep_px: int = GridConfig.get_shared().get_separator_width_px()
+	var cfg: GridConfig = GridConfig.get_shared()
+	var sep_px: int = cfg.get_separator_width_px()
 	if center_separator != null:
 		center_separator.custom_minimum_size = Vector2(float(sep_px), 0.0)
 		center_separator.visible = sep_px > 0
+
+	var shrink: int = maxi(1, cfg.viewport_pixel_scale)
+	if left_viewport_container != null:
+		left_viewport_container.stretch_shrink = shrink
+	if right_viewport_container != null:
+		right_viewport_container.stretch_shrink = shrink

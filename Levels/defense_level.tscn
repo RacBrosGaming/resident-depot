@@ -4,29 +4,26 @@
 [ext_resource type="PackedScene" uid="uid://bapqw7hpq356r" path="res://Entities/Defense/defense_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" path="res://Entities/Player/defense_player.tscn" id="3_player"]
 
-[sub_resource type="Curve2D" id="Curve2D_qgk3y"]
+[sub_resource type="Curve2D" id="Curve2D_n2vnh"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 80, 8, 0, 0, 0, 0, 80, 24, 0, 0, 0, 0, 80, 184, 0, 0, 0, 0, 336, 184, 0, 0, 0, 0, 336, 280, 0, 0, 0, 0, 112, 280, 0, 0, 0, 0, 112, 376, 0, 0, 0, 0, 528, 376, 0, 0, 0, 0, 528, 504, 0, 0, 0, 0, 336, 504, 0, 0, 0, 0, 336, 696, 0, 0, 0, 0, 336, 712)
+"points": PackedVector2Array(0, 0, 0, 0, 46, 48, 0, 0, 0, 0, 46, 60, 0, 0, 0, 0, 46, 156, 0, 0, 0, 0, 166, 156, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
 }
 point_count = 12
 
-[sub_resource type="Curve2D" id="Curve2D_n2vnh"]
+[sub_resource type="Curve2D" id="Curve2D_o5cui"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 336, 8, 0, 0, 0, 0, 336, 24, 0, 0, 0, 0, 336, 280, 0, 0, 0, 0, 112, 280, 0, 0, 0, 0, 112, 376, 0, 0, 0, 0, 528, 376, 0, 0, 0, 0, 528, 504, 0, 0, 0, 0, 336, 504, 0, 0, 0, 0, 336, 696, 0, 0, 0, 0, 336, 712)
+"points": PackedVector2Array(0, 0, 0, 0, 166, 48, 0, 0, 0, 0, 166, 60, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
 }
 point_count = 10
 
-[sub_resource type="Curve2D" id="Curve2D_o5cui"]
+[sub_resource type="Curve2D" id="Curve2D_ahacn"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 560, 8, 0, 0, 0, 0, 560, 24, 0, 0, 0, 0, 560, 184, 0, 0, 0, 0, 336, 184, 0, 0, 0, 0, 336, 280, 0, 0, 0, 0, 112, 280, 0, 0, 0, 0, 112, 376, 0, 0, 0, 0, 528, 376, 0, 0, 0, 0, 528, 504, 0, 0, 0, 0, 336, 504, 0, 0, 0, 0, 336, 696, 0, 0, 0, 0, 336, 712)
+"points": PackedVector2Array(0, 0, 0, 0, 262, 48, 0, 0, 0, 0, 262, 60, 0, 0, 0, 0, 262, 156, 0, 0, 0, 0, 166, 156, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
 }
 point_count = 12
 
 [node name="DefenseLevel" type="Node2D" unique_id=463407829]
 script = ExtResource("1_script")
-
-[node name="Camera2D" type="Camera2D" parent="." unique_id=980412847]
-position = Vector2(308, 360)
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
@@ -41,25 +38,24 @@ y_sort_enabled = true
 
 [node name="TopLeftPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1214858524]
 y_sort_enabled = true
-curve = SubResource("Curve2D_qgk3y")
+curve = SubResource("Curve2D_n2vnh")
 
 [node name="TopPath" type="Path2D" parent="WorldEntities/Paths" unique_id=2058727704]
 y_sort_enabled = true
-curve = SubResource("Curve2D_n2vnh")
+curve = SubResource("Curve2D_o5cui")
 
 [node name="TopRightPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1112039234]
 y_sort_enabled = true
-curve = SubResource("Curve2D_o5cui")
+curve = SubResource("Curve2D_ahacn")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
 z_index = 1
 y_sort_enabled = true
 
 [node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
-position = Vector2(308, 432)
-scale = Vector2(1.5, 1.5)
+position = Vector2(142, 180)
 
-[node name="Projectiles" type="Node2D" parent="."]
+[node name="Projectiles" type="Node2D" parent="." unique_id=726770688]
 z_index = 2
 
 [node name="SpawnTimer" type="Timer" parent="." unique_id=1250381389]

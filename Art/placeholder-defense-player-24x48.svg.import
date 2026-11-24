@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dla6mus7fdbnv"
-path="res://.godot/imported/placeholder-bullet-16x16.svg-92039159e3ea5e0c47b061d6989824be.ctex"
+uid="uid://4ebns4jdcwgs"
+path="res://.godot/imported/placeholder-defense-player-24x48.svg-9a6e5e4d313e91a846a62406ce03304a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-bullet-16x16.svg"
-dest_files=["res://.godot/imported/placeholder-bullet-16x16.svg-92039159e3ea5e0c47b061d6989824be.ctex"]
+source_file="res://Art/placeholder-defense-player-24x48.svg"
+dest_files=["res://.godot/imported/placeholder-defense-player-24x48.svg-9a6e5e4d313e91a846a62406ce03304a.ctex"]
 
 [params]
 

@@ -9,7 +9,7 @@ signal reached_exit(zombie: Zombie)
 signal died(zombie: Zombie)
 
 ## Movement speed along the Path2D in pixels per second.
-@export_range(10.0, 400.0, 1.0) var move_speed: float = 72.0
+@export_range(10.0, 250.0, 1.0) var move_speed: float = 36.0
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var health_component: HealthComponent = $HealthComponent

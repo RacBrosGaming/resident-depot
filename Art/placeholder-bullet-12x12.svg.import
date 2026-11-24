@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1omsk2kw4uye"
-path="res://.godot/imported/placeholder-puzzle-player-32x64.svg-6d5291f05521d02377b264da7103b9da.ctex"
+uid="uid://dowvtqrox0twr"
+path="res://.godot/imported/placeholder-bullet-12x12.svg-b455ce69c6c22c2ef92342e21239a1a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-puzzle-player-32x64.svg"
-dest_files=["res://.godot/imported/placeholder-puzzle-player-32x64.svg-6d5291f05521d02377b264da7103b9da.ctex"]
+source_file="res://Art/placeholder-bullet-12x12.svg"
+dest_files=["res://.godot/imported/placeholder-bullet-12x12.svg-b455ce69c6c22c2ef92342e21239a1a5.ctex"]
 
 [params]
 

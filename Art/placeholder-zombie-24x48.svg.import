@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmbltjf1lgd0y"
-path="res://.godot/imported/placeholder-gun-24x12.svg-3881b71c4727066a96922c655a2fc77a.ctex"
+uid="uid://dabpxw4mx432b"
+path="res://.godot/imported/placeholder-zombie-24x48.svg-6befd317b84d30ae24c7c68eddecb93f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-gun-24x12.svg"
-dest_files=["res://.godot/imported/placeholder-gun-24x12.svg-3881b71c4727066a96922c655a2fc77a.ctex"]
+source_file="res://Art/placeholder-zombie-24x48.svg"
+dest_files=["res://.godot/imported/placeholder-zombie-24x48.svg-6befd317b84d30ae24c7c68eddecb93f.ctex"]
 
 [params]
 
