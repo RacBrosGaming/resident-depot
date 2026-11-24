@@ -223,7 +223,8 @@ func is_buildable_cell(cell: Vector2i) -> bool:
 ## Returns true if the logical world position sits on a raised buildable platform cell within the visible walkable bounds.
 func is_buildable_world_pos(world_pos: Vector2) -> bool:
 	var half_cell: float = float(cell_size) * 0.5
-	var max_y: float = grid_offset.y + float((grid_rows - 1) * cell_size) - 6.0
+	var bottom_margin: float = float(cell_size) * 0.25
+	var max_y: float = grid_offset.y + float((grid_rows - 1) * cell_size) - bottom_margin
 	if world_pos.x < half_cell or world_pos.x > float(half_viewport_size.x) - half_cell or world_pos.y < 0.0 or world_pos.y > max_y:
 		return false
 	return is_buildable_cell(world_to_cell(world_pos))
@@ -265,7 +266,7 @@ func find_jump_landing(
 		return { "can_jump": false, "landing_pos": from_pos }
 
 	var max_dist: float = float(cell_size * (max_gap_cells + 1)) + landing_inset
-	var step_size: float = 4.0
+	var step_size: float = maxf(1.0, float(cell_size) / 6.0)
 	var dist: float = probe_distance
 	var crossed_path: bool = false
 

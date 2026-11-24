@@ -41,18 +41,16 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 ## Minimum shadow scale multiplier at the apex of a jump.
 @export_range(0.25, 1.0, 0.05) var jump_peak_shadow_scale: float = 0.55
 
-const BASE_SPRITE_Y: float = -12.0
-const BASE_SHADOW_Y: float = 7.5
 const JUMP_COOLDOWN_DURATION: float = 0.08
 const GUN_SWITCH_DELAY: float = 0.15
 const RETICLE_RADIUS: float = 9.0
 const RETICLE_COLOR: Color = Color(1.0, 0.2, 0.2, 0.92)
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
-@onready var hand_anchor: Marker2D = $Sprite2D/HandAnchor
-@onready var weapon_sprite: Sprite2D = $Sprite2D/HandAnchor/WeaponSprite
-@onready var muzzle: Marker2D = $Sprite2D/HandAnchor/WeaponSprite/Muzzle
+@onready var hand_anchor: Marker2D = $AnimatedSprite2D/HandAnchor
+@onready var weapon_sprite: Sprite2D = $AnimatedSprite2D/HandAnchor/WeaponSprite
+@onready var muzzle: Marker2D = $AnimatedSprite2D/HandAnchor/WeaponSprite/Muzzle
 @onready var attack_component: TurretAttackComponent = $TurretAttackComponent
 
 ## Last non-zero normalized facing direction (useful for future aiming/shooting).
@@ -72,15 +70,22 @@ var _gun_active: bool = false
 var _gun_switch_timer: float = 0.0
 var _current_target: Node2D = null
 var _hand_anchor_base_pos: Vector2 = Vector2.ZERO
+var _base_sprite_pos: Vector2 = Vector2.ZERO
+var _base_shadow_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
+	if sprite != null:
+		_base_sprite_pos = sprite.position
+	if shadow != null:
+		_base_shadow_pos = shadow.position
 	if hand_anchor != null:
 		_hand_anchor_base_pos = hand_anchor.position
 	attack_component.fire_requested.connect(_on_weapon_fire_requested)
 	apply_weapon_data(weapon_data)
 	_apply_grounded_visuals()
+	_update_animation(false)
 
 
 ## Applies a new or upgraded WeaponData resource to the player's gun.
@@ -146,6 +151,7 @@ func _physics_process(delta: float) -> void:
 
 	if _is_jumping:
 		_process_jump(delta)
+		_update_animation(true)
 		return
 
 	if Input.is_action_just_pressed(&"defense_interact"):
@@ -166,6 +172,7 @@ func _physics_process(delta: float) -> void:
 
 	if input_dir.is_zero_approx():
 		velocity = Vector2.ZERO
+		_update_animation(false)
 		return
 
 	facing_direction = input_dir.normalized()
@@ -173,9 +180,13 @@ func _physics_process(delta: float) -> void:
 	if _grid == null:
 		velocity = input_dir * move_speed
 		move_and_slide()
+		_update_animation(not velocity.is_zero_approx())
 		return
 
+	var prev_pos: Vector2 = global_position
 	_move_on_platforms(input_dir, delta)
+	var moved: bool = _is_jumping or not global_position.is_equal_approx(prev_pos)
+	_update_animation(moved)
 
 
 func _get_effective_move_speed() -> float:
@@ -274,15 +285,15 @@ func _process_jump(delta: float) -> void:
 	global_position = _jump_start.lerp(_jump_end, t)
 
 	# Raise the player sprite in a smooth arc and scale slightly up at the apex.
-	# HandAnchor and WeaponSprite inherit Sprite2D's position and scale automatically.
-	sprite.position = Vector2(0.0, BASE_SPRITE_Y - arc * jump_height)
+	# HandAnchor and WeaponSprite inherit AnimatedSprite2D's position and scale automatically.
+	sprite.position = _base_sprite_pos + Vector2(0.0, -arc * jump_height)
 	var p_scale: float = lerpf(1.0, jump_peak_player_scale, arc)
 	sprite.scale = Vector2(p_scale, p_scale)
 
 	# Drop shadow into the sunken trench when directly over a path and shrink/fade with jump height.
 	var over_trench: bool = _grid != null and _grid.is_path_cell(_grid.world_to_cell(global_position))
-	var target_shadow_y: float = BASE_SHADOW_Y + (local_elev * 0.65 if over_trench else 0.0)
-	shadow.position = Vector2(0.0, lerpf(shadow.position.y, target_shadow_y, minf(1.0, delta * 24.0)))
+	var target_shadow_y: float = _base_shadow_pos.y + (local_elev * 0.65 if over_trench else 0.0)
+	shadow.position = Vector2(_base_shadow_pos.x, lerpf(shadow.position.y, target_shadow_y, minf(1.0, delta * 24.0)))
 	var s_scale: float = lerpf(1.0, jump_peak_shadow_scale, arc)
 	shadow.scale = Vector2(s_scale, s_scale)
 	shadow.modulate.a = lerpf(1.0, 0.45, arc)
@@ -307,14 +318,33 @@ func _finish_jump() -> void:
 
 func _apply_grounded_visuals() -> void:
 	if sprite != null:
-		sprite.position = Vector2(0.0, BASE_SPRITE_Y)
+		sprite.position = _base_sprite_pos
 		sprite.scale = Vector2.ONE
 	if weapon_sprite != null:
 		weapon_sprite.visible = _gun_active
 	if shadow != null:
-		shadow.position = Vector2(0.0, BASE_SHADOW_Y)
+		shadow.position = _base_shadow_pos
 		shadow.scale = Vector2.ONE
 		shadow.modulate.a = 1.0
+
+
+func _update_animation(is_moving: bool) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+
+	var anim_name: StringName
+	if absf(facing_direction.x) > absf(facing_direction.y):
+		anim_name = &"walk_left" if is_moving else &"idle_left"
+		sprite.flip_h = facing_direction.x > 0.0
+	else:
+		sprite.flip_h = false
+		if facing_direction.y < 0.0:
+			anim_name = &"walk_up" if is_moving else &"idle_up"
+		else:
+			anim_name = &"walk_down" if is_moving else &"idle_down"
+
+	if sprite.sprite_frames.has_animation(anim_name) and (sprite.animation != anim_name or not sprite.is_playing()):
+		sprite.play(anim_name)
 
 
 func _update_gun_targeting() -> void:

@@ -11,13 +11,15 @@ signal died(zombie: Zombie)
 ## Movement speed along the Path2D in pixels per second.
 @export_range(10.0, 250.0, 1.0) var move_speed: float = 36.0
 
-@onready var sprite: Sprite2D = $Sprite2D
+@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var hitbox: Area2D = $Hitbox
 @onready var health_component: HealthComponent = $HealthComponent
 @onready var status_effect_component: StatusEffectComponent = $StatusEffectComponent
 
 var _path_length: float = 0.0
 var _exited: bool = false
 var _flash_tween: Tween = null
+var _facing_direction: Vector2 = Vector2.DOWN
 
 
 func _ready() -> void:
@@ -31,6 +33,7 @@ func _ready() -> void:
 	health_component.depleted.connect(_on_health_depleted)
 	status_effect_component.dot_tick.connect(_on_dot_tick)
 	_cache_path_length()
+	_update_animation(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -39,9 +42,18 @@ func _physics_process(delta: float) -> void:
 	if _path_length <= 0.0:
 		_cache_path_length()
 		if _path_length <= 0.0:
+			_update_animation(false)
 			return
 
+	var prev_pos: Vector2 = global_position
 	progress += move_speed * delta
+	var move_delta: Vector2 = global_position - prev_pos
+	if not move_delta.is_zero_approx():
+		_facing_direction = move_delta.normalized()
+		_update_animation(true)
+	else:
+		_update_animation(false)
+
 	if progress >= _path_length:
 		_exited = true
 		reached_exit.emit(self)
@@ -60,9 +72,30 @@ func apply_dot(damage_per_tick: int, tick_interval: float, duration: float) -> v
 
 ## Returns the world-space center of the zombie's torso for turret aiming and splash distance checks.
 func get_target_position() -> Vector2:
+	if hitbox != null:
+		return hitbox.global_position
 	if sprite != null:
 		return sprite.global_position
-	return global_position + Vector2(0.0, -16.0 * scale.y)
+	return global_position
+
+
+func _update_animation(is_moving: bool) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+
+	var anim_name: StringName
+	if absf(_facing_direction.x) > absf(_facing_direction.y):
+		anim_name = &"walk_left" if is_moving else &"idle_left"
+		sprite.flip_h = _facing_direction.x > 0.0
+	else:
+		sprite.flip_h = false
+		if _facing_direction.y < 0.0:
+			anim_name = &"walk_up" if is_moving else &"idle_up"
+		else:
+			anim_name = &"walk_down" if is_moving else &"idle_down"
+
+	if sprite.sprite_frames.has_animation(anim_name) and (sprite.animation != anim_name or not sprite.is_playing()):
+		sprite.play(anim_name)
 
 
 func _cache_path_length() -> void:

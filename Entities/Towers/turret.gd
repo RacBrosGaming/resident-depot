@@ -23,9 +23,15 @@ var _platform_elevation: float = 0.0
 var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
 var _is_preview: bool = false
+var _base_sprite_pos: Vector2 = Vector2.ZERO
+var _top_sprite_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
+	if base_sprite != null:
+		_base_sprite_pos = base_sprite.position
+	if top_sprite != null:
+		_top_sprite_pos = top_sprite.position
 	attack_component.fire_requested.connect(_on_fire_requested)
 	apply_turret_data(turret_data)
 	_apply_elevation()
@@ -84,9 +90,9 @@ func set_platform_elevation(elevation: float) -> void:
 func _apply_elevation() -> void:
 	var local_elev: float = _platform_elevation / maxf(0.01, scale.y)
 	if base_sprite != null:
-		base_sprite.position = Vector2(0.0, -local_elev)
+		base_sprite.position = _base_sprite_pos + Vector2(0.0, -local_elev)
 	if top_sprite != null:
-		top_sprite.position = Vector2(0.0, -local_elev - 2.0)
+		top_sprite.position = _top_sprite_pos + Vector2(0.0, -local_elev)
 
 
 func _on_fire_requested(target: Node2D, proj_data: ProjectileData) -> void:

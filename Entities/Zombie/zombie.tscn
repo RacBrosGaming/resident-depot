@@ -1,35 +1,127 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://dw14lx10nehcr"]
 
-[ext_resource type="Script" path="res://Entities/Zombie/zombie.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://Art/placeholder-zombie-24x48.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://bpj2ule24it7a" path="res://Entities/Zombie/zombie.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://b7fueuk2ycoct" path="res://Art/zombie_walk_left.png" id="2_eg0v1"]
+[ext_resource type="Texture2D" uid="uid://dabpxw4mx432b" path="res://Art/placeholder-zombie-24x48.svg" id="2_texture"]
 [ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="3_health"]
 [ext_resource type="PackedScene" path="res://Components/status_effect_component.tscn" id="4_status"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(16, 36)
+[sub_resource type="AtlasTexture" id="AtlasTexture_lcltw"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(0, 0, 32, 64)
 
-[node name="Zombie" type="PathFollow2D"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_3j5bu"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(32, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ka7bn"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(64, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_10fo4"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(96, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ta141"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(128, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7j2hf"]
+atlas = ExtResource("2_eg0v1")
+region = Rect2(160, 0, 32, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_zombie"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_texture")
+}],
+"loop": 1,
+"name": &"idle_down",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_texture")
+}],
+"loop": 1,
+"name": &"idle_left",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_texture")
+}],
+"loop": 1,
+"name": &"idle_up",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_texture")
+}],
+"loop": 1,
+"name": &"walk_down",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lcltw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3j5bu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ka7bn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_10fo4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ta141")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7j2hf")
+}],
+"loop": 1,
+"name": &"walk_left",
+"speed": 8.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_texture")
+}],
+"loop": 1,
+"name": &"walk_up",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
+size = Vector2(24, 48)
+
+[node name="Zombie" type="PathFollow2D" unique_id=930408224]
 y_sort_enabled = true
 rotates = false
 cubic_interp = false
 loop = false
 script = ExtResource("1_script")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-position = Vector2(0, -12)
-texture = ExtResource("2_texture")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=730248095]
+position = Vector2(4, -20)
+sprite_frames = SubResource("SpriteFrames_zombie")
+animation = &"walk_left"
+frame = 1
+frame_progress = 0.28951627
 
-[node name="Hitbox" type="Area2D" parent="."]
+[node name="Hitbox" type="Area2D" parent="." unique_id=623003517]
 position = Vector2(0, -12)
 collision_layer = 2
 collision_mask = 0
 monitoring = false
-monitorable = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=1022945832]
 shape = SubResource("RectangleShape2D_hitbox")
 
-[node name="HealthComponent" parent="." instance=ExtResource("3_health")]
-max_health = 3
+[node name="HealthComponent" parent="." unique_id=2040983613 instance=ExtResource("3_health")]
 
-[node name="StatusEffectComponent" parent="." instance=ExtResource("4_status")]
+[node name="StatusEffectComponent" parent="." unique_id=1409279806 instance=ExtResource("4_status")]
