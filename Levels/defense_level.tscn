@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dx1hioqw2dhaq" path="res://Levels/defense_level.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bapqw7hpq356r" path="res://Entities/Defense/defense_grid.tscn" id="2_grid"]
-[ext_resource type="PackedScene" path="res://Entities/Player/defense_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://Entities/Defense/defense_player.tscn" id="3_player"]
 
 [sub_resource type="Curve2D" id="Curve2D_n2vnh"]
 _data = {
