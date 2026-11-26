@@ -1,7 +1,7 @@
 @tool
 class_name PuzzleGrid
 extends Node2D
-## Dedicated puzzle grid scene backed by Godot's AStar2D graph.
+## Dedicated puzzle grid scene backed by Godot's AStar2D graph and rendered via TileMapLayer.
 ## Procedurally builds a main path (bottom to top-center door), checkpoints, and dead-end branches,
 ## enabling O(1) connected-tile validation for the player and shortest-path queries for zombies.
 
@@ -14,7 +14,8 @@ var cell_size: int:
 		return _cell_size_override if _cell_size_override > 0 else GridConfig.get_shared().cell_size
 	set(value):
 		_cell_size_override = maxi(1, value) if value != GridConfig.get_shared().cell_size else 0
-		regenerate()
+		if is_node_ready():
+			regenerate()
 
 ## Playable interior width in cells (read directly from GridConfig).
 var playable_columns: int:
@@ -41,7 +42,8 @@ var top_wall_rows: int:
 @export var path_seed: int = 0:
 	set(value):
 		path_seed = value
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Click in the Inspector to roll a new preview seed in the editor.
 @export var reroll_preview: bool = false:
 	set(value):
@@ -52,42 +54,78 @@ var top_wall_rows: int:
 @export_range(0, 6, 1) var checkpoint_count: int = 2:
 	set(value):
 		checkpoint_count = value
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Number of dead-end risk/reward branches sprouting off the main path.
 @export_range(0, 6, 1) var branch_count: int = 2:
 	set(value):
 		branch_count = value
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Minimum length (in cells) of each dead-end branch.
 @export_range(1, 10, 1) var min_branch_length: int = 3:
 	set(value):
 		min_branch_length = mini(value, max_branch_length)
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Maximum length (in cells) of each dead-end branch.
 @export_range(1, 12, 1) var max_branch_length: int = 5:
 	set(value):
 		max_branch_length = maxi(value, min_branch_length)
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Minimum number of steps along the main path to reach the door (0 = automatic).
 @export_range(0, 200, 1) var min_main_steps: int = 16:
 	set(value):
 		min_main_steps = value
 		if max_main_steps >= 0 and max_main_steps < min_main_steps:
 			max_main_steps = min_main_steps
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Maximum number of steps along the main path (-1 = uncapped).
 @export_range(-1, 200, 1) var max_main_steps: int = 16:
 	set(value):
 		max_main_steps = value
 		if max_main_steps >= 0 and max_main_steps < min_main_steps:
 			min_main_steps = max_main_steps
-		regenerate()
+		if is_node_ready():
+			regenerate()
+
+@export_group("TileMap Terrains")
+## Terrain set index in the TileSet used by FloorLayer (3x3 minimal autotile).
+@export var floor_terrain_set: int = 0:
+	set(value):
+		floor_terrain_set = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Terrain index inside floor_terrain_set used by FloorLayer.
+@export var floor_terrain_id: int = 0:
+	set(value):
+		floor_terrain_id = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Source ID in the TileSet containing the PuzzlePathAutotile sheet (matched via AStar2D connections).
+@export var path_source_id: int = 1:
+	set(value):
+		path_source_id = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Source ID in the TileSet containing the special marker tiles (Start, Checkpoint, Branch Tip, Door).
+@export var markers_source_id: int = 2:
+	set(value):
+		markers_source_id = value
+		if is_node_ready():
+			_rebuild_markers()
+
+@onready var floor_layer: TileMapLayer = $FloorLayer
+@onready var path_layer: TileMapLayer = $PathLayer
+@onready var markers_layer: TileMapLayer = $MarkersLayer
 
 ## Total grid width in cells (border + playable_columns + border).
 var grid_columns: int = 13
 ## Total grid height in cells (border + top_wall_rows + playable_rows + border).
 var grid_rows: int = 15
-## Top-left pixel origin placing the puzzle room centered (or bottom-aligned if align_bottom is true).
+## Top-left pixel origin placing the puzzle room centered within the half-viewport.
 var grid_offset: Vector2 = Vector2.ZERO
 ## Half-viewport dimensions from GridConfig / ProjectSettings (312x360 with 16px logical separator).
 var half_viewport_size: Vector2i = Vector2i(312, 360)
@@ -100,36 +138,43 @@ var main_path: Array[Vector2i] = []
 var checkpoint_indices: Array[int] = []
 ## Dead-end branches: each entry is { "junction_index": int, "junction_cell": Vector2i, "cells": Array[Vector2i] }.
 var branches: Array[Dictionary] = []
-## Current player cell (used to highlight arrows around the active step).
-var active_player_cell: Vector2i = Vector2i(-1, -1)
-## Current box cell (used to highlight the next valid directional arrow(s)).
-var active_box_cell: Vector2i = Vector2i(-1, -1)
 
 var _has_upgrade_visual_state: bool = false
 ## Map of branch_index -> UpgradeItemData for branch tips that still hold an uncollected upgrade.
 var _available_branch_items: Dictionary = {}
 ## Map of checkpoint main_path index -> Array[Color] of accent colors for upgrades locked on that checkpoint.
 var _checkpoint_locked_colors: Dictionary = {}
+var _overlay_drawer: Node2D = null
 
-const COLOR_OUTER_BG: Color = Color(0.04, 0.05, 0.08, 1.0)
-const COLOR_BG_A: Color = Color(0.11, 0.13, 0.17, 1.0)
-const COLOR_BG_B: Color = Color(0.13, 0.15, 0.20, 1.0)
-const COLOR_WALL: Color = Color(0.06, 0.07, 0.10, 1.0)
-const COLOR_TOP_WALL: Color = Color(0.14, 0.17, 0.23, 1.0)
-const COLOR_TOP_WALL_TRIM: Color = Color(0.07, 0.09, 0.13, 1.0)
-const COLOR_BORDER_TRIM: Color = Color(0.24, 0.29, 0.38, 0.65)
-const COLOR_PATH_WALL: Color = Color(0.04, 0.05, 0.07, 1.0)
-const COLOR_GRID_LINE: Color = Color(0.22, 0.26, 0.34, 0.35)
-const COLOR_MAIN_PATH: Color = Color(0.23, 0.30, 0.42, 1.0)
-const COLOR_BRANCH_PATH: Color = Color(0.36, 0.26, 0.44, 1.0)
+## Default accent color for branch upgrade indicators (also referenced by PuzzleLevel).
 const COLOR_BRANCH_TIP: Color = Color(0.92, 0.68, 0.22, 1.0)
-const COLOR_CHECKPOINT: Color = Color(0.20, 0.68, 0.56, 1.0)
-const COLOR_START: Color = Color(0.26, 0.52, 0.80, 1.0)
-const COLOR_DOOR: Color = Color(0.88, 0.36, 0.28, 1.0)
-const COLOR_ARROW: Color = Color(0.85, 0.92, 1.0, 0.45)
-const COLOR_ARROW_ACTIVE: Color = Color(0.30, 1.0, 0.55, 1.0)
-const COLOR_ARROW_BRANCH_ACTIVE: Color = Color(1.0, 0.85, 0.25, 1.0)
-const COLOR_ARROW_STEPPED: Color = Color(0.45, 0.85, 1.0, 0.9)
+const COLOR_PIP_OUTLINE: Color = Color(0.04, 0.05, 0.07, 1.0)
+
+const MARKER_START: Vector2i = Vector2i(0, 0)
+const MARKER_CHECKPOINT: Vector2i = Vector2i(1, 0)
+const MARKER_BRANCH_TIP: Vector2i = Vector2i(2, 0)
+const MARKER_DOOR: Vector2i = Vector2i(3, 0)
+
+## Maps a 4-bit cardinal AStar connection mask (N=1, E=2, S=4, W=8) to its exact
+## atlas coordinate in the 12x4 PuzzlePathAutotile sheet so non-connected adjacent cells keep walls.
+const PATH_CARDINAL_MASK_TO_ATLAS: Array[Vector2i] = [
+	Vector2i(0, 3), # 0:  isolated
+	Vector2i(0, 2), # 1:  N
+	Vector2i(1, 3), # 2:  E
+	Vector2i(4, 2), # 3:  N | E
+	Vector2i(0, 0), # 4:  S
+	Vector2i(0, 1), # 5:  N | S
+	Vector2i(4, 0), # 6:  E | S
+	Vector2i(4, 1), # 7:  N | E | S
+	Vector2i(3, 3), # 8:  W
+	Vector2i(6, 2), # 9:  N | W
+	Vector2i(2, 3), # 10: E | W
+	Vector2i(5, 2), # 11: N | E | W
+	Vector2i(6, 0), # 12: S | W
+	Vector2i(6, 1), # 13: N | S | W
+	Vector2i(5, 0), # 14: E | S | W
+	Vector2i(5, 1), # 15: N | E | S | W
+]
 
 const CARDINAL_DIRECTIONS: Array[Vector2i] = [
 	Vector2i.UP,
@@ -139,7 +184,16 @@ const CARDINAL_DIRECTIONS: Array[Vector2i] = [
 ]
 
 
+class _OverlayDrawer extends Node2D:
+	var grid: PuzzleGrid
+
+	func _draw() -> void:
+		if grid != null:
+			grid.draw_overlays_on_canvas(self)
+
+
 func _ready() -> void:
+	_ensure_overlay_drawer()
 	var cfg: GridConfig = GridConfig.get_shared()
 	if not cfg.changed.is_connected(regenerate):
 		cfg.changed.connect(regenerate)
@@ -153,7 +207,7 @@ func configure_difficulty(
 	new_max_steps: int,
 	new_branch_count: int = -1
 ) -> void:
-	cell_size = maxi(1, new_cell_size)
+	_cell_size_override = maxi(1, new_cell_size) if new_cell_size != GridConfig.get_shared().cell_size else 0
 	min_main_steps = maxi(0, new_min_steps)
 	max_main_steps = new_max_steps
 	if new_branch_count >= 0:
@@ -166,7 +220,7 @@ func get_main_path_step_count() -> int:
 	return maxi(0, main_path.size() - 2)
 
 
-## Generates a fresh main path, checkpoints, dead-end branches, and rebuilds the AStar2D graph.
+## Generates a fresh main path, checkpoints, dead-end branches, and rebuilds the AStar2D graph and TileMaps.
 func regenerate(override_seed: int = -1) -> void:
 	_recalculate_grid_dimensions()
 
@@ -186,7 +240,8 @@ func regenerate(override_seed: int = -1) -> void:
 	checkpoint_indices = _pick_checkpoints()
 	branches = _generate_branches(rng, occupied)
 	_rebuild_astar_graph()
-	queue_redraw()
+	_rebuild_tilemaps()
+	_redraw_overlays()
 
 
 func _recalculate_grid_dimensions() -> void:
@@ -210,22 +265,14 @@ func get_playable_rect() -> Rect2i:
 	return Rect2i(border_tiles, border_tiles + top_wall_rows, playable_columns, playable_rows)
 
 
-## Updates the currently occupied player and box cells to highlight nearby directional arrows.
-func set_active_cells(player_cell: Vector2i, box_cell: Vector2i) -> void:
-	if active_player_cell == player_cell and active_box_cell == box_cell:
-		return
-	active_player_cell = player_cell
-	active_box_cell = box_cell
-	queue_redraw()
-
-
 ## Updates which branch tips still hold uncollected upgrades (branch_index -> UpgradeItemData)
 ## and which checkpoints hold locked upgrades (checkpoint_step -> Array[Color]).
 func set_upgrade_visual_state(available_branch_items: Dictionary, checkpoint_locked_colors: Dictionary) -> void:
 	_has_upgrade_visual_state = true
 	_available_branch_items = available_branch_items.duplicate()
 	_checkpoint_locked_colors = checkpoint_locked_colors.duplicate(true)
-	queue_redraw()
+	_rebuild_markers()
+	_redraw_overlays()
 
 
 ## Converts a grid cell to a unique non-negative AStar2D point ID.
@@ -313,14 +360,15 @@ func is_checkpoint_cell(cell: Vector2i) -> bool:
 	return idx != -1 and checkpoint_indices.has(idx)
 
 
-## Removes a checkpoint from the main path (e.g. when destroyed by a PuzzleZombie) and redraws.
+## Removes a checkpoint from the main path (e.g. when destroyed by a PuzzleZombie) and updates visuals.
 ## Returns true if the checkpoint existed and was removed.
 func remove_checkpoint(checkpoint_step: int) -> bool:
 	if not checkpoint_indices.has(checkpoint_step):
 		return false
 	checkpoint_indices.erase(checkpoint_step)
 	_checkpoint_locked_colors.erase(checkpoint_step)
-	queue_redraw()
+	_rebuild_markers()
+	_redraw_overlays()
 	return true
 
 
@@ -352,6 +400,55 @@ func get_backtrack_cell_behind(player_cell: Vector2i, box_cell: Vector2i) -> Vec
 	return Vector2i(-1, -1)
 
 
+## Draws dynamic HUD overlays (upgrade tag badges and locked-upgrade pips) on top of the TileMaps.
+func draw_overlays_on_canvas(canvas: CanvasItem) -> void:
+	if cell_size <= 0:
+		return
+
+	# 1. Branch upgrade tag badges on uncollected dead-end tips.
+	for b_idx: int in range(branches.size()):
+		var branch: Dictionary = branches[b_idx]
+		var branch_cells: Array[Vector2i] = branch["cells"]
+		if branch_cells.is_empty():
+			continue
+		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
+		var has_upgrade: bool = (not _has_upgrade_visual_state) or (tip_item != null)
+		if has_upgrade:
+			_draw_branch_upgrade_badge(canvas, branch_cells[branch_cells.size() - 1], tip_item)
+
+	# 2. Locked-upgrade colored pips on checkpoints.
+	for cp_idx: int in checkpoint_indices:
+		if cp_idx < 0 or cp_idx >= main_path.size():
+			continue
+		var locked_colors: Array = _checkpoint_locked_colors.get(cp_idx, [])
+		if locked_colors.is_empty():
+			continue
+		var cp_center: Vector2 = cell_to_world(main_path[cp_idx])
+		var spacing: float = maxf(4.0, float(cell_size) * 0.2)
+		var start_x: float = cp_center.x - float(locked_colors.size() - 1) * spacing * 0.5
+		var pip_y: float = cp_center.y + float(cell_size) * 0.22
+		for p: int in range(locked_colors.size()):
+			var p_pos: Vector2 = Vector2(start_x + float(p) * spacing, pip_y)
+			var pip_col: Color = locked_colors[p] as Color
+			canvas.draw_circle(p_pos, 2.4, COLOR_PIP_OUTLINE)
+			canvas.draw_circle(p_pos, 1.8, pip_col)
+
+
+func _ensure_overlay_drawer() -> void:
+	if _overlay_drawer != null and is_instance_valid(_overlay_drawer):
+		return
+	var drawer: _OverlayDrawer = _OverlayDrawer.new()
+	drawer.name = "OverlayDrawer"
+	drawer.grid = self
+	add_child(drawer)
+	_overlay_drawer = drawer
+
+
+func _redraw_overlays() -> void:
+	if _overlay_drawer != null and is_instance_valid(_overlay_drawer):
+		_overlay_drawer.queue_redraw()
+
+
 func _rebuild_astar_graph() -> void:
 	astar.clear()
 
@@ -374,172 +471,104 @@ func _rebuild_astar_graph() -> void:
 			prev_id = point_id
 
 
-func _draw() -> void:
-	if cell_size <= 0:
+func _sync_tilemap_transforms() -> void:
+	var layers: Array[TileMapLayer] = [floor_layer, path_layer, markers_layer]
+	for layer: TileMapLayer in layers:
+		if layer == null:
+			continue
+		var tile_px: float = float(layer.tile_set.tile_size.x) if layer.tile_set != null and layer.tile_set.tile_size.x > 0 else float(cell_size)
+		var layer_scale: float = float(cell_size) / maxf(1.0, tile_px)
+		layer.position = grid_offset
+		layer.scale = Vector2(layer_scale, layer_scale)
+
+
+func _rebuild_tilemaps() -> void:
+	if floor_layer == null or path_layer == null or markers_layer == null:
 		return
 
-	var size_f: float = float(cell_size)
-	var playable: Rect2i = get_playable_rect()
-	var play_min_x: int = playable.position.x
-	var play_max_x: int = playable.end.x - 1
-	var play_min_y: int = playable.position.y
-	var play_max_y: int = playable.end.y - 1
+	_sync_tilemap_transforms()
+	floor_layer.clear()
+	path_layer.clear()
 
-	# 0. Fill the full half-viewport backdrop (covers any top/side margin outside the room).
-	draw_rect(Rect2(Vector2.ZERO, Vector2(half_viewport_size)), COLOR_OUTER_BG, true)
+	# 1. Populate FloorLayer across the playable interior using Terrain Set 0 (3x3 minimal autotile).
+	if floor_layer.tile_set != null and floor_terrain_set >= 0 and floor_terrain_set < floor_layer.tile_set.get_terrain_sets_count():
+		var playable: Rect2i = get_playable_rect()
+		var floor_cells: Array[Vector2i] = []
+		for row: int in range(playable.position.y, playable.end.y):
+			for col: int in range(playable.position.x, playable.end.x):
+				floor_cells.append(Vector2i(col, row))
+		floor_layer.set_cells_terrain_connect(floor_cells, floor_terrain_set, floor_terrain_id, false)
 
-	# 1. Draw the outer 1-tile border, 2-tile top wall, and 10x10 playable floor.
-	for row: int in range(grid_rows):
-		for col: int in range(grid_columns):
-			var rect: Rect2 = Rect2(
-				grid_offset.x + float(col) * size_f,
-				grid_offset.y + float(row) * size_f,
-				size_f,
-				size_f
-			)
-			var is_outer_border: bool = (
-				col < border_tiles
-				or col >= grid_columns - border_tiles
-				or row < border_tiles
-				or row >= grid_rows - border_tiles
-			)
-			var is_top_wall: bool = not is_outer_border and row < play_min_y
-			if is_outer_border:
-				draw_rect(rect, COLOR_WALL, true)
-				draw_rect(rect, COLOR_BORDER_TRIM, false, 1.0)
-			elif is_top_wall:
-				draw_rect(rect, COLOR_TOP_WALL, true)
-				draw_rect(rect, COLOR_TOP_WALL_TRIM, false, 1.0)
-				# Subtle retro brick course seam across the 2-tile top wall.
-				var mid_y: float = rect.position.y + floorf(size_f * 0.5)
-				draw_line(
-					Vector2(rect.position.x, mid_y),
-					Vector2(rect.end.x, mid_y),
-					COLOR_TOP_WALL_TRIM,
-					1.0
-				)
-			else:
-				var fill: Color = COLOR_BG_A if (col + row) % 2 == 0 else COLOR_BG_B
-				draw_rect(rect, fill, true)
-				draw_rect(rect, COLOR_GRID_LINE, false, 1.0)
+	# 2. Populate PathLayer from explicit AStar2D connections so touching non-connected cells keep walls.
+	if path_layer.tile_set != null and path_layer.tile_set.has_source(path_source_id):
+		var door_cell: Vector2i = get_door_cell()
+		var seen: Dictionary = {}
+		var all_path_cells: Array[Vector2i] = []
+		for cell: Vector2i in main_path:
+			if not seen.has(cell):
+				seen[cell] = true
+				all_path_cells.append(cell)
+		for branch: Dictionary in branches:
+			var branch_cells: Array[Vector2i] = branch["cells"]
+			for cell: Vector2i in branch_cells:
+				if not seen.has(cell):
+					seen[cell] = true
+					all_path_cells.append(cell)
 
-	# 1b. Draw the tall 2-tile door frame centered in the top wall.
-	var door_cell: Vector2i = get_door_cell()
-	var door_top_row: int = border_tiles
-	var door_rect: Rect2 = Rect2(
-		grid_offset.x + float(door_cell.x) * size_f,
-		grid_offset.y + float(door_top_row) * size_f,
-		size_f,
-		float(top_wall_rows) * size_f
-	)
-	var frame_pad: float = maxf(2.0, round(size_f * 0.08))
-	draw_rect(door_rect, COLOR_PATH_WALL, true)
-	draw_rect(door_rect.grow(-frame_pad), COLOR_DOOR.darkened(0.25), true)
-	draw_rect(door_rect.grow(-frame_pad), COLOR_BORDER_TRIM, false, 1.5)
-	var door_mid_x: float = door_rect.position.x + floorf(size_f * 0.5)
-	draw_line(
-		Vector2(door_mid_x, door_rect.position.y + frame_pad),
-		Vector2(door_mid_x, door_rect.end.y - frame_pad),
-		COLOR_PATH_WALL,
-		2.0
-	)
+		for cell: Vector2i in all_path_cells:
+			var mask: int = 0
+			if cell == door_cell or are_cells_connected(cell, cell + Vector2i.UP):
+				mask |= 1
+			if are_cells_connected(cell, cell + Vector2i.RIGHT):
+				mask |= 2
+			if are_cells_connected(cell, cell + Vector2i.DOWN):
+				mask |= 4
+			if are_cells_connected(cell, cell + Vector2i.LEFT):
+				mask |= 8
+			path_layer.set_cell(cell, path_source_id, PATH_CARDINAL_MASK_TO_ATLAS[mask])
 
-	# Unused bounds guard kept explicit for readability.
-	if play_min_x > play_max_x or play_min_y > play_max_y:
+	# 3. Populate MarkersLayer (Start, Checkpoints, available Branch Tips, Door).
+	_rebuild_markers()
+
+
+func _rebuild_markers() -> void:
+	if markers_layer == null:
+		return
+	markers_layer.clear()
+	if markers_layer.tile_set == null or not markers_layer.tile_set.has_source(markers_source_id):
 		return
 
-	# 2. Draw dead-end branch tile fills with open connected edges and dark mistake walls.
+	if not main_path.is_empty():
+		markers_layer.set_cell(main_path[0], markers_source_id, MARKER_START)
+		markers_layer.set_cell(main_path[main_path.size() - 1], markers_source_id, MARKER_DOOR)
+
+	for cp_idx: int in checkpoint_indices:
+		if cp_idx >= 0 and cp_idx < main_path.size():
+			markers_layer.set_cell(main_path[cp_idx], markers_source_id, MARKER_CHECKPOINT)
+
 	for b_idx: int in range(branches.size()):
-		var branch: Dictionary = branches[b_idx]
-		var branch_cells: Array[Vector2i] = branch["cells"]
+		var branch_cells: Array[Vector2i] = branches[b_idx]["cells"]
+		if branch_cells.is_empty():
+			continue
 		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
 		var has_upgrade: bool = (not _has_upgrade_visual_state) or (tip_item != null)
-		for i: int in range(branch_cells.size()):
-			var cell: Vector2i = branch_cells[i]
-			var is_tip: bool = i == branch_cells.size() - 1
-			var color: Color = COLOR_BRANCH_PATH
-			if is_tip:
-				if has_upgrade:
-					color = tip_item.accent_color.darkened(0.25) if tip_item != null else COLOR_BRANCH_TIP
-				else:
-					color = COLOR_BRANCH_PATH.lightened(0.12)
-			_draw_path_cell(cell, color, false)
-			if is_tip and has_upgrade:
-				_draw_branch_upgrade_badge(cell, tip_item)
-
-	# 3. Draw main path, checkpoints, start, and top-center door tile fills.
-	for i: int in range(main_path.size()):
-		var cell: Vector2i = main_path[i]
-		var color: Color = COLOR_MAIN_PATH
-		var is_door: bool = i == main_path.size() - 1
-		if i == 0:
-			color = COLOR_START
-		elif is_door:
-			color = COLOR_DOOR
-		elif checkpoint_indices.has(i):
-			color = COLOR_CHECKPOINT
-		_draw_path_cell(cell, color, is_door)
-		if checkpoint_indices.has(i):
-			var locked_colors: Array = _checkpoint_locked_colors.get(i, [])
-			if not locked_colors.is_empty():
-				var cp_center: Vector2 = cell_to_world(cell)
-				var spacing: float = maxf(4.0, float(cell_size) * 0.2)
-				var start_x: float = cp_center.x - float(locked_colors.size() - 1) * spacing * 0.5
-				var pip_y: float = cp_center.y + float(cell_size) * 0.22
-				for p: int in range(locked_colors.size()):
-					var p_pos: Vector2 = Vector2(start_x + float(p) * spacing, pip_y)
-					var pip_col: Color = locked_colors[p] as Color
-					draw_circle(p_pos, 2.4, COLOR_PATH_WALL)
-					draw_circle(p_pos, 1.8, pip_col)
-
-	# 4. Draw all directional step arrows on top of the path tiles.
-	for branch: Dictionary in branches:
-		var branch_cells: Array[Vector2i] = branch["cells"]
-		var prev_cell: Vector2i = branch["junction_cell"]
-		for cell: Vector2i in branch_cells:
-			_draw_step_arrow(prev_cell, cell, true)
-			prev_cell = cell
-
-	for i: int in range(main_path.size() - 1):
-		_draw_step_arrow(main_path[i], main_path[i + 1], false)
+		if has_upgrade:
+			markers_layer.set_cell(branch_cells[branch_cells.size() - 1], markers_source_id, MARKER_BRANCH_TIP)
 
 
-func _draw_path_cell(cell: Vector2i, color: Color, open_top_exit: bool) -> void:
-	var s: float = float(cell_size)
-	var x: float = grid_offset.x + float(cell.x) * s
-	var y: float = grid_offset.y + float(cell.y) * s
-	var wall: float = maxf(2.0, round(s * 0.09))
-	var inner: float = maxf(1.0, s - wall * 2.0)
-
-	# Dark wall border on all sides by default (marks non-connected mistake edges).
-	draw_rect(Rect2(x, y, s, s), COLOR_PATH_WALL, true)
-	# Core tile fill.
-	draw_rect(Rect2(x + wall, y + wall, inner, inner), color, true)
-
-	# Extend full tile color flush to every connected entry/exit edge.
-	if open_top_exit or are_cells_connected(cell, cell + Vector2i.UP):
-		draw_rect(Rect2(x + wall, y, inner, wall), color, true)
-	if are_cells_connected(cell, cell + Vector2i.DOWN):
-		draw_rect(Rect2(x + wall, y + s - wall, inner, wall), color, true)
-	if are_cells_connected(cell, cell + Vector2i.LEFT):
-		draw_rect(Rect2(x, y + wall, wall, inner), color, true)
-	if are_cells_connected(cell, cell + Vector2i.RIGHT):
-		draw_rect(Rect2(x + s - wall, y + wall, wall, inner), color, true)
-
-
-func _draw_branch_upgrade_badge(cell: Vector2i, item: UpgradeItemData) -> void:
+func _draw_branch_upgrade_badge(canvas: CanvasItem, cell: Vector2i, item: UpgradeItemData) -> void:
 	var center: Vector2 = cell_to_world(cell)
 	var accent: Color = item.accent_color if item != null else COLOR_BRANCH_TIP
 	var tag: String = item.short_tag if item != null else "?"
 	var badge_w: float = maxf(20.0, float(cell_size) * 0.92)
 	var badge_h: float = maxf(11.0, float(cell_size) * 0.46)
 	var badge_rect: Rect2 = Rect2(center.x - badge_w * 0.5, center.y - badge_h * 0.5, badge_w, badge_h)
-	draw_rect(badge_rect, Color(0.06, 0.08, 0.12, 0.92), true)
-	draw_rect(badge_rect, accent, false, 1.2)
+	canvas.draw_rect(badge_rect, Color(0.06, 0.08, 0.12, 0.92), true)
+	canvas.draw_rect(badge_rect, accent, false, 1.2)
 	var font: Font = ThemeDB.fallback_font
 	if font != null:
 		var font_size: int = maxi(7, int(round(float(cell_size) * 0.32)))
-		draw_string(
+		canvas.draw_string(
 			font,
 			Vector2(badge_rect.position.x, center.y + float(font_size) * 0.36),
 			tag,
@@ -548,32 +577,6 @@ func _draw_branch_upgrade_badge(cell: Vector2i, item: UpgradeItemData) -> void:
 			font_size,
 			accent
 		)
-
-
-func _draw_step_arrow(from_cell: Vector2i, to_cell: Vector2i, is_branch: bool) -> void:
-	var from_pos: Vector2 = cell_to_world(from_cell)
-	var to_pos: Vector2 = cell_to_world(to_cell)
-	var dir: Vector2 = (to_pos - from_pos).normalized()
-	var mid: Vector2 = from_pos.lerp(to_pos, 0.5)
-	var perp: Vector2 = Vector2(-dir.y, dir.x)
-
-	var cell_scale: float = maxf(1.0, float(cell_size) / 32.0)
-	var arrow_color: Color = COLOR_ARROW
-	var line_width: float = 1.5 * cell_scale
-	var scale_mult: float = cell_scale
-
-	if from_cell == active_box_cell:
-		arrow_color = COLOR_ARROW_BRANCH_ACTIVE if is_branch else COLOR_ARROW_ACTIVE
-		line_width = 2.5 * cell_scale
-		scale_mult = 1.25 * cell_scale
-	elif from_cell == active_player_cell and to_cell == active_box_cell:
-		arrow_color = COLOR_ARROW_STEPPED
-		line_width = 2.0 * cell_scale
-
-	var tip: Vector2 = mid + dir * (4.5 * scale_mult)
-	var wing_a: Vector2 = mid - dir * (2.5 * scale_mult) + perp * (4.0 * scale_mult)
-	var wing_b: Vector2 = mid - dir * (2.5 * scale_mult) - perp * (4.0 * scale_mult)
-	draw_polyline(PackedVector2Array([wing_a, tip, wing_b]), arrow_color, line_width)
 
 
 func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Vector2i]:

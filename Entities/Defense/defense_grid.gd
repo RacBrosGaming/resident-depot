@@ -1,10 +1,10 @@
 @tool
 class_name DefenseGrid
 extends Node2D
-## Procedurally generated tower-defense grid backed by AStar2D.
+## Procedurally generated tower-defense grid backed by AStar2D and rendered via TileMapLayer.
 ## Connects three top entry windows (top-left, top, top-right) in the upper third of the screen
 ## before winding dynamically down to the bottom-center exit with buildable tower clearance
-## around all path corridors. Non-path cells render as 2.5D raised tower platforms.
+## around all path corridors. Uses two 3x3-minimal autotile layers: ZombiePathLayer and TopPlatformLayer.
 
 ## Emitted whenever the grid and dynamic paths are regenerated.
 signal grid_regenerated()
@@ -24,7 +24,8 @@ var top_wall_rows: int:
 @export var path_seed: int = 0:
 	set(value):
 		path_seed = value
-		regenerate()
+		if is_node_ready():
+			regenerate()
 ## Click in the Inspector to roll a new preview seed in the editor.
 @export var reroll_preview: bool = false:
 	set(value):
@@ -35,19 +36,46 @@ var top_wall_rows: int:
 @export_range(1, 4, 1) var min_clearance_cells: int = 1:
 	set(value):
 		min_clearance_cells = value
-		regenerate()
+		if is_node_ready():
+			regenerate()
 
-@export_group("Raised Platform Visuals")
-## Visual height (in pixels) of the raised buildable tower platforms above the sunken path.
-@export_range(4, 32, 1) var platform_elevation: int = 13:
+@export_group("TileMap Layout")
+## Vertical offset (in pixels) pushing the sunken zombie path layer below the top platform.
+@export_range(0, 32, 1) var platform_elevation: int = 12:
 	set(value):
 		platform_elevation = value
-		_redraw_all()
+		if is_node_ready():
+			_sync_tilemap_transforms()
+			grid_regenerated.emit()
 ## Number of columns reserved on the far left and far right of the bottom 2 walkable rows for upgrade deliveries.
-@export_range(1, 6, 1) var staging_zone_columns: int = 4:
+@export_range(1, 6, 1) var staging_zone_columns: int = 4
+## Terrain set index in the TileSet used by ZombiePathLayer (3x3 minimal autotile).
+@export var path_terrain_set: int = 0:
 	set(value):
-		staging_zone_columns = value
-		_redraw_all()
+		path_terrain_set = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Terrain index inside path_terrain_set used by ZombiePathLayer.
+@export var path_terrain_id: int = 0:
+	set(value):
+		path_terrain_id = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Terrain set index in the TileSet used by TopPlatformLayer (3x3 minimal autotile).
+@export var platform_terrain_set: int = 1:
+	set(value):
+		platform_terrain_set = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+## Terrain index inside platform_terrain_set used by TopPlatformLayer.
+@export var platform_terrain_id: int = 0:
+	set(value):
+		platform_terrain_id = value
+		if is_node_ready():
+			_rebuild_tilemaps()
+
+@onready var zombie_path_layer: TileMapLayer = $ZombiePathLayer
+@onready var top_platform_layer: TileMapLayer = $TopPlatformLayer
 
 ## Auto-calculated grid width in cells to fit half of the project viewport (no side borders).
 var grid_columns: int = 0
@@ -73,40 +101,6 @@ var merge_col: int = 0
 
 var _path_cell_set: Dictionary = {}
 var _raised_container: Node2D = null
-var _raised_row_nodes: Array[Node2D] = []
-var _draw_raised_inline: bool = true
-
-const COLOR_OUTER_BG: Color = Color(0.06, 0.07, 0.10, 1.0)
-const COLOR_TOP_WALL: Color = Color(0.13, 0.16, 0.22, 1.0)
-const COLOR_TOP_WALL_TRIM: Color = Color(0.07, 0.08, 0.12, 1.0)
-const COLOR_PATH_WALL: Color = Color(0.04, 0.05, 0.07, 1.0)
-const COLOR_PATH_FLOOR: Color = Color(0.21, 0.25, 0.32, 1.0)
-const COLOR_PATH_INNER_GUIDE: Color = Color(0.29, 0.35, 0.45, 0.35)
-const COLOR_ENTRY_WINDOW: Color = Color(0.26, 0.52, 0.80, 1.0)
-const COLOR_EXIT_DOOR: Color = Color(0.88, 0.36, 0.28, 1.0)
-const COLOR_DROP_SHADOW: Color = Color(0.02, 0.03, 0.05, 0.55)
-
-const COLOR_PLATFORM_TOP_A: Color = Color(0.28, 0.33, 0.40, 1.0)
-const COLOR_PLATFORM_TOP_B: Color = Color(0.25, 0.30, 0.37, 1.0)
-const COLOR_PLATFORM_GRID: Color = Color(0.38, 0.45, 0.55, 0.28)
-const COLOR_PLATFORM_RIM: Color = Color(0.48, 0.56, 0.68, 0.85)
-const COLOR_STAGING_TOP_A: Color = Color(0.24, 0.23, 0.19, 1.0)
-const COLOR_STAGING_TOP_B: Color = Color(0.21, 0.20, 0.16, 1.0)
-const COLOR_STAGING_GRID: Color = Color(0.92, 0.72, 0.26, 0.32)
-const COLOR_STAGING_BORDER: Color = Color(0.96, 0.74, 0.22, 0.88)
-const COLOR_CLIFF_UPPER: Color = Color(0.16, 0.19, 0.25, 1.0)
-const COLOR_CLIFF_LOWER: Color = Color(0.11, 0.13, 0.18, 1.0)
-const COLOR_CLIFF_TRIM: Color = Color(0.06, 0.07, 0.10, 1.0)
-const COLOR_SIDE_BEVEL: Color = Color(0.10, 0.12, 0.17, 1.0)
-
-
-class _RaisedPlatformRow extends Node2D:
-	var grid: DefenseGrid
-	var row_index: int = 0
-
-	func _draw() -> void:
-		if grid != null:
-			grid.draw_raised_row_on_canvas(self, row_index, -position.y)
 
 
 func _ready() -> void:
@@ -116,12 +110,15 @@ func _ready() -> void:
 	regenerate()
 
 
-## Attaches a Y-sorted container node so each row of raised platforms sorts with moving entities.
+## Attaches a Y-sorted container node so TopPlatformLayer tiles sort with moving entities on the path.
 func attach_raised_platform_container(container: Node2D) -> void:
 	_raised_container = container
-	_draw_raised_inline = (_raised_container == null)
-	_rebuild_raised_row_nodes()
-	_redraw_all()
+	if Engine.is_editor_hint() or top_platform_layer == null:
+		return
+	var target_parent: Node = _raised_container if _raised_container != null else self
+	if top_platform_layer.get_parent() != target_parent:
+		top_platform_layer.reparent(target_parent, false)
+	_sync_tilemap_transforms()
 
 
 ## Generates a fresh dynamic defense path connecting top-left, top, and top-right to bottom-center.
@@ -140,8 +137,7 @@ func regenerate(override_seed: int = -1) -> void:
 
 	_generate_dynamic_paths(rng)
 	_rebuild_astar_graph()
-	_rebuild_raised_row_nodes()
-	_redraw_all()
+	_rebuild_tilemaps()
 	grid_regenerated.emit()
 
 
@@ -189,13 +185,13 @@ func cell_to_id(cell: Vector2i) -> int:
 	return cell.y * grid_columns + cell.x
 
 
-## Converts a logical grid cell coordinate to its world-space center on the sunken floor.
+## Converts a logical grid cell coordinate to its world-space center on the logical grid.
 func cell_to_world(cell: Vector2i) -> Vector2:
 	var half_cell: float = float(cell_size) * 0.5
 	return grid_offset + Vector2(float(cell.x * cell_size) + half_cell, float(cell.y * cell_size) + half_cell)
 
 
-## Converts a buildable platform cell to its world-space center (raised platforms sit flush on the logical grid).
+## Converts a buildable platform cell to its world-space center.
 func buildable_cell_to_world(cell: Vector2i) -> Vector2:
 	return cell_to_world(cell)
 
@@ -532,206 +528,62 @@ func _rebuild_astar_graph() -> void:
 					astar.connect_points(prev_id, point_id, true)
 
 
-func _rebuild_raised_row_nodes() -> void:
-	for row_node: Node2D in _raised_row_nodes:
-		if is_instance_valid(row_node):
-			row_node.queue_free()
-	_raised_row_nodes.clear()
-
-	if _raised_container == null:
+func _sync_tilemap_transforms() -> void:
+	if zombie_path_layer == null or top_platform_layer == null:
 		return
 
-	var size_f: float = float(cell_size)
-	for row: int in range(grid_rows):
-		var row_node: _RaisedPlatformRow = _RaisedPlatformRow.new()
-		row_node.name = "RaisedRow_%02d" % row
-		row_node.grid = self
-		row_node.row_index = row
-		# Align each row's Y-sort baseline with the bottom of its raised top surface so sunken zombies
-		# north of the row tuck behind the raised wall while zombies south of the row render in front of the cliff.
-		row_node.position = Vector2(0.0, grid_offset.y + float(row + 1) * size_f)
-		_raised_container.add_child(row_node)
-		_raised_row_nodes.append(row_node)
+	var path_tile_px: float = float(zombie_path_layer.tile_set.tile_size.x) if zombie_path_layer.tile_set != null and zombie_path_layer.tile_set.tile_size.x > 0 else float(cell_size)
+	var path_scale: float = float(cell_size) / maxf(1.0, path_tile_px)
+	zombie_path_layer.position = grid_offset + Vector2(0.0, float(platform_elevation))
+	zombie_path_layer.scale = Vector2(path_scale, path_scale)
+
+	var plat_tile_px: float = float(top_platform_layer.tile_set.tile_size.x) if top_platform_layer.tile_set != null and top_platform_layer.tile_set.tile_size.x > 0 else float(cell_size)
+	var plat_scale: float = float(cell_size) / maxf(1.0, plat_tile_px)
+	top_platform_layer.position = grid_offset
+	top_platform_layer.scale = Vector2(plat_scale, plat_scale)
+	if top_platform_layer.tile_set != null:
+		top_platform_layer.y_sort_origin = 0
 
 
-func _redraw_all() -> void:
-	queue_redraw()
-	for row_node: Node2D in _raised_row_nodes:
-		if is_instance_valid(row_node):
-			row_node.queue_redraw()
-
-
-func _draw() -> void:
-	if cell_size <= 0:
+func _rebuild_tilemaps() -> void:
+	if zombie_path_layer == null or top_platform_layer == null:
 		return
 
-	# Fill full half-viewport backdrop (covers top/bottom margins outside centered grid).
-	draw_rect(Rect2(Vector2.ZERO, Vector2(half_viewport_size)), COLOR_OUTER_BG, true)
+	_sync_tilemap_transforms()
+	zombie_path_layer.clear()
+	top_platform_layer.clear()
 
-	# Draw the top wall placeholder (no side/bottom borders).
-	_draw_top_window_wall()
+	# 1. Populate ZombiePathLayer using Terrain Set 0 (3x3 minimal autotile).
+	if zombie_path_layer.tile_set != null and path_terrain_set >= 0 and path_terrain_set < zombie_path_layer.tile_set.get_terrain_sets_count():
+		var path_cells: Array[Vector2i] = []
+		for cell_variant: Variant in _path_cell_set.keys():
+			var cell: Vector2i = cell_variant
+			if cell.y >= top_wall_rows:
+				path_cells.append(cell)
 
-	# Draw all sunken path cells recessed downward by platform_elevation (flush with top wall at entry spawns).
-	for cell_variant: Variant in _path_cell_set.keys():
-		var cell: Vector2i = cell_variant
-		if cell.y < top_wall_rows:
-			continue
-		var color: Color = COLOR_PATH_FLOOR
-		var open_top: bool = false
-		var open_bottom: bool = false
-		if entry_cells.has(cell):
-			color = COLOR_ENTRY_WINDOW
-			open_top = true
-		elif cell == exit_cell:
-			color = COLOR_EXIT_DOOR
-			open_bottom = true
-		_draw_sunken_path_cell(cell, color, open_top, open_bottom)
+		# Include 1-cell extensions above each entry and below the exit so those tiles autotile
+		# with open top/bottom ends. Keep the top entry extension when platform_elevation > 0 so
+		# it fills the recessed doorway gap below the top wall; erase the off-screen bottom extension.
+		var temp_extensions: Array[Vector2i] = []
+		for entry: Vector2i in entry_cells:
+			var above_entry: Vector2i = entry + Vector2i.UP
+			path_cells.append(above_entry)
+			if platform_elevation <= 0:
+				temp_extensions.append(above_entry)
+		var below_exit: Vector2i = exit_cell + Vector2i.DOWN
+		path_cells.append(below_exit)
+		temp_extensions.append(below_exit)
 
-	# When previewing DefenseGrid standalone (no external Y-sorted container), draw raised rows inline.
-	if _draw_raised_inline:
-		for row: int in range(grid_rows):
-			draw_raised_row_on_canvas(self, row, 0.0)
+		zombie_path_layer.set_cells_terrain_connect(path_cells, path_terrain_set, path_terrain_id, false)
+		for ext_cell: Vector2i in temp_extensions:
+			zombie_path_layer.erase_cell(ext_cell)
 
-
-func _draw_top_window_wall() -> void:
-	if top_wall_rows <= 0:
-		return
-	var s: float = float(cell_size)
-	var wall_rect: Rect2 = Rect2(
-		grid_offset.x,
-		grid_offset.y,
-		float(grid_columns) * s,
-		float(top_wall_rows) * s
-	)
-	draw_rect(wall_rect, COLOR_TOP_WALL, true)
-
-	# Subtle brick/panel courses across the top wall (placeholder for a static top-wall image).
-	for row: int in range(top_wall_rows):
-		var y: float = grid_offset.y + float(row) * s
-		draw_line(
-			Vector2(wall_rect.position.x, y + s),
-			Vector2(wall_rect.end.x, y + s),
-			COLOR_TOP_WALL_TRIM,
-			1.5
-		)
-		for col: int in range(grid_columns):
-			var x: float = grid_offset.x + float(col) * s
-			draw_line(Vector2(x, y), Vector2(x, y + s), COLOR_TOP_WALL_TRIM, 1.0)
-
-
-func _draw_sunken_path_cell(cell: Vector2i, color: Color, open_top: bool, open_bottom: bool) -> void:
-	var s: float = float(cell_size)
-	var elev: float = float(platform_elevation)
-	var x: float = grid_offset.x + float(cell.x) * s
-	var y: float = grid_offset.y + float(cell.y) * s + elev
-	var wall: float = maxf(2.0, round(s * 0.11))
-	var inner: float = maxf(1.0, s - wall * 2.0)
-
-	# Entry spawn cells extend upward flush against the bottom of the top wall.
-	if open_top:
-		var top_y: float = grid_offset.y + float(cell.y) * s
-		draw_rect(Rect2(x, top_y, s, elev), COLOR_PATH_WALL, true)
-		draw_rect(Rect2(x + wall, top_y, inner, elev), color, true)
-
-	# Dark recessed side walls on non-connected edges (matching PuzzleGrid style).
-	draw_rect(Rect2(x, y, s, s), COLOR_PATH_WALL, true)
-	draw_rect(Rect2(x + wall, y + wall, inner, inner), color, true)
-
-	# Extend full path floor color flush to every connected neighbor edge.
-	if open_top or are_cells_connected(cell, cell + Vector2i.UP):
-		draw_rect(Rect2(x + wall, y, inner, wall), color, true)
-	if open_bottom or are_cells_connected(cell, cell + Vector2i.DOWN):
-		draw_rect(Rect2(x + wall, y + s - wall, inner, wall), color, true)
-	if are_cells_connected(cell, cell + Vector2i.LEFT):
-		draw_rect(Rect2(x, y + wall, wall, inner), color, true)
-	if are_cells_connected(cell, cell + Vector2i.RIGHT):
-		draw_rect(Rect2(x + s - wall, y + wall, wall, inner), color, true)
-
-	# Subtle center track line to emphasize path flow.
-	var guide_size: float = maxf(2.0, round(s * 0.14))
-	var guide_offset: float = (s - guide_size) * 0.5
-	draw_rect(Rect2(x + guide_offset, y + guide_offset, guide_size, guide_size), COLOR_PATH_INNER_GUIDE, true)
-
-	# Cast a soft drop shadow onto the north edge of a path cell when a raised platform sits directly above it.
-	if is_buildable_cell(cell + Vector2i.UP):
-		var shadow_h: float = minf(s * 0.25, maxf(5.0, elev * 0.35))
-		draw_rect(Rect2(x, y, s, shadow_h), COLOR_DROP_SHADOW, true)
-
-
-## Draws all raised buildable tower cells in the given row onto the target CanvasItem.
-func draw_raised_row_on_canvas(canvas: CanvasItem, row: int, y_offset: float) -> void:
-	var s: float = float(cell_size)
-	var elev: float = float(platform_elevation)
-	var top_y: float = grid_offset.y + float(row) * s + y_offset
-
-	for col: int in range(grid_columns):
-		var cell: Vector2i = Vector2i(col, row)
-		if not is_buildable_cell(cell):
-			continue
-
-		var x: float = grid_offset.x + float(col) * s
-		var top_rect: Rect2 = Rect2(x, top_y, s, s)
-
-		# 1. Raised buildable top surface (distinct amber loading-bay look for reserved upgrade staging zones).
-		var is_staging: bool = is_staging_cell(cell)
-		var top_color: Color
-		if is_staging:
-			top_color = COLOR_STAGING_TOP_A if (col + row) % 2 == 0 else COLOR_STAGING_TOP_B
-		else:
-			top_color = COLOR_PLATFORM_TOP_A if (col + row) % 2 == 0 else COLOR_PLATFORM_TOP_B
-		canvas.draw_rect(top_rect, top_color, true)
-		canvas.draw_rect(top_rect, COLOR_STAGING_GRID if is_staging else COLOR_PLATFORM_GRID, false, 1.0)
-		if is_staging:
-			var pad: float = maxf(2.0, round(s * 0.12))
-			canvas.draw_rect(top_rect.grow(-pad), COLOR_STAGING_GRID, false, 1.0)
-			# Crisp perimeter border around the outer edges of each 4x2 upgrade staging zone.
-			var border_w: float = 2.0
-			if not is_staging_cell(cell + Vector2i.UP):
-				canvas.draw_line(Vector2(x, top_y + 1.0), Vector2(x + s, top_y + 1.0), COLOR_STAGING_BORDER, border_w)
-			if not is_staging_cell(cell + Vector2i.DOWN):
-				canvas.draw_line(Vector2(x, top_y + s - 1.0), Vector2(x + s, top_y + s - 1.0), COLOR_STAGING_BORDER, border_w)
-			if not is_staging_cell(cell + Vector2i.LEFT):
-				canvas.draw_line(Vector2(x + 1.0, top_y), Vector2(x + 1.0, top_y + s), COLOR_STAGING_BORDER, border_w)
-			if not is_staging_cell(cell + Vector2i.RIGHT):
-				canvas.draw_line(Vector2(x + s - 1.0, top_y), Vector2(x + s - 1.0, top_y + s), COLOR_STAGING_BORDER, border_w)
-
-		# 2. Darkened side bevels where the raised platform borders a vertical sunken path.
-		var path_left: bool = is_path_cell(cell + Vector2i.LEFT)
-		var path_right: bool = is_path_cell(cell + Vector2i.RIGHT)
-		var path_up: bool = is_path_cell(cell + Vector2i.UP)
-		var path_down: bool = is_path_cell(cell + Vector2i.DOWN) or row == grid_rows - 2
-
-		var bevel_w: float = maxf(3.0, round(s * 0.08))
-		var rim_w: float = maxf(1.5, round(s * 0.04))
-		var rim_h: float = maxf(2.0, round(s * 0.05))
-		if path_left:
-			canvas.draw_rect(Rect2(x, top_y, bevel_w, s), COLOR_SIDE_BEVEL, true)
-			canvas.draw_rect(Rect2(x + bevel_w, top_y, rim_w, s), COLOR_PLATFORM_RIM, true)
-		if path_right:
-			canvas.draw_rect(Rect2(x + s - bevel_w, top_y, bevel_w, s), COLOR_SIDE_BEVEL, true)
-			canvas.draw_rect(Rect2(x + s - bevel_w - rim_w, top_y, rim_w, s), COLOR_PLATFORM_RIM, true)
-		if path_up:
-			canvas.draw_rect(Rect2(x, top_y, s, rim_h), COLOR_PLATFORM_RIM, true)
-
-		# 3. Tall south cliff face whenever the cell below is a sunken path (or bottom edge).
-		if path_down:
-			var cliff_top: float = top_y + s
-			var upper_h: float = floorf(elev * 0.55)
-			var lower_h: float = elev - upper_h
-			canvas.draw_rect(Rect2(x, cliff_top, s, upper_h), COLOR_CLIFF_UPPER, true)
-			canvas.draw_rect(Rect2(x, cliff_top + upper_h, s, lower_h), COLOR_CLIFF_LOWER, true)
-			# Crisp top rim highlight and dark base trim.
-			canvas.draw_rect(Rect2(x, cliff_top, s, rim_h), COLOR_PLATFORM_RIM, true)
-			canvas.draw_rect(Rect2(x, cliff_top + elev - rim_h, s, rim_h), COLOR_CLIFF_TRIM, true)
-			# Subtle vertical stone panel seams along the cliff face.
-			var mid_x: float = x + floorf(s * 0.5)
-			canvas.draw_line(
-				Vector2(mid_x, cliff_top + rim_h),
-				Vector2(mid_x, cliff_top + elev - rim_h),
-				COLOR_CLIFF_TRIM,
-				1.5
-			)
-			if path_left:
-				canvas.draw_rect(Rect2(x, cliff_top, bevel_w, elev), COLOR_CLIFF_TRIM, true)
-			if path_right:
-				canvas.draw_rect(Rect2(x + s - bevel_w, cliff_top, bevel_w, elev), COLOR_CLIFF_TRIM, true)
+	# 2. Populate TopPlatformLayer using Terrain Set 1 (3x3 minimal autotile).
+	if top_platform_layer.tile_set != null and platform_terrain_set >= 0 and platform_terrain_set < top_platform_layer.tile_set.get_terrain_sets_count():
+		var platform_cells: Array[Vector2i] = []
+		for row: int in range(top_wall_rows, grid_rows - 1):
+			for col: int in range(grid_columns):
+				var cell: Vector2i = Vector2i(col, row)
+				if is_buildable_cell(cell):
+					platform_cells.append(cell)
+		top_platform_layer.set_cells_terrain_connect(platform_cells, platform_terrain_set, platform_terrain_id, false)

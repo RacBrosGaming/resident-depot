@@ -31,7 +31,6 @@ func _ready() -> void:
 	loop = false
 	rotates = false
 	cubic_interp = false
-	y_sort_enabled = true
 
 	health_component.damaged.connect(_on_damaged)
 	health_component.depleted.connect(_on_health_depleted)

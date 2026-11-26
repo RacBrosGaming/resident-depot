@@ -494,7 +494,6 @@ func _resolve_backtrack_player_cell(player_cell: Vector2i, box_cell: Vector2i) -
 func _update_player_occlusion(player_cell: Vector2i, box_cell: Vector2i) -> void:
 	if is_instance_valid(player):
 		player.set_occluding_box(player_cell == box_cell + Vector2i.DOWN)
-	puzzle_grid.set_active_cells(player_cell, box_cell)
 
 
 func _handle_post_move_events(new_box_cell: Vector2i) -> void:
