@@ -3,8 +3,6 @@
 [ext_resource type="Script" uid="uid://dywhaac217t27" path="res://Entities/Defense/defense_player.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://catecrkggbv7r" path="res://Art/employee_idle_down.png" id="2_rg3k1"]
 [ext_resource type="Texture2D" uid="uid://r2aaa8m5fnow" path="res://Art/employee_idle_left.png" id="3_8k344"]
-[ext_resource type="Texture2D" uid="uid://cxdw5hlu8oi0v" path="res://Art/placeholder-gun-18x9.svg" id="3_gun_tex"]
-[ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="4_attack"]
 [ext_resource type="Texture2D" uid="uid://xo0basrgccx" path="res://Art/employee_idle_up.png" id="4_l006b"]
 [ext_resource type="Texture2D" uid="uid://h5nhvhlmeruq" path="res://Art/employee_walk_down.png" id="5_e0pmk"]
 [ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/employee_walk_left.png" id="6_8k344"]
@@ -231,15 +229,3 @@ position = Vector2(0, -24)
 sprite_frames = SubResource("SpriteFrames_defense_player")
 animation = &"idle_down"
 autoplay = "idle_down"
-
-[node name="HandAnchor" type="Marker2D" parent="AnimatedSprite2D" unique_id=898958633]
-position = Vector2(10, 17)
-
-[node name="WeaponSprite" type="Sprite2D" parent="AnimatedSprite2D/HandAnchor" unique_id=2016131756]
-texture = ExtResource("3_gun_tex")
-offset = Vector2(4.5, -1.5)
-
-[node name="Muzzle" type="Marker2D" parent="AnimatedSprite2D/HandAnchor/WeaponSprite" unique_id=1308107826]
-position = Vector2(13, -1.5)
-
-[node name="TurretAttackComponent" parent="." unique_id=194824816 instance=ExtResource("4_attack")]

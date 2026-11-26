@@ -8,20 +8,10 @@ extends CharacterBody2D
 signal jump_started(from_pos: Vector2, to_pos: Vector2)
 ## Emitted when the player lands on the opposite raised platform.
 signal jump_landed(landing_pos: Vector2)
-## Emitted when the player presses defense_attack to place a turret at their current position.
+## Emitted when the player presses defense_attack to place their carried item at their current position.
 signal place_turret_requested(world_pos: Vector2)
-## Emitted when the player presses defense_interact to pick up a nearby turret.
+## Emitted when the player presses defense_interact to pick up a nearby turret or delivery.
 signal pickup_turret_requested(world_pos: Vector2)
-## Emitted when the player fires their held weapon so DefenseLevel spawns the projectile.
-signal projectile_fired(projectile_scene: PackedScene, projectile_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2)
-
-const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/turret_projectile.tscn")
-
-@export_group("Weapon")
-## Active WeaponData resource used when the player has no turrets left to place.
-@export var weapon_data: WeaponData = preload("res://Resources/default_gun.tres")
-## Inward X offset (in pixels) applied to HandAnchor when walking/idling left or right in side profile.
-@export_range(0.0, 12.0, 0.5) var side_hand_inset: float = 8.0
 
 @export_group("Movement")
 ## Top-down walking speed in pixels per second (diagonals are normalized).
@@ -44,19 +34,11 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 @export_range(0.25, 1.0, 0.05) var jump_peak_shadow_scale: float = 0.55
 
 const JUMP_COOLDOWN_DURATION: float = 0.08
-const GUN_SWITCH_DELAY: float = 0.15
-const AIM_FLIP_HYSTERESIS: float = 6.0
-const RETICLE_RADIUS: float = 9.0
-const RETICLE_COLOR: Color = Color(1.0, 0.2, 0.2, 0.92)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
-@onready var hand_anchor: Marker2D = $AnimatedSprite2D/HandAnchor
-@onready var weapon_sprite: Sprite2D = $AnimatedSprite2D/HandAnchor/WeaponSprite
-@onready var muzzle: Marker2D = $AnimatedSprite2D/HandAnchor/WeaponSprite/Muzzle
-@onready var attack_component: TurretAttackComponent = $TurretAttackComponent
 
-## Last non-zero normalized facing direction (useful for future aiming/shooting).
+## Last non-zero normalized facing direction (useful for future melee attacks).
 var facing_direction: Vector2 = Vector2.DOWN
 
 var _grid: DefenseGrid = null
@@ -69,11 +51,6 @@ var _jump_elapsed: float = 0.0
 var _jump_duration: float = 0.0
 var _jump_cooldown: float = 0.0
 var _land_tween: Tween = null
-var _gun_active: bool = false
-var _gun_switch_timer: float = 0.0
-var _current_target: Node2D = null
-var _aiming_left: bool = false
-var _hand_anchor_base_pos: Vector2 = Vector2.ZERO
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_shadow_pos: Vector2 = Vector2.ZERO
 
@@ -84,37 +61,8 @@ func _ready() -> void:
 		_base_sprite_pos = sprite.position
 	if shadow != null:
 		_base_shadow_pos = shadow.position
-	if hand_anchor != null:
-		_hand_anchor_base_pos = hand_anchor.position
-	attack_component.fire_requested.connect(_on_weapon_fire_requested)
-	apply_weapon_data(weapon_data)
 	_apply_grounded_visuals()
 	_update_animation(false)
-
-
-## Applies a new or upgraded WeaponData resource to the player's gun.
-func apply_weapon_data(data: WeaponData) -> void:
-	if data == null:
-		return
-	weapon_data = data
-	if attack_component != null:
-		attack_component.configure_from_weapon_data(data)
-	if weapon_sprite != null:
-		if data.texture != null:
-			weapon_sprite.texture = data.texture
-		weapon_sprite.modulate = data.tint
-
-
-## Enables or disables the player's gun (active when no turrets remain to place).
-func set_gun_active(active: bool) -> void:
-	if active and not _gun_active:
-		_gun_switch_timer = GUN_SWITCH_DELAY
-	_gun_active = active
-	if weapon_sprite != null:
-		weapon_sprite.visible = _gun_active
-	if not _gun_active:
-		_current_target = null
-	queue_redraw()
 
 
 ## Binds the player to the active DefenseGrid for trench depth and ledge queries.
@@ -147,11 +95,6 @@ func is_jumping() -> bool:
 func _physics_process(delta: float) -> void:
 	if _jump_cooldown > 0.0:
 		_jump_cooldown = maxf(0.0, _jump_cooldown - delta)
-	if _gun_switch_timer > 0.0:
-		_gun_switch_timer = maxf(0.0, _gun_switch_timer - delta)
-
-	attack_component.tick_cooldown(delta)
-	_update_gun_targeting()
 
 	if _is_jumping:
 		_process_jump(delta)
@@ -160,9 +103,6 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed(&"defense_interact"):
 		pickup_turret_requested.emit(global_position)
-	elif _gun_active:
-		if _gun_switch_timer <= 0.0 and Input.is_action_pressed(&"defense_attack"):
-			attack_component.try_fire(_current_target)
 	elif Input.is_action_just_pressed(&"defense_attack"):
 		place_turret_requested.emit(global_position)
 
@@ -289,7 +229,6 @@ func _process_jump(delta: float) -> void:
 	global_position = _jump_start.lerp(_jump_end, t)
 
 	# Raise the player sprite in a smooth arc and scale slightly up at the apex.
-	# HandAnchor and WeaponSprite inherit AnimatedSprite2D's position and scale automatically.
 	sprite.position = _base_sprite_pos + Vector2(0.0, -arc * jump_height)
 	var p_scale: float = lerpf(1.0, jump_peak_player_scale, arc)
 	sprite.scale = Vector2(p_scale, p_scale)
@@ -324,8 +263,6 @@ func _apply_grounded_visuals() -> void:
 	if sprite != null:
 		sprite.position = _base_sprite_pos
 		sprite.scale = Vector2.ONE
-	if weapon_sprite != null:
-		weapon_sprite.visible = _gun_active
 	if shadow != null:
 		shadow.position = _base_shadow_pos
 		shadow.scale = Vector2.ONE
@@ -349,94 +286,3 @@ func _update_animation(is_moving: bool) -> void:
 
 	if sprite.sprite_frames.has_animation(anim_name) and (sprite.animation != anim_name or not sprite.is_playing()):
 		sprite.play(anim_name)
-
-
-func _update_gun_targeting() -> void:
-	if not _gun_active:
-		return
-
-	# Use the player's stable body center (not the moving HandAnchor) for target acquisition
-	# and left/right hand-side selection with hysteresis so targets directly above/below don't jitter.
-	var body_origin: Vector2 = sprite.global_position if sprite != null else global_position
-	_current_target = attack_component.find_nearest_target(body_origin)
-
-	if _current_target != null and is_instance_valid(_current_target):
-		var target_pos: Vector2 = _get_target_world_pos(_current_target)
-		var dx: float = target_pos.x - body_origin.x
-		if _aiming_left and dx > AIM_FLIP_HYSTERESIS:
-			_aiming_left = false
-		elif not _aiming_left and dx < -AIM_FLIP_HYSTERESIS:
-			_aiming_left = true
-	else:
-		if _aiming_left and facing_direction.x > 0.2:
-			_aiming_left = false
-		elif not _aiming_left and facing_direction.x < -0.2:
-			_aiming_left = true
-
-	if hand_anchor != null:
-		var side_profile: bool = absf(facing_direction.x) > absf(facing_direction.y)
-		if side_profile:
-			# Keep the gun anchored on the visible side arm rather than flipping sides with aim.
-			var side_x: float = maxf(0.0, absf(_hand_anchor_base_pos.x) - side_hand_inset)
-			hand_anchor.position = Vector2(
-				-side_x if facing_direction.x > 0.0 else side_x,
-				_hand_anchor_base_pos.y
-			)
-		else:
-			hand_anchor.position = Vector2(
-				-absf(_hand_anchor_base_pos.x) if _aiming_left else absf(_hand_anchor_base_pos.x),
-				_hand_anchor_base_pos.y
-			)
-
-	var aim_origin: Vector2 = hand_anchor.global_position if hand_anchor != null else body_origin
-	var aim_dir: Vector2 = facing_direction
-	if _current_target != null and is_instance_valid(_current_target):
-		var to_target: Vector2 = _get_target_world_pos(_current_target) - aim_origin
-		if not to_target.is_zero_approx():
-			aim_dir = to_target.normalized()
-
-	if weapon_sprite != null:
-		weapon_sprite.rotation = aim_dir.angle()
-		weapon_sprite.flip_v = false
-		weapon_sprite.scale = Vector2(1.0, -1.0 if _aiming_left else 1.0)
-
-	queue_redraw()
-
-
-func _on_weapon_fire_requested(target: Node2D, proj_data: ProjectileData) -> void:
-	if target == null or not is_instance_valid(target):
-		return
-
-	var target_pos: Vector2 = _get_target_world_pos(target)
-	var spawn_pos: Vector2 = muzzle.global_position if muzzle != null else global_position
-	var fire_dir: Vector2 = (target_pos - spawn_pos).normalized()
-	if fire_dir.is_zero_approx():
-		fire_dir = facing_direction
-
-	var scene_to_spawn: PackedScene = DEFAULT_PROJECTILE_SCENE
-	if weapon_data != null and weapon_data.projectile_scene != null:
-		scene_to_spawn = weapon_data.projectile_scene
-
-	projectile_fired.emit(scene_to_spawn, proj_data, spawn_pos, fire_dir)
-
-
-func _get_target_world_pos(target: Node2D) -> Vector2:
-	if target.has_method(&"get_target_position"):
-		return target.call(&"get_target_position")
-	return target.global_position
-
-
-func _draw() -> void:
-	if not _gun_active or _current_target == null or not is_instance_valid(_current_target):
-		return
-
-	var local_target: Vector2 = to_local(_get_target_world_pos(_current_target))
-	draw_arc(local_target, RETICLE_RADIUS, 0.0, TAU, 24, RETICLE_COLOR, 2.0, true)
-	draw_circle(local_target, 2.0, RETICLE_COLOR)
-	# Subtle cardinal crosshair ticks around the targeting circle.
-	var tick_in: float = RETICLE_RADIUS - 3.0
-	var tick_out: float = RETICLE_RADIUS + 3.0
-	draw_line(local_target + Vector2(tick_in, 0.0), local_target + Vector2(tick_out, 0.0), RETICLE_COLOR, 1.5)
-	draw_line(local_target + Vector2(-tick_in, 0.0), local_target + Vector2(-tick_out, 0.0), RETICLE_COLOR, 1.5)
-	draw_line(local_target + Vector2(0.0, tick_in), local_target + Vector2(0.0, tick_out), RETICLE_COLOR, 1.5)
-	draw_line(local_target + Vector2(0.0, -tick_in), local_target + Vector2(0.0, -tick_out), RETICLE_COLOR, 1.5)

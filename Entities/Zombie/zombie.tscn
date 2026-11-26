@@ -191,9 +191,10 @@ loop = false
 script = ExtResource("1_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=730248095]
-position = Vector2(0, -16)
+position = Vector2(0, -20)
 sprite_frames = SubResource("SpriteFrames_zombie")
-animation = &"walk_left"
+animation = &"idle_down"
+autoplay = "idle_down"
 
 [node name="Hitbox" type="Area2D" parent="." unique_id=623003517]
 position = Vector2(0, -12)

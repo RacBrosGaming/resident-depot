@@ -9,17 +9,19 @@ extends Node2D
 signal zombie_escaped()
 ## Emitted when the player places a turret on a buildable cell.
 signal turret_placed(cell: Vector2i, turret: Turret)
-## Emitted when the player picks up a placed turret back into their carried pool.
+## Emitted when the player picks up a placed turret into their single-item inventory.
 signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
+## Emitted whenever the player's single carried item slot changes (item or null when empty).
+signal carried_item_changed(item: TurretData)
 
 ## Scene instantiated when spawning zombies along the Path2D lanes.
 @export var zombie_scene: PackedScene = preload("res://Entities/Zombie/zombie.tscn")
 ## Scene instantiated when placing defense turrets.
 @export var turret_scene: PackedScene = preload("res://Entities/Towers/turret.tscn")
-## Default TurretData resource granted to the player at the start of the defense level.
+## Default TurretData resource granted to the player when start_with_turret is enabled.
 @export var default_turret_data: TurretData = preload("res://Resources/default_turret.tres")
-## Number of starting turrets the player can place right away.
-@export_range(0, 12, 1) var starting_turret_count: int = 3
+## When true, the player starts carrying a single default turret (useful for standalone testing).
+@export var start_with_turret: bool = true
 ## Maximum distance in pixels from the player to pick up a placed turret with defense_interact.
 @export_range(12.0, 96.0, 2.0) var turret_pickup_radius: float = 28.0
 ## Automatically spawn zombies periodically so the defense lane is active immediately.
@@ -65,8 +67,8 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var projectiles_container: Node2D = $Projectiles
 @onready var spawn_timer: Timer = $SpawnTimer
 
-## Turret configurations currently carried by the player (ready to plug into a future inventory UI).
-var carried_turrets: Array[TurretData] = []
+## Single-item inventory slot currently carried by the defense player (null when hands are empty).
+var carried_item: TurretData = null
 
 var _entry_paths: Array[Path2D] = []
 var _placed_turrets: Dictionary = {}
@@ -96,12 +98,10 @@ func _ready() -> void:
 		return
 
 	defense_grid.attach_raised_platform_container(raised_platforms)
-	_init_starting_turrets()
+	_init_starting_item()
 	_create_placement_preview()
 	defense_player.place_turret_requested.connect(_on_player_place_turret_requested)
 	defense_player.pickup_turret_requested.connect(_on_player_pickup_turret_requested)
-	defense_player.projectile_fired.connect(_on_turret_projectile_fired)
-	defense_player.set_gun_active(carried_turrets.is_empty())
 
 	spawn_timer.wait_time = spawn_interval
 	spawn_timer.timeout.connect(_on_spawn_timer_timeout)
@@ -217,12 +217,33 @@ func _on_zombie_reached_exit(_zombie: Zombie) -> void:
 	GameEvents.zombie_escaped.emit()
 
 
-func _init_starting_turrets() -> void:
-	carried_turrets.clear()
-	if default_turret_data == null:
+## Returns true if the player is currently holding an item in their single-slot inventory.
+func has_carried_item() -> bool:
+	return carried_item != null
+
+
+## Places an item into the player's single-slot inventory if empty. Returns true on success.
+func try_give_item(item: TurretData) -> bool:
+	if item == null or carried_item != null:
+		return false
+	carried_item = item
+	carried_item_changed.emit(carried_item)
+	return true
+
+
+## Clears the player's single-slot inventory.
+func clear_carried_item() -> void:
+	if carried_item == null:
 		return
-	for _i: int in range(starting_turret_count):
-		carried_turrets.append(default_turret_data.duplicate(true) as TurretData)
+	carried_item = null
+	carried_item_changed.emit(null)
+
+
+func _init_starting_item() -> void:
+	carried_item = null
+	if start_with_turret and default_turret_data != null:
+		carried_item = default_turret_data.duplicate(true) as TurretData
+	carried_item_changed.emit(carried_item)
 
 
 func _create_placement_preview() -> void:
@@ -243,7 +264,7 @@ func _update_placement_preview() -> void:
 	if _placement_preview == null or defense_player == null or defense_grid == null:
 		return
 
-	if carried_turrets.is_empty() or defense_player.is_jumping():
+	if carried_item == null or defense_player.is_jumping():
 		_placement_preview.visible = false
 		return
 
@@ -252,10 +273,9 @@ func _update_placement_preview() -> void:
 		_placement_preview.visible = false
 		return
 
-	var next_data: TurretData = carried_turrets[carried_turrets.size() - 1]
-	if next_data != _preview_data:
-		_preview_data = next_data
-		_placement_preview.apply_turret_data(next_data)
+	if carried_item != _preview_data:
+		_preview_data = carried_item
+		_placement_preview.apply_turret_data(carried_item)
 
 	var scale_factor: float = get_entity_scale_factor()
 	_placement_preview.scale = Vector2(scale_factor, scale_factor)
@@ -266,7 +286,7 @@ func _update_placement_preview() -> void:
 
 
 func _on_player_place_turret_requested(world_pos: Vector2) -> void:
-	if turret_scene == null or carried_turrets.is_empty():
+	if turret_scene == null or carried_item == null:
 		return
 
 	var cell: Vector2i = defense_grid.world_to_cell(world_pos)
@@ -274,7 +294,8 @@ func _on_player_place_turret_requested(world_pos: Vector2) -> void:
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
-	var data: TurretData = carried_turrets.pop_back()
+	var data: TurretData = carried_item
+	carried_item = null
 	var turret: Turret = turret_scene.instantiate() as Turret
 	turret.grid_cell = cell
 	turret.scale = Vector2(scale_factor, scale_factor)
@@ -285,12 +306,12 @@ func _on_player_place_turret_requested(world_pos: Vector2) -> void:
 	platform_entities.add_child(turret)
 
 	_placed_turrets[cell] = turret
-	defense_player.set_gun_active(carried_turrets.is_empty())
+	carried_item_changed.emit(null)
 	turret_placed.emit(cell, turret)
 
 
 func _on_player_pickup_turret_requested(world_pos: Vector2) -> void:
-	if _placed_turrets.is_empty():
+	if has_carried_item() or _placed_turrets.is_empty():
 		return
 
 	var target_cell: Vector2i = defense_grid.world_to_cell(world_pos)
@@ -313,10 +334,10 @@ func _on_player_pickup_turret_requested(world_pos: Vector2) -> void:
 	_placed_turrets.erase(target_cell)
 	if turret != null and is_instance_valid(turret):
 		var saved_data: TurretData = turret.turret_data
-		if saved_data != null:
-			carried_turrets.append(saved_data)
 		turret.queue_free()
-		defense_player.set_gun_active(carried_turrets.is_empty())
+		if saved_data != null:
+			carried_item = saved_data
+			carried_item_changed.emit(carried_item)
 		turret_picked_up.emit(target_cell, saved_data)
 
 

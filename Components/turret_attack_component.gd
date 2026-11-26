@@ -25,15 +25,6 @@ func configure_from_data(data: TurretData) -> void:
 	projectile_data = data.projectile_data
 
 
-## Applies combat settings from a player WeaponData resource.
-func configure_from_weapon_data(data: WeaponData) -> void:
-	if data == null:
-		return
-	fire_cooldown = data.fire_cooldown
-	detection_range = data.detection_range
-	projectile_data = data.projectile_data
-
-
 ## Advances only the fire cooldown timer (useful for manual/input-triggered firing).
 func tick_cooldown(delta: float) -> void:
 	if _cooldown_remaining > 0.0:
