@@ -313,6 +313,17 @@ func is_checkpoint_cell(cell: Vector2i) -> bool:
 	return idx != -1 and checkpoint_indices.has(idx)
 
 
+## Removes a checkpoint from the main path (e.g. when destroyed by a PuzzleZombie) and redraws.
+## Returns true if the checkpoint existed and was removed.
+func remove_checkpoint(checkpoint_step: int) -> bool:
+	if not checkpoint_indices.has(checkpoint_step):
+		return false
+	checkpoint_indices.erase(checkpoint_step)
+	_checkpoint_locked_colors.erase(checkpoint_step)
+	queue_redraw()
+	return true
+
+
 ## Returns the branch index if cell is the dead-end tip of a branch, or -1 otherwise.
 func get_branch_at_tip(cell: Vector2i) -> int:
 	for i: int in range(branches.size()):

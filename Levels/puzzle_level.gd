@@ -23,10 +23,16 @@ signal checkpoint_reached(checkpoint_step: int)
 signal upgrades_locked_at_checkpoint(checkpoint_step: int, locked_count: int)
 ## Emitted when a zombie crosses a checkpoint and breaks the upgrades locked on it.
 signal checkpoint_upgrades_broken(checkpoint_step: int, broken_count: int)
+## Emitted when a zombie destroys a checkpoint and takes it away from the player.
+signal checkpoint_removed(checkpoint_step: int)
+## Emitted when a PuzzleZombie spawns at the top-center door after escaping the defense side.
+signal puzzle_zombie_spawned(zombie: PuzzleZombie)
 ## Emitted when the upgrade box breaks and resets to the last checkpoint or start.
 signal upgrade_lost(reset_step: int)
 ## Emitted if zombie knockback pushes the puzzle all the way back to the start.
 signal pushed_back_to_start()
+## Emitted when a PuzzleZombie catches the PuzzlePlayer at the start tile, ending the game.
+signal game_over()
 
 @export_group("Difficulty Scaling")
 ## Cell size change applied every cell_size_levels_per_step levels (0 keeps the fixed 10x10 retro grid).
@@ -72,7 +78,11 @@ signal pushed_back_to_start()
 ## Levels beyond the end of the array reuse the last entry. Leave empty to use built-in defaults.
 @export var tier_spawn_odds: Array[TierOddsEntry] = []
 
+## Scene instantiated when an escaped defense zombie enters the puzzle grid from the door.
+@export var puzzle_zombie_scene: PackedScene = preload("res://Entities/Puzzle/puzzle_zombie.tscn")
+
 @onready var puzzle_grid: PuzzleGrid = $PuzzleGrid
+@onready var entities_container: Node2D = $Entities
 @onready var player: PuzzlePlayer = $Entities/PuzzlePlayer
 @onready var upgrade_box: UpgradeBox = $Entities/UpgradeBox
 
@@ -82,6 +92,8 @@ var completed_levels: int = 0
 var current_upgrade_tier: int = 0
 
 var _last_checkpoint_step: int = 1
+## Sorted main_path indices of checkpoints the player has reached and still owns.
+var _reached_checkpoints: Array[int] = []
 ## Map of branch_index -> UpgradeItemData rolled for each branch tip on the current puzzle.
 var _branch_upgrades: Dictionary = {}
 ## Branch indices picked up since the last checkpoint (reset to their original spots if the box breaks).
@@ -91,6 +103,8 @@ var _checkpoint_locked_branches: Dictionary = {}
 ## Branch indices whose locked upgrades were broken by a zombie crossing their checkpoint.
 var _broken_branches: Array[int] = []
 var _move_history: Array[Dictionary] = []
+var _active_zombies: Array[PuzzleZombie] = []
+var _is_game_over: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -99,6 +113,8 @@ func _ready() -> void:
 	_ensure_default_tier_odds()
 	player.move_requested.connect(_on_player_move_requested)
 	upgrade_box.box_destroyed.connect(_on_upgrade_box_destroyed)
+	if not GameEvents.zombie_escaped.is_connected(_on_defense_zombie_escaped):
+		GameEvents.zombie_escaped.connect(_on_defense_zombie_escaped)
 	_start_new_run(false)
 
 
@@ -183,6 +199,44 @@ func break_checkpoint_upgrades(checkpoint_step: int) -> int:
 	return broken_count
 
 
+## Breaks any upgrades locked on the checkpoint at `cell` and removes that checkpoint from the player.
+## Returns true if a checkpoint existed at `cell` and was removed.
+func destroy_checkpoint_at_cell(cell: Vector2i) -> bool:
+	var main_idx: int = puzzle_grid.get_main_path_index(cell)
+	if main_idx == -1 or not puzzle_grid.is_checkpoint_cell(cell):
+		return false
+
+	break_checkpoint_upgrades(main_idx)
+	puzzle_grid.remove_checkpoint(main_idx)
+	_reached_checkpoints.erase(main_idx)
+	if _reached_checkpoints.is_empty():
+		_last_checkpoint_step = 1
+	else:
+		_last_checkpoint_step = _reached_checkpoints[_reached_checkpoints.size() - 1]
+	_sync_grid_upgrade_visuals()
+	checkpoint_removed.emit(main_idx)
+	return true
+
+
+## Spawns a PuzzleZombie at the top-center door that navigates the AStar2D grid toward the player.
+func spawn_puzzle_zombie() -> PuzzleZombie:
+	if _is_game_over or puzzle_zombie_scene == null or not is_instance_valid(player):
+		return null
+
+	var zombie: PuzzleZombie = puzzle_zombie_scene.instantiate() as PuzzleZombie
+	entities_container.add_child(zombie)
+	_sync_zombie_to_grid(zombie)
+	zombie.step_requested.connect(_on_puzzle_zombie_step_requested)
+	zombie.cell_entered.connect(_on_puzzle_zombie_cell_entered)
+
+	var door_cell: Vector2i = puzzle_grid.get_door_cell()
+	zombie.set_grid_position(door_cell)
+	_active_zombies.append(zombie)
+	puzzle_zombie_spawned.emit(zombie)
+	_handle_zombie_at_cell(zombie, door_cell)
+	return zombie
+
+
 ## Reverses one recorded move (used when an escaped zombie bumps into the puzzle side).
 ## Returns false and emits pushed_back_to_start if already at the beginning.
 func knock_back_one_step() -> bool:
@@ -200,6 +254,8 @@ func knock_back_one_step() -> bool:
 
 
 func _start_new_run(regenerate_grid: bool) -> void:
+	_clear_puzzle_zombies()
+
 	var target_cell_size: int = get_current_difficulty_cell_size()
 	var step_bounds: Vector2i = get_current_step_bounds()
 	var target_branches: int = get_current_branch_count()
@@ -215,6 +271,7 @@ func _start_new_run(regenerate_grid: bool) -> void:
 	_sync_entities_to_grid()
 
 	_last_checkpoint_step = 1
+	_reached_checkpoints.clear()
 	_branch_upgrades.clear()
 	_pending_branches.clear()
 	_checkpoint_locked_branches.clear()
@@ -226,7 +283,8 @@ func _start_new_run(regenerate_grid: bool) -> void:
 
 	var start_player: Vector2i = puzzle_grid.get_start_player_cell()
 	var start_box: Vector2i = puzzle_grid.get_start_box_cell()
-	player.set_grid_position(start_player)
+	if is_instance_valid(player):
+		player.set_grid_position(start_player)
 	upgrade_box.reset_box(start_box)
 	_update_player_occlusion(start_player, start_box)
 
@@ -234,22 +292,42 @@ func _start_new_run(regenerate_grid: bool) -> void:
 func _sync_entities_to_grid() -> void:
 	var cfg: GridConfig = GridConfig.get_shared()
 	var override_size: int = puzzle_grid.cell_size if puzzle_grid.cell_size != cfg.cell_size else 0
-	player.grid_movement.cell_size_override = override_size
-	player.grid_movement.grid_offset = puzzle_grid.grid_offset
+	if is_instance_valid(player):
+		player.grid_movement.cell_size_override = override_size
+		player.grid_movement.grid_offset = puzzle_grid.grid_offset
 	upgrade_box.grid_movement.cell_size_override = override_size
 	upgrade_box.grid_movement.grid_offset = puzzle_grid.grid_offset
 
 	if scale_entities_to_cell_size:
 		var scale_factor: float = cfg.get_entity_scale_factor(puzzle_grid.cell_size)
 		var entity_scale: Vector2 = Vector2(scale_factor, scale_factor)
-		player.scale = entity_scale
+		if is_instance_valid(player):
+			player.scale = entity_scale
 		upgrade_box.scale = entity_scale
 	else:
-		player.scale = Vector2.ONE
+		if is_instance_valid(player):
+			player.scale = Vector2.ONE
 		upgrade_box.scale = Vector2.ONE
+
+	for zombie: PuzzleZombie in _active_zombies:
+		if is_instance_valid(zombie):
+			_sync_zombie_to_grid(zombie)
+
+
+func _sync_zombie_to_grid(zombie: PuzzleZombie) -> void:
+	var cfg: GridConfig = GridConfig.get_shared()
+	var override_size: int = puzzle_grid.cell_size if puzzle_grid.cell_size != cfg.cell_size else 0
+	zombie.configure_grid(puzzle_grid.grid_offset, override_size)
+	if scale_entities_to_cell_size:
+		var scale_factor: float = cfg.get_entity_scale_factor(puzzle_grid.cell_size)
+		zombie.scale = Vector2(scale_factor, scale_factor)
+	else:
+		zombie.scale = Vector2.ONE
 
 
 func _reset_to_checkpoint() -> void:
+	if _is_game_over or not is_instance_valid(player):
+		return
 	# Pending (unlocked) upgrades reset back to their original upgrade spots.
 	# Checkpoint-locked upgrades remain safely locked at their checkpoints.
 	_pending_branches.clear()
@@ -361,6 +439,8 @@ func _sync_grid_upgrade_visuals() -> void:
 
 
 func _on_player_move_requested(direction: Vector2i) -> void:
+	if _is_game_over or not is_instance_valid(player):
+		return
 	if player.is_moving() or upgrade_box.is_moving():
 		return
 
@@ -398,6 +478,7 @@ func _on_player_move_requested(direction: Vector2i) -> void:
 	upgrade_box.move_to_cell(next_box)
 	_update_player_occlusion(next_player, next_box)
 	_handle_post_move_events(next_box)
+	_check_active_zombies_against_player()
 
 
 func _resolve_backtrack_player_cell(player_cell: Vector2i, box_cell: Vector2i) -> Vector2i:
@@ -410,7 +491,8 @@ func _resolve_backtrack_player_cell(player_cell: Vector2i, box_cell: Vector2i) -
 
 
 func _update_player_occlusion(player_cell: Vector2i, box_cell: Vector2i) -> void:
-	player.set_occluding_box(player_cell == box_cell + Vector2i.DOWN)
+	if is_instance_valid(player):
+		player.set_occluding_box(player_cell == box_cell + Vector2i.DOWN)
 	puzzle_grid.set_active_cells(player_cell, box_cell)
 
 
@@ -427,6 +509,9 @@ func _handle_post_move_events(new_box_cell: Vector2i) -> void:
 	# 2. Check if the cart reached a checkpoint on the main path.
 	if puzzle_grid.is_checkpoint_cell(new_box_cell):
 		var main_idx: int = puzzle_grid.get_main_path_index(new_box_cell)
+		if not _reached_checkpoints.has(main_idx):
+			_reached_checkpoints.append(main_idx)
+			_reached_checkpoints.sort()
 		if main_idx > _last_checkpoint_step:
 			_last_checkpoint_step = main_idx
 			checkpoint_reached.emit(main_idx)
@@ -456,5 +541,113 @@ func _handle_post_move_events(new_box_cell: Vector2i) -> void:
 
 
 func _on_upgrade_box_destroyed() -> void:
+	if _is_game_over:
+		return
 	upgrade_lost.emit(_last_checkpoint_step)
 	_reset_to_checkpoint()
+
+
+func _on_defense_zombie_escaped() -> void:
+	spawn_puzzle_zombie()
+
+
+func _on_puzzle_zombie_step_requested(zombie: PuzzleZombie) -> void:
+	if _is_game_over or not is_instance_valid(zombie) or not is_instance_valid(player):
+		return
+
+	var zombie_cell: Vector2i = zombie.get_grid_position()
+	var target_cell: Vector2i = player.get_grid_position()
+	var path: Array[Vector2i] = puzzle_grid.find_cell_path(zombie_cell, target_cell)
+	if path.size() >= 2:
+		zombie.move_to_cell(path[1])
+	elif path.size() == 1:
+		_handle_zombie_at_cell(zombie, zombie_cell)
+
+
+func _on_puzzle_zombie_cell_entered(zombie: PuzzleZombie, cell: Vector2i) -> void:
+	if _is_game_over or not is_instance_valid(zombie):
+		return
+	_handle_zombie_at_cell(zombie, cell)
+
+
+func _handle_zombie_at_cell(zombie: PuzzleZombie, cell: Vector2i) -> void:
+	if _is_game_over or not is_instance_valid(zombie):
+		return
+
+	if puzzle_grid.is_checkpoint_cell(cell):
+		destroy_checkpoint_at_cell(cell)
+
+	if not is_instance_valid(player):
+		return
+
+	var player_cell: Vector2i = player.get_grid_position()
+	var box_cell: Vector2i = upgrade_box.get_grid_position()
+	var start_cell: Vector2i = puzzle_grid.get_start_player_cell()
+
+	if cell == player_cell:
+		if player_cell == start_cell:
+			_trigger_game_over()
+		else:
+			_hit_player_with_zombie(zombie)
+	elif cell == box_cell and player_cell != start_cell:
+		_hit_player_with_zombie(zombie)
+
+
+func _check_active_zombies_against_player() -> void:
+	if _is_game_over or not is_instance_valid(player):
+		return
+
+	var player_cell: Vector2i = player.get_grid_position()
+	var box_cell: Vector2i = upgrade_box.get_grid_position()
+	var start_cell: Vector2i = puzzle_grid.get_start_player_cell()
+
+	for zombie: PuzzleZombie in _active_zombies.duplicate():
+		if not is_instance_valid(zombie):
+			_active_zombies.erase(zombie)
+			continue
+		var z_cell: Vector2i = zombie.get_grid_position()
+		var z_prev: Vector2i = zombie.previous_grid_position
+		var hit_player: bool = z_cell == player_cell or (zombie.is_moving() and z_prev == player_cell)
+		var hit_box: bool = z_cell == box_cell or (zombie.is_moving() and z_prev == box_cell)
+		if hit_player:
+			if player_cell == start_cell:
+				_trigger_game_over()
+			else:
+				_hit_player_with_zombie(zombie)
+			return
+		if hit_box and player_cell != start_cell:
+			_hit_player_with_zombie(zombie)
+			return
+
+
+func _hit_player_with_zombie(zombie: PuzzleZombie) -> void:
+	_remove_puzzle_zombie(zombie)
+	var remaining_hp: int = maxi(1, upgrade_box.health_component.current_health)
+	upgrade_box.apply_damage(remaining_hp)
+
+
+func _remove_puzzle_zombie(zombie: PuzzleZombie) -> void:
+	_active_zombies.erase(zombie)
+	if is_instance_valid(zombie):
+		zombie.queue_free()
+
+
+func _clear_puzzle_zombies() -> void:
+	for zombie: PuzzleZombie in _active_zombies:
+		if is_instance_valid(zombie):
+			zombie.queue_free()
+	_active_zombies.clear()
+
+
+func _trigger_game_over() -> void:
+	if _is_game_over:
+		return
+	_is_game_over = true
+	for zombie: PuzzleZombie in _active_zombies:
+		if is_instance_valid(zombie):
+			zombie.set_active(false)
+	if is_instance_valid(player):
+		player.queue_free()
+		player = null
+	game_over.emit()
+	GameEvents.game_over.emit()
