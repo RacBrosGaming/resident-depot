@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeTurretData" format=3 uid="uid://dge7u7uuu5qe2"]
+
+[ext_resource type="Script" uid="uid://1lxsgp13oc34" path="res://Resources/upgrade_turret_data.gd" id="1_script"]
+[ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/default_turret.tres" id="2_turret"]
+
+[resource]
+script = ExtResource("1_script")
+turret_data = ExtResource("2_turret")
+item_name = "Basic Turret"
+short_tag = "TUR"
+accent_color = Color(0.55, 0.85, 1, 1)

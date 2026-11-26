@@ -32,6 +32,26 @@ func take_damage(amount: int = 1) -> void:
 		depleted.emit()
 
 
+## Restores up to `amount` health without exceeding max_health.
+func heal(amount: int) -> void:
+	if amount <= 0 or current_health <= 0:
+		return
+	var next_health: int = mini(max_health, current_health + amount)
+	if next_health != current_health:
+		current_health = next_health
+		health_changed.emit(current_health, max_health)
+
+
+## Increases max_health permanently and optionally heals by `heal_by`.
+func increase_max_health(amount: int, heal_by: int = 0) -> void:
+	if amount <= 0:
+		return
+	max_health += amount
+	if heal_by > 0:
+		current_health = mini(max_health, current_health + heal_by)
+	health_changed.emit(current_health, max_health)
+
+
 ## Restores health back to max_health.
 func reset_health() -> void:
 	current_health = max_health

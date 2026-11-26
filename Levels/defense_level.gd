@@ -3,32 +3,59 @@ class_name DefenseLevel
 extends Node2D
 ## Independently runnable left-side tower defense area.
 ## Coordinates DefenseGrid (dynamic 3-entry path + raised buildable platforms), Path2D lanes,
-## and Zombie spawning. Emits zombie_escaped locally and via GameEvents when a zombie exits.
+## Zombie spawning, puzzle-delivered upgrade boxes in the bottom 2 staging rows,
+## single-item player carry, additive turret upgrades, path traps, barricades, and player consumables.
 
 ## Emitted when a zombie reaches the bottom-center exit.
 signal zombie_escaped()
-## Emitted when the player places a turret on a buildable cell.
+## Emitted when the player places a new turret on a buildable cell.
 signal turret_placed(cell: Vector2i, turret: Turret)
 ## Emitted when the player picks up a placed turret into their single-item inventory.
 signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
+## Emitted when an upgrade item (modifier or turret swap) is equipped onto a placed turret.
+signal turret_upgraded(cell: Vector2i, turret: Turret, upgrade: UpgradeItemData)
+## Emitted when a spike trap or entrance barricade is placed on the grid.
+signal trap_placed(cell: Vector2i, trap: DefenseTrap)
+## Emitted when a delivered upgrade box is spawned in the bottom staging area.
+signal upgrade_delivered_spawned(cell: Vector2i, item: UpgradeItemData)
 ## Emitted whenever the player's single carried item slot changes (item or null when empty).
-signal carried_item_changed(item: TurretData)
+signal carried_item_changed(item: UpgradeItemData)
 
 ## Scene instantiated when spawning zombies along the Path2D lanes.
 @export var zombie_scene: PackedScene = preload("res://Entities/Zombie/zombie.tscn")
 ## Scene instantiated when placing defense turrets.
 @export var turret_scene: PackedScene = preload("res://Entities/Towers/turret.tscn")
+## Scene instantiated for delivered upgrade boxes in the bottom 2 staging rows.
+@export var delivery_pickup_scene: PackedScene = preload("res://Entities/Defense/delivery_pickup.tscn")
+## Scene instantiated for sunken-path spike traps and entrance barricades.
+@export var trap_scene: PackedScene = preload("res://Entities/Defense/defense_trap.tscn")
 ## Default TurretData resource granted to the player when start_with_turret is enabled.
 @export var default_turret_data: TurretData = preload("res://Resources/default_turret.tres")
 ## When true, the player starts carrying a single default turret (useful for standalone testing).
 @export var start_with_turret: bool = true
-## Maximum distance in pixels from the player to pick up a placed turret with defense_interact.
+## Pool of deliverable upgrade items rolled whenever the puzzle side delivers upgrades.
+@export var upgrade_pool: Array[UpgradeItemData] = [
+	preload("res://Resources/Upgrades/upgrade_turret_basic.tres"),
+	preload("res://Resources/Upgrades/upgrade_faster_bullets.tres"),
+	preload("res://Resources/Upgrades/upgrade_more_bullets.tres"),
+	preload("res://Resources/Upgrades/upgrade_fire_dot.tres"),
+	preload("res://Resources/Upgrades/upgrade_poison_dot.tres"),
+	preload("res://Resources/Upgrades/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Upgrades/upgrade_spike_trap.tres"),
+	preload("res://Resources/Upgrades/upgrade_barricade.tres"),
+	preload("res://Resources/Upgrades/upgrade_health_recovery.tres"),
+	preload("res://Resources/Upgrades/upgrade_health_increase.tres"),
+	preload("res://Resources/Upgrades/upgrade_speed_boost.tres"),
+]
+## Maximum distance in pixels from the player to pick up a delivery box or interact with a nearby turret.
 @export_range(12.0, 96.0, 2.0) var turret_pickup_radius: float = 28.0
+## Maximum reach in grid cells for placing spike traps onto adjacent path cells or barricades onto entrances.
+@export_range(1.0, 3.0, 0.1) var trap_placement_reach_cells: float = 1.65
 ## Automatically spawn zombies periodically so the defense lane is active immediately.
 @export var auto_spawn_enabled: bool = true
 ## Delay in seconds between spawned zombies.
 @export_range(0.25, 15.0, 0.25) var spawn_interval: float = 2.5
-## Scales player, zombies, turrets, and projectiles to match GridConfig.cell_size relative to GridConfig.art_tile_size.
+## Scales player, zombies, turrets, traps, pickups, and projectiles to match GridConfig.
 @export var scale_entities_to_cell_size: bool = true
 
 @export_group("Debug Visualization")
@@ -55,9 +82,11 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 ]
 
 const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
+const PREVIEW_SWAP_MODULATE: Color = Color(0.55, 0.9, 1.0, 0.65)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 
 @onready var defense_grid: DefenseGrid = $DefenseGrid
+@onready var world_entities: Node2D = $WorldEntities
 @onready var raised_platforms: Node2D = $WorldEntities/RaisedPlatforms
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
 @onready var top_path: Path2D = $WorldEntities/Paths/TopPath
@@ -68,14 +97,20 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var spawn_timer: Timer = $SpawnTimer
 
 ## Single-item inventory slot currently carried by the defense player (null when hands are empty).
-var carried_item: TurretData = null
+var carried_item: UpgradeItemData = null
 
 var _entry_paths: Array[Path2D] = []
 var _placed_turrets: Dictionary = {}
+var _staged_pickups: Dictionary = {}
+var _placed_traps: Dictionary = {}
 var _next_spawn_index: int = 0
 var _debug_overlay: Node2D = null
 var _placement_preview: Turret = null
-var _preview_data: TurretData = null
+var _preview_turret_data: TurretData = null
+var _trap_preview: DefenseTrap = null
+var _preview_trap_item: UpgradeItemData = null
+var _focused_upgrade_turret: Turret = null
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 class _PathDebugOverlay extends Node2D:
@@ -97,11 +132,13 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 
+	_rng.randomize()
 	defense_grid.attach_raised_platform_container(raised_platforms)
+	_create_placement_previews()
 	_init_starting_item()
-	_create_placement_preview()
-	defense_player.place_turret_requested.connect(_on_player_place_turret_requested)
-	defense_player.pickup_turret_requested.connect(_on_player_pickup_turret_requested)
+	defense_player.interact_requested.connect(_on_player_interact_requested)
+	if not GameEvents.upgrades_delivered.is_connected(_on_upgrades_delivered):
+		GameEvents.upgrades_delivered.connect(_on_upgrades_delivered)
 
 	spawn_timer.wait_time = spawn_interval
 	spawn_timer.timeout.connect(_on_spawn_timer_timeout)
@@ -113,7 +150,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	_update_placement_preview()
+	_update_placement_previews()
 
 
 ## Returns the uniform entity scale multiplier directly from GridConfig.
@@ -121,6 +158,75 @@ func get_entity_scale_factor() -> float:
 	if not scale_entities_to_cell_size:
 		return 1.0
 	return GridConfig.get_shared().get_entity_scale_factor()
+
+
+## Returns true if the player is currently holding an item in their single-slot inventory.
+func has_carried_item() -> bool:
+	return carried_item != null
+
+
+## Places an upgrade item into the player's single-slot inventory if empty. Returns true on success.
+func try_give_item(item: UpgradeItemData) -> bool:
+	if item == null or carried_item != null:
+		return false
+	_set_carried_item(item)
+	return true
+
+
+## Clears the player's single-slot inventory.
+func clear_carried_item() -> void:
+	if carried_item == null:
+		return
+	_set_carried_item(null)
+
+
+## Spawns the given UpgradeItemData items into unoccupied staging cells in the bottom 2 walkable rows
+## near the door. Returns the number of boxes spawned.
+func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
+	if items.is_empty() or delivery_pickup_scene == null or defense_grid == null:
+		return 0
+
+	var staging_cells: Array[Vector2i] = defense_grid.get_delivery_staging_cells()
+	var spawned: int = 0
+	var scale_factor: float = get_entity_scale_factor()
+
+	for cell: Vector2i in staging_cells:
+		if spawned >= items.size():
+			break
+		if _staged_pickups.has(cell) or _placed_turrets.has(cell):
+			continue
+
+		var source_item: UpgradeItemData = items[spawned]
+		if source_item == null:
+			spawned += 1
+			continue
+
+		var item_copy: UpgradeItemData = source_item.clone_item()
+		var pickup: DeliveryPickup = delivery_pickup_scene.instantiate() as DeliveryPickup
+		pickup.scale = Vector2(scale_factor, scale_factor)
+		pickup.global_position = defense_grid.cell_to_world(cell)
+		pickup.setup(cell, item_copy)
+		platform_entities.add_child(pickup)
+
+		_staged_pickups[cell] = pickup
+		upgrade_delivered_spawned.emit(cell, item_copy)
+		spawned += 1
+
+	return spawned
+
+
+## Spawns `count` random eligible upgrade boxes from `upgrade_pool` into unoccupied staging cells
+## in the bottom 2 walkable rows near the door (useful for standalone testing).
+func deliver_upgrades(count: int, max_tier: int = 5) -> int:
+	if count <= 0 or upgrade_pool.is_empty():
+		return 0
+
+	var rolled: Array[UpgradeItemData] = []
+	for _i: int in range(count):
+		var template: UpgradeItemData = _pick_random_upgrade_template(max_tier)
+		if template != null:
+			rolled.append(template)
+	return deliver_upgrade_items(rolled)
 
 
 ## Spawns a zombie on the given entry lane (0 = top-left, 1 = top, 2 = top-right; -1 = cycle).
@@ -168,10 +274,31 @@ func draw_debug_paths_on_canvas(canvas: CanvasItem) -> void:
 			shifted[p_idx] = raw_points[p_idx] + offset
 		canvas.draw_polyline(shifted, color, 2.0, true)
 
-		# Mark curve control waypoints.
 		for pt_idx: int in range(path_node.curve.point_count):
 			var pt: Vector2 = path_node.curve.get_point_position(pt_idx) + offset
 			canvas.draw_circle(pt, 3.0, color)
+
+
+func _set_carried_item(item: UpgradeItemData) -> void:
+	carried_item = item
+	if defense_player != null:
+		defense_player.set_carried_item_display(carried_item)
+	carried_item_changed.emit(carried_item)
+
+
+func _pick_random_upgrade_template(max_tier: int = 5) -> UpgradeItemData:
+	var eligible: Array[UpgradeItemData] = []
+	var fallback: Array[UpgradeItemData] = []
+	for entry: UpgradeItemData in upgrade_pool:
+		if entry == null:
+			continue
+		fallback.append(entry)
+		if entry.tier <= max_tier:
+			eligible.append(entry)
+	var pool: Array[UpgradeItemData] = eligible if not eligible.is_empty() else fallback
+	if pool.is_empty():
+		return null
+	return pool[_rng.randi_range(0, pool.size() - 1)]
 
 
 func _ensure_debug_overlay() -> void:
@@ -217,85 +344,172 @@ func _on_zombie_reached_exit(_zombie: Zombie) -> void:
 	GameEvents.zombie_escaped.emit()
 
 
-## Returns true if the player is currently holding an item in their single-slot inventory.
-func has_carried_item() -> bool:
-	return carried_item != null
-
-
-## Places an item into the player's single-slot inventory if empty. Returns true on success.
-func try_give_item(item: TurretData) -> bool:
-	if item == null or carried_item != null:
-		return false
-	carried_item = item
-	carried_item_changed.emit(carried_item)
-	return true
-
-
-## Clears the player's single-slot inventory.
-func clear_carried_item() -> void:
-	if carried_item == null:
+func _on_upgrades_delivered(items: Array[UpgradeItemData]) -> void:
+	if Engine.is_editor_hint():
 		return
-	carried_item = null
-	carried_item_changed.emit(null)
+	deliver_upgrade_items(items)
 
 
 func _init_starting_item() -> void:
-	carried_item = null
 	if start_with_turret and default_turret_data != null:
-		carried_item = default_turret_data.duplicate(true) as TurretData
-	carried_item_changed.emit(carried_item)
+		var starter: UpgradeItemData = UpgradeTurretData.from_turret_data(default_turret_data).clone_item()
+		_set_carried_item(starter)
+	else:
+		_set_carried_item(null)
 
 
-func _create_placement_preview() -> void:
-	if turret_scene == null or platform_entities == null:
-		return
+func _create_placement_previews() -> void:
 	var scale_factor: float = get_entity_scale_factor()
-	var preview: Turret = turret_scene.instantiate() as Turret
-	preview.name = "TurretPlacementPreview"
-	preview.scale = Vector2(scale_factor, scale_factor)
-	preview.set_preview_mode(true)
-	preview.set_platform_elevation(0.0)
-	preview.visible = false
-	platform_entities.add_child(preview)
-	_placement_preview = preview
+	if turret_scene != null and platform_entities != null:
+		var preview: Turret = turret_scene.instantiate() as Turret
+		preview.name = "TurretPlacementPreview"
+		preview.scale = Vector2(scale_factor, scale_factor)
+		preview.set_preview_mode(true)
+		preview.set_platform_elevation(0.0)
+		preview.visible = false
+		platform_entities.add_child(preview)
+		_placement_preview = preview
+
+	if trap_scene != null and world_entities != null:
+		var trap_prev: DefenseTrap = trap_scene.instantiate() as DefenseTrap
+		trap_prev.name = "TrapPlacementPreview"
+		trap_prev.scale = Vector2(scale_factor, scale_factor)
+		trap_prev.set_preview_mode(true)
+		trap_prev.visible = false
+		world_entities.add_child(trap_prev)
+		_trap_preview = trap_prev
 
 
-func _update_placement_preview() -> void:
-	if _placement_preview == null or defense_player == null or defense_grid == null:
+func _set_focused_upgrade_turret(turret: Turret, focus_color: Color = Color.WHITE) -> void:
+	if _focused_upgrade_turret != null and _focused_upgrade_turret != turret and is_instance_valid(_focused_upgrade_turret):
+		_focused_upgrade_turret.set_upgrade_focus(false)
+	_focused_upgrade_turret = turret
+	if _focused_upgrade_turret != null and is_instance_valid(_focused_upgrade_turret):
+		_focused_upgrade_turret.set_upgrade_focus(true, focus_color)
+
+
+func _update_placement_previews() -> void:
+	if defense_player == null or defense_grid == null:
 		return
 
 	if carried_item == null or defense_player.is_jumping():
-		_placement_preview.visible = false
+		if _placement_preview != null:
+			_placement_preview.visible = false
+		if _trap_preview != null:
+			_trap_preview.visible = false
+		_set_focused_upgrade_turret(null)
 		return
-
-	var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
-	if not defense_grid.is_buildable_cell(cell):
-		_placement_preview.visible = false
-		return
-
-	if carried_item != _preview_data:
-		_preview_data = carried_item
-		_placement_preview.apply_turret_data(carried_item)
 
 	var scale_factor: float = get_entity_scale_factor()
-	_placement_preview.scale = Vector2(scale_factor, scale_factor)
-	_placement_preview.set_platform_elevation(0.0)
-	_placement_preview.global_position = defense_grid.cell_to_world(cell)
-	_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE if _placed_turrets.has(cell) else PREVIEW_VALID_MODULATE
-	_placement_preview.visible = true
+
+	# Turret placement / turret-swap preview.
+	if carried_item is UpgradeTurretData and _placement_preview != null:
+		var turret_item: UpgradeTurretData = carried_item as UpgradeTurretData
+		if _trap_preview != null:
+			_trap_preview.visible = false
+		var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
+		if not defense_grid.is_buildable_cell(cell):
+			_placement_preview.visible = false
+			_set_focused_upgrade_turret(null)
+			return
+		var t_data: TurretData = turret_item.turret_data
+		if t_data != null and t_data != _preview_turret_data:
+			_preview_turret_data = t_data
+			_placement_preview.apply_turret_data(t_data)
+		_placement_preview.scale = Vector2(scale_factor, scale_factor)
+		_placement_preview.set_platform_elevation(0.0)
+		_placement_preview.global_position = defense_grid.cell_to_world(cell)
+		if _placed_turrets.has(cell):
+			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
+			_set_focused_upgrade_turret(_placed_turrets[cell] as Turret, turret_item.accent_color)
+		elif defense_grid.is_staging_cell(cell) or _staged_pickups.has(cell):
+			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
+			_set_focused_upgrade_turret(null)
+		else:
+			_placement_preview.modulate = PREVIEW_VALID_MODULATE
+			_set_focused_upgrade_turret(null)
+		_placement_preview.visible = true
+		return
+
+	if _placement_preview != null:
+		_placement_preview.visible = false
+
+	# Turret modifier focus highlight on the nearest placed turret in range.
+	if carried_item is UpgradeModifierData:
+		if _trap_preview != null:
+			_trap_preview.visible = false
+		var focus_cell: Vector2i = _find_nearby_cell_in_dict(defense_player.global_position, _placed_turrets)
+		var focus_turret: Turret = _placed_turrets.get(focus_cell, null) as Turret
+		_set_focused_upgrade_turret(focus_turret, carried_item.accent_color)
+		return
+
+	_set_focused_upgrade_turret(null)
+
+	# Spike trap / entrance barricade preview.
+	if carried_item is UpgradeTrapData and _trap_preview != null:
+		var trap_item: UpgradeTrapData = carried_item as UpgradeTrapData
+		var target_cell: Vector2i = _find_target_trap_cell(defense_player.global_position, trap_item.placement_type)
+		if target_cell == Vector2i(-1, -1):
+			_trap_preview.visible = false
+			return
+		if trap_item != _preview_trap_item:
+			_preview_trap_item = trap_item
+			_trap_preview.setup(target_cell, trap_item)
+		_trap_preview.scale = Vector2(scale_factor, scale_factor)
+		_trap_preview.global_position = defense_grid.sunken_cell_to_world(target_cell)
+		_trap_preview.modulate = PREVIEW_BLOCKED_MODULATE if _placed_traps.has(target_cell) else PREVIEW_VALID_MODULATE
+		_trap_preview.visible = true
+		return
+
+	if _trap_preview != null:
+		_trap_preview.visible = false
 
 
-func _on_player_place_turret_requested(world_pos: Vector2) -> void:
-	if turret_scene == null or carried_item == null:
+func _on_player_interact_requested(world_pos: Vector2) -> void:
+	if has_carried_item():
+		_handle_use_carried_item(world_pos)
+	else:
+		_handle_pickup_item(world_pos)
+
+
+func _handle_use_carried_item(world_pos: Vector2) -> void:
+	if carried_item == null:
+		return
+
+	if carried_item is UpgradeTurretData:
+		_handle_place_or_swap_turret(world_pos, carried_item as UpgradeTurretData)
+	elif carried_item is UpgradeModifierData:
+		_handle_equip_turret_modifier(world_pos, carried_item as UpgradeModifierData)
+	elif carried_item is UpgradeTrapData:
+		_handle_place_trap(world_pos, carried_item as UpgradeTrapData)
+	elif carried_item is UpgradePlayerData:
+		if defense_player.apply_consumable_upgrade(carried_item as UpgradePlayerData):
+			_set_carried_item(null)
+
+
+func _handle_place_or_swap_turret(world_pos: Vector2, turret_item: UpgradeTurretData) -> void:
+	if turret_scene == null or turret_item == null or turret_item.turret_data == null:
 		return
 
 	var cell: Vector2i = defense_grid.world_to_cell(world_pos)
-	if not defense_grid.is_buildable_cell(cell) or _placed_turrets.has(cell):
+	if not defense_grid.is_buildable_cell(cell):
+		return
+
+	# Placing a turret upgrade onto an existing turret swaps its visuals & projectile sprite
+	# while keeping all accumulated additive modifiers.
+	if _placed_turrets.has(cell):
+		var existing: Turret = _placed_turrets[cell] as Turret
+		if existing != null and is_instance_valid(existing):
+			if existing.apply_upgrade(turret_item):
+				_set_carried_item(null)
+				turret_upgraded.emit(cell, existing, turret_item)
+		return
+
+	if not defense_grid.is_turret_buildable_cell(cell) or _staged_pickups.has(cell):
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
-	var data: TurretData = carried_item
-	carried_item = null
+	var data: TurretData = turret_item.turret_data
 	var turret: Turret = turret_scene.instantiate() as Turret
 	turret.grid_cell = cell
 	turret.scale = Vector2(scale_factor, scale_factor)
@@ -306,39 +520,143 @@ func _on_player_place_turret_requested(world_pos: Vector2) -> void:
 	platform_entities.add_child(turret)
 
 	_placed_turrets[cell] = turret
-	carried_item_changed.emit(null)
+	_set_carried_item(null)
 	turret_placed.emit(cell, turret)
 
 
-func _on_player_pickup_turret_requested(world_pos: Vector2) -> void:
-	if has_carried_item() or _placed_turrets.is_empty():
+func _handle_equip_turret_modifier(world_pos: Vector2, mod_item: UpgradeModifierData) -> void:
+	var target_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _placed_turrets)
+	if target_cell == Vector2i(-1, -1):
 		return
 
-	var target_cell: Vector2i = defense_grid.world_to_cell(world_pos)
-	if not _placed_turrets.has(target_cell):
-		# Fall back to the nearest placed turret within scaled turret_pickup_radius for responsive pickup.
-		var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
-		var best_dist_sq: float = eff_radius * eff_radius
-		var found_cell: Vector2i = Vector2i(-1, -1)
-		for cell_variant: Variant in _placed_turrets.keys():
-			var cell: Vector2i = cell_variant
-			var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(cell))
-			if dist_sq <= best_dist_sq:
-				best_dist_sq = dist_sq
-				found_cell = cell
-		if found_cell == Vector2i(-1, -1):
-			return
-		target_cell = found_cell
-
 	var turret: Turret = _placed_turrets[target_cell] as Turret
-	_placed_turrets.erase(target_cell)
+	if turret == null or not is_instance_valid(turret):
+		return
+
+	if turret.apply_upgrade(mod_item):
+		_set_carried_item(null)
+		turret_upgraded.emit(target_cell, turret, mod_item)
+
+
+func _handle_place_trap(world_pos: Vector2, trap_item: UpgradeTrapData) -> void:
+	if trap_scene == null or trap_item == null:
+		return
+
+	var target_cell: Vector2i = _find_target_trap_cell(world_pos, trap_item.placement_type)
+	if target_cell == Vector2i(-1, -1) or _placed_traps.has(target_cell):
+		return
+
+	var scale_factor: float = get_entity_scale_factor()
+	var trap: DefenseTrap = trap_scene.instantiate() as DefenseTrap
+	trap.scale = Vector2(scale_factor, scale_factor)
+	trap.global_position = defense_grid.sunken_cell_to_world(target_cell)
+	trap.setup(target_cell, trap_item)
+	trap.trap_broken.connect(_on_trap_broken)
+	world_entities.add_child(trap)
+
+	_placed_traps[target_cell] = trap
+	_set_carried_item(null)
+	trap_placed.emit(target_cell, trap)
+
+
+func _handle_pickup_item(world_pos: Vector2) -> void:
+	if has_carried_item():
+		return
+
+	# Priority 1: Pick up a delivered upgrade box from the staging area.
+	var pickup_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _staged_pickups)
+	if pickup_cell != Vector2i(-1, -1):
+		var pickup: DeliveryPickup = _staged_pickups[pickup_cell] as DeliveryPickup
+		_staged_pickups.erase(pickup_cell)
+		if pickup != null and is_instance_valid(pickup):
+			var item_data: UpgradeItemData = pickup.upgrade_data
+			pickup.queue_free()
+			if item_data != null:
+				if item_data is UpgradePlayerData:
+					defense_player.apply_consumable_upgrade(item_data as UpgradePlayerData)
+				else:
+					_set_carried_item(item_data)
+		return
+
+	# Priority 2: Pick up a placed turret to reposition it.
+	var turret_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _placed_turrets)
+	if turret_cell == Vector2i(-1, -1):
+		return
+
+	var turret: Turret = _placed_turrets[turret_cell] as Turret
+	_placed_turrets.erase(turret_cell)
 	if turret != null and is_instance_valid(turret):
 		var saved_data: TurretData = turret.turret_data
 		turret.queue_free()
 		if saved_data != null:
-			carried_item = saved_data
-			carried_item_changed.emit(carried_item)
-		turret_picked_up.emit(target_cell, saved_data)
+			_set_carried_item(UpgradeTurretData.from_turret_data(saved_data))
+		turret_picked_up.emit(turret_cell, saved_data)
+
+
+func _find_nearby_cell_in_dict(world_pos: Vector2, dict: Dictionary) -> Vector2i:
+	if dict.is_empty():
+		return Vector2i(-1, -1)
+
+	var direct_cell: Vector2i = defense_grid.world_to_cell(world_pos)
+	if dict.has(direct_cell):
+		return direct_cell
+
+	var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
+	var best_dist_sq: float = eff_radius * eff_radius
+	var found_cell: Vector2i = Vector2i(-1, -1)
+	for cell_variant: Variant in dict.keys():
+		var cell: Vector2i = cell_variant
+		var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(cell))
+		if dist_sq <= best_dist_sq:
+			best_dist_sq = dist_sq
+			found_cell = cell
+	return found_cell
+
+
+func _find_target_trap_cell(world_pos: Vector2, placement_type: UpgradeTrapData.PlacementType) -> Vector2i:
+	var reach_px: float = float(defense_grid.cell_size) * trap_placement_reach_cells
+	var reach_sq: float = reach_px * reach_px
+
+	if placement_type == UpgradeTrapData.PlacementType.ENTRANCE:
+		var best_entry: Vector2i = Vector2i(-1, -1)
+		var best_dist_sq: float = reach_sq
+		for entry: Vector2i in defense_grid.entry_cells:
+			var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(entry))
+			if dist_sq <= best_dist_sq:
+				best_dist_sq = dist_sq
+				best_entry = entry
+		return best_entry
+
+	# PATH_TRAP: prefer the sunken path cell directly in front of the player's facing direction.
+	var player_cell: Vector2i = defense_grid.world_to_cell(world_pos)
+	var face: Vector2 = defense_player.facing_direction if defense_player != null else Vector2.DOWN
+	var step: Vector2i = Vector2i.ZERO
+	if absf(face.x) >= absf(face.y):
+		step = Vector2i(1 if face.x >= 0.0 else -1, 0)
+	else:
+		step = Vector2i(0, 1 if face.y >= 0.0 else -1)
+
+	var front_cell: Vector2i = player_cell + step
+	if defense_grid.is_path_cell(front_cell) and not defense_grid.is_entry_cell(front_cell):
+		return front_cell
+
+	# Fallback: nearest sunken path cell within reach.
+	var best_path: Vector2i = Vector2i(-1, -1)
+	var best_path_dist_sq: float = reach_sq
+	for dy: int in range(-2, 3):
+		for dx: int in range(-2, 3):
+			var cand: Vector2i = player_cell + Vector2i(dx, dy)
+			if not defense_grid.is_path_cell(cand) or defense_grid.is_entry_cell(cand):
+				continue
+			var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(cand))
+			if dist_sq <= best_path_dist_sq:
+				best_path_dist_sq = dist_sq
+				best_path = cand
+	return best_path
+
+
+func _on_trap_broken(cell: Vector2i) -> void:
+	_placed_traps.erase(cell)
 
 
 func _on_turret_projectile_fired(

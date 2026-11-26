@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradePlayerData" format=3 uid="uid://cy13qj0fd8i0l"]
+
+[ext_resource type="Script" uid="uid://cwxjvt5j3qr51" path="res://Resources/upgrade_player_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+speed_boost_multiplier = 1.35
+speed_boost_duration = 12.0
+item_name = "Speed Boost"
+short_tag = "MOV"
+tier = 2
+accent_color = Color(0.35, 1, 0.78, 1)

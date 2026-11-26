@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UpgradeModifierData" format=3 uid="uid://4yq7wjqjvblc"]
+
+[ext_resource type="Script" uid="uid://dg7m3wlypf0wb" path="res://Resources/upgrade_modifier_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+dot_tag = "fire"
+dot_damage_per_tick = 1
+dot_duration = 3.0
+item_name = "Fire Rounds"
+short_tag = "FIR"
+tier = 4
+accent_color = Color(1, 0.42, 0.15, 1)

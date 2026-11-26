@@ -105,6 +105,12 @@ var active_player_cell: Vector2i = Vector2i(-1, -1)
 ## Current box cell (used to highlight the next valid directional arrow(s)).
 var active_box_cell: Vector2i = Vector2i(-1, -1)
 
+var _has_upgrade_visual_state: bool = false
+## Map of branch_index -> UpgradeItemData for branch tips that still hold an uncollected upgrade.
+var _available_branch_items: Dictionary = {}
+## Map of checkpoint main_path index -> Array[Color] of accent colors for upgrades locked on that checkpoint.
+var _checkpoint_locked_colors: Dictionary = {}
+
 const COLOR_OUTER_BG: Color = Color(0.04, 0.05, 0.08, 1.0)
 const COLOR_BG_A: Color = Color(0.11, 0.13, 0.17, 1.0)
 const COLOR_BG_B: Color = Color(0.13, 0.15, 0.20, 1.0)
@@ -210,6 +216,15 @@ func set_active_cells(player_cell: Vector2i, box_cell: Vector2i) -> void:
 		return
 	active_player_cell = player_cell
 	active_box_cell = box_cell
+	queue_redraw()
+
+
+## Updates which branch tips still hold uncollected upgrades (branch_index -> UpgradeItemData)
+## and which checkpoints hold locked upgrades (checkpoint_step -> Array[Color]).
+func set_upgrade_visual_state(available_branch_items: Dictionary, checkpoint_locked_colors: Dictionary) -> void:
+	_has_upgrade_visual_state = true
+	_available_branch_items = available_branch_items.duplicate()
+	_checkpoint_locked_colors = checkpoint_locked_colors.duplicate(true)
 	queue_redraw()
 
 
@@ -423,13 +438,23 @@ func _draw() -> void:
 		return
 
 	# 2. Draw dead-end branch tile fills with open connected edges and dark mistake walls.
-	for branch: Dictionary in branches:
+	for b_idx: int in range(branches.size()):
+		var branch: Dictionary = branches[b_idx]
 		var branch_cells: Array[Vector2i] = branch["cells"]
+		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
+		var has_upgrade: bool = (not _has_upgrade_visual_state) or (tip_item != null)
 		for i: int in range(branch_cells.size()):
 			var cell: Vector2i = branch_cells[i]
 			var is_tip: bool = i == branch_cells.size() - 1
-			var color: Color = COLOR_BRANCH_TIP if is_tip else COLOR_BRANCH_PATH
+			var color: Color = COLOR_BRANCH_PATH
+			if is_tip:
+				if has_upgrade:
+					color = tip_item.accent_color.darkened(0.25) if tip_item != null else COLOR_BRANCH_TIP
+				else:
+					color = COLOR_BRANCH_PATH.lightened(0.12)
 			_draw_path_cell(cell, color, false)
+			if is_tip and has_upgrade:
+				_draw_branch_upgrade_badge(cell, tip_item)
 
 	# 3. Draw main path, checkpoints, start, and top-center door tile fills.
 	for i: int in range(main_path.size()):
@@ -443,6 +468,18 @@ func _draw() -> void:
 		elif checkpoint_indices.has(i):
 			color = COLOR_CHECKPOINT
 		_draw_path_cell(cell, color, is_door)
+		if checkpoint_indices.has(i):
+			var locked_colors: Array = _checkpoint_locked_colors.get(i, [])
+			if not locked_colors.is_empty():
+				var cp_center: Vector2 = cell_to_world(cell)
+				var spacing: float = maxf(4.0, float(cell_size) * 0.2)
+				var start_x: float = cp_center.x - float(locked_colors.size() - 1) * spacing * 0.5
+				var pip_y: float = cp_center.y + float(cell_size) * 0.22
+				for p: int in range(locked_colors.size()):
+					var p_pos: Vector2 = Vector2(start_x + float(p) * spacing, pip_y)
+					var pip_col: Color = locked_colors[p] as Color
+					draw_circle(p_pos, 2.4, COLOR_PATH_WALL)
+					draw_circle(p_pos, 1.8, pip_col)
 
 	# 4. Draw all directional step arrows on top of the path tiles.
 	for branch: Dictionary in branches:
@@ -477,6 +514,29 @@ func _draw_path_cell(cell: Vector2i, color: Color, open_top_exit: bool) -> void:
 		draw_rect(Rect2(x, y + wall, wall, inner), color, true)
 	if are_cells_connected(cell, cell + Vector2i.RIGHT):
 		draw_rect(Rect2(x + s - wall, y + wall, wall, inner), color, true)
+
+
+func _draw_branch_upgrade_badge(cell: Vector2i, item: UpgradeItemData) -> void:
+	var center: Vector2 = cell_to_world(cell)
+	var accent: Color = item.accent_color if item != null else COLOR_BRANCH_TIP
+	var tag: String = item.short_tag if item != null else "?"
+	var badge_w: float = maxf(20.0, float(cell_size) * 0.92)
+	var badge_h: float = maxf(11.0, float(cell_size) * 0.46)
+	var badge_rect: Rect2 = Rect2(center.x - badge_w * 0.5, center.y - badge_h * 0.5, badge_w, badge_h)
+	draw_rect(badge_rect, Color(0.06, 0.08, 0.12, 0.92), true)
+	draw_rect(badge_rect, accent, false, 1.2)
+	var font: Font = ThemeDB.fallback_font
+	if font != null:
+		var font_size: int = maxi(7, int(round(float(cell_size) * 0.32)))
+		draw_string(
+			font,
+			Vector2(badge_rect.position.x, center.y + float(font_size) * 0.36),
+			tag,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			badge_w,
+			font_size,
+			accent
+		)
 
 
 func _draw_step_arrow(from_cell: Vector2i, to_cell: Vector2i, is_branch: bool) -> void:

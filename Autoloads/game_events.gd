@@ -5,3 +5,7 @@ extends Node
 ## Emitted when a zombie reaches the bottom-center exit on the defense side.
 ## PuzzleLevel will listen to this signal to push the puzzle back by one step.
 signal zombie_escaped()
+
+## Emitted when the puzzle player delivers upgrade boxes through the puzzle door.
+## DefenseLevel listens to this signal and spawns those exact upgrade boxes in the bottom staging rows.
+signal upgrades_delivered(items: Array[UpgradeItemData])

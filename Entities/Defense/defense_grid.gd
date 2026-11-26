@@ -43,6 +43,11 @@ var top_wall_rows: int:
 	set(value):
 		platform_elevation = value
 		_redraw_all()
+## Number of columns reserved on the far left and far right of the bottom 2 walkable rows for upgrade deliveries.
+@export_range(1, 6, 1) var staging_zone_columns: int = 4:
+	set(value):
+		staging_zone_columns = value
+		_redraw_all()
 
 ## Auto-calculated grid width in cells to fit half of the project viewport (no side borders).
 var grid_columns: int = 0
@@ -85,6 +90,10 @@ const COLOR_PLATFORM_TOP_A: Color = Color(0.28, 0.33, 0.40, 1.0)
 const COLOR_PLATFORM_TOP_B: Color = Color(0.25, 0.30, 0.37, 1.0)
 const COLOR_PLATFORM_GRID: Color = Color(0.38, 0.45, 0.55, 0.28)
 const COLOR_PLATFORM_RIM: Color = Color(0.48, 0.56, 0.68, 0.85)
+const COLOR_STAGING_TOP_A: Color = Color(0.24, 0.23, 0.19, 1.0)
+const COLOR_STAGING_TOP_B: Color = Color(0.21, 0.20, 0.16, 1.0)
+const COLOR_STAGING_GRID: Color = Color(0.92, 0.72, 0.26, 0.32)
+const COLOR_STAGING_BORDER: Color = Color(0.96, 0.74, 0.22, 0.88)
 const COLOR_CLIFF_UPPER: Color = Color(0.16, 0.19, 0.25, 1.0)
 const COLOR_CLIFF_LOWER: Color = Color(0.11, 0.13, 0.18, 1.0)
 const COLOR_CLIFF_TRIM: Color = Color(0.06, 0.07, 0.10, 1.0)
@@ -189,6 +198,60 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 ## Converts a buildable platform cell to its world-space center (raised platforms sit flush on the logical grid).
 func buildable_cell_to_world(cell: Vector2i) -> Vector2:
 	return cell_to_world(cell)
+
+
+## Converts a sunken path cell to its visual floor world-space center (offset downward by platform_elevation).
+func sunken_cell_to_world(cell: Vector2i) -> Vector2:
+	return cell_to_world(cell) + Vector2(0.0, float(platform_elevation))
+
+
+## Returns true if the given cell is one of the top zombie entry window cells.
+func is_entry_cell(cell: Vector2i) -> bool:
+	return entry_cells.has(cell)
+
+
+## Returns true if the given cell is inside the reserved 4x2 far-left or far-right upgrade staging zones
+## on the bottom 2 walkable rows (turrets cannot be placed here).
+func is_staging_cell(cell: Vector2i) -> bool:
+	if not is_buildable_cell(cell):
+		return false
+	var bottom_walkable_row: int = grid_rows - 2
+	var min_staging_row: int = maxi(top_wall_rows, bottom_walkable_row - 1)
+	if cell.y < min_staging_row or cell.y > bottom_walkable_row:
+		return false
+	var left_limit: int = mini(staging_zone_columns, exit_cell.x)
+	var right_start: int = maxi(grid_columns - staging_zone_columns, exit_cell.x + 1)
+	return cell.x < left_limit or cell.x >= right_start
+
+
+## Returns true if a turret can be placed on this cell (buildable platform outside the upgrade staging zones).
+func is_turret_buildable_cell(cell: Vector2i) -> bool:
+	return is_buildable_cell(cell) and not is_staging_cell(cell)
+
+
+## Returns all reserved 4x2 upgrade staging cells (far-left and far-right of the bottom 2 walkable rows),
+## sorted by distance to the exit door so delivered upgrade boxes cluster near the door first.
+func get_delivery_staging_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var bottom_walkable_row: int = grid_rows - 2
+	var min_staging_row: int = maxi(top_wall_rows, bottom_walkable_row - 1)
+	for row: int in range(bottom_walkable_row, min_staging_row - 1, -1):
+		for col: int in range(grid_columns):
+			var cand: Vector2i = Vector2i(col, row)
+			if is_staging_cell(cand):
+				cells.append(cand)
+
+	var door: Vector2i = exit_cell
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: int = (a.x - door.x) * (a.x - door.x) + (a.y - door.y) * (a.y - door.y)
+		var db: int = (b.x - door.x) * (b.x - door.x) + (b.y - door.y) * (b.y - door.y)
+		if da != db:
+			return da < db
+		if a.y != b.y:
+			return a.y > b.y
+		return a.x < b.x
+	)
+	return cells
 
 
 ## Converts a logical ground-plane world position to its grid cell coordinate.
@@ -609,10 +672,28 @@ func draw_raised_row_on_canvas(canvas: CanvasItem, row: int, y_offset: float) ->
 		var x: float = grid_offset.x + float(col) * s
 		var top_rect: Rect2 = Rect2(x, top_y, s, s)
 
-		# 1. Raised buildable top surface (subtle checkerboard for tower grid readability).
-		var top_color: Color = COLOR_PLATFORM_TOP_A if (col + row) % 2 == 0 else COLOR_PLATFORM_TOP_B
+		# 1. Raised buildable top surface (distinct amber loading-bay look for reserved upgrade staging zones).
+		var is_staging: bool = is_staging_cell(cell)
+		var top_color: Color
+		if is_staging:
+			top_color = COLOR_STAGING_TOP_A if (col + row) % 2 == 0 else COLOR_STAGING_TOP_B
+		else:
+			top_color = COLOR_PLATFORM_TOP_A if (col + row) % 2 == 0 else COLOR_PLATFORM_TOP_B
 		canvas.draw_rect(top_rect, top_color, true)
-		canvas.draw_rect(top_rect, COLOR_PLATFORM_GRID, false, 1.0)
+		canvas.draw_rect(top_rect, COLOR_STAGING_GRID if is_staging else COLOR_PLATFORM_GRID, false, 1.0)
+		if is_staging:
+			var pad: float = maxf(2.0, round(s * 0.12))
+			canvas.draw_rect(top_rect.grow(-pad), COLOR_STAGING_GRID, false, 1.0)
+			# Crisp perimeter border around the outer edges of each 4x2 upgrade staging zone.
+			var border_w: float = 2.0
+			if not is_staging_cell(cell + Vector2i.UP):
+				canvas.draw_line(Vector2(x, top_y + 1.0), Vector2(x + s, top_y + 1.0), COLOR_STAGING_BORDER, border_w)
+			if not is_staging_cell(cell + Vector2i.DOWN):
+				canvas.draw_line(Vector2(x, top_y + s - 1.0), Vector2(x + s, top_y + s - 1.0), COLOR_STAGING_BORDER, border_w)
+			if not is_staging_cell(cell + Vector2i.LEFT):
+				canvas.draw_line(Vector2(x + 1.0, top_y), Vector2(x + 1.0, top_y + s), COLOR_STAGING_BORDER, border_w)
+			if not is_staging_cell(cell + Vector2i.RIGHT):
+				canvas.draw_line(Vector2(x + s - 1.0, top_y), Vector2(x + s - 1.0, top_y + s), COLOR_STAGING_BORDER, border_w)
 
 		# 2. Darkened side bevels where the raised platform borders a vertical sunken path.
 		var path_left: bool = is_path_cell(cell + Vector2i.LEFT)

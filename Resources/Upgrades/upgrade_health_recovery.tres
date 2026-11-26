@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UpgradePlayerData" format=3 uid="uid://bddb2ilofvalu"]
+
+[ext_resource type="Script" uid="uid://cwxjvt5j3qr51" path="res://Resources/upgrade_player_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+heal_amount = 2
+item_name = "Health Recovery"
+short_tag = "+HP"
+accent_color = Color(1, 0.35, 0.45, 1)

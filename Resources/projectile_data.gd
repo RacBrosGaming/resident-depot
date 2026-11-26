@@ -30,3 +30,5 @@ extends Resource
 @export_range(0.1, 5.0, 0.05) var dot_tick_interval: float = 0.5
 ## Total duration of the DoT effect in seconds (0 = disabled).
 @export_range(0.0, 30.0, 0.25) var dot_duration: float = 0.0
+## Additional stacked DoT effects added by turret upgrades (each dict: damage, interval, duration, tag).
+var extra_dots: Array[Dictionary] = []

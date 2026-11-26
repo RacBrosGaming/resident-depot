@@ -2,16 +2,16 @@ class_name DefensePlayer
 extends CharacterBody2D
 ## Top-down defender hero for the tower defense side (LeftViewport).
 ## Moves freely across raised buildable platforms with normalized diagonal speed,
-## and automatically jumps across sunken zombie path ledges with a parabolic height/shadow/scale arc.
+## automatically jumps across sunken zombie path ledges, and carries a single upgrade item at a time.
 
 ## Emitted when the player begins an auto-jump across a sunken path gap.
 signal jump_started(from_pos: Vector2, to_pos: Vector2)
 ## Emitted when the player lands on the opposite raised platform.
 signal jump_landed(landing_pos: Vector2)
-## Emitted when the player presses defense_attack to place their carried item at their current position.
-signal place_turret_requested(world_pos: Vector2)
-## Emitted when the player presses defense_interact to pick up a nearby turret or delivery.
-signal pickup_turret_requested(world_pos: Vector2)
+## Emitted when the player presses defense_interact to pick up, place, equip, or consume an item.
+signal interact_requested(world_pos: Vector2)
+## Emitted when a player consumable upgrade (health/speed) is applied.
+signal consumable_applied(upgrade: UpgradeItemData)
 
 @export_group("Movement")
 ## Top-down walking speed in pixels per second (diagonals are normalized).
@@ -37,8 +37,9 @@ const JUMP_COOLDOWN_DURATION: float = 0.08
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
+@onready var health_component: HealthComponent = $HealthComponent
 
-## Last non-zero normalized facing direction (useful for future melee attacks).
+## Last non-zero normalized facing direction (used for path-trap targeting and future melee attacks).
 var facing_direction: Vector2 = Vector2.DOWN
 
 var _grid: DefenseGrid = null
@@ -51,8 +52,14 @@ var _jump_elapsed: float = 0.0
 var _jump_duration: float = 0.0
 var _jump_cooldown: float = 0.0
 var _land_tween: Tween = null
+var _flash_tween: Tween = null
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_shadow_pos: Vector2 = Vector2.ZERO
+
+var _permanent_speed_multiplier: float = 1.0
+var _timed_speed_multiplier: float = 1.0
+var _timed_speed_remaining: float = 0.0
+var _carried_display_item: UpgradeItemData = null
 
 
 func _ready() -> void:
@@ -92,9 +99,50 @@ func is_jumping() -> bool:
 	return _is_jumping
 
 
+## Updates the floating carried-item badge drawn above the player (null clears it).
+func set_carried_item_display(item: UpgradeItemData) -> void:
+	_carried_display_item = item
+	queue_redraw()
+
+
+## Applies an UpgradePlayerData consumable (health recovery, max health increase, and/or speed boost).
+func apply_consumable_upgrade(upgrade: UpgradePlayerData) -> bool:
+	if upgrade == null:
+		return false
+
+	if health_component != null:
+		if upgrade.max_health_bonus > 0:
+			health_component.increase_max_health(upgrade.max_health_bonus, upgrade.heal_amount)
+		elif upgrade.heal_amount > 0:
+			health_component.heal(upgrade.heal_amount)
+
+	if upgrade.speed_boost_multiplier > 1.0:
+		apply_speed_boost(upgrade.speed_boost_multiplier, upgrade.speed_boost_duration)
+
+	_play_buff_flash(upgrade.accent_color)
+	_spawn_floating_text(_format_consumable_text(upgrade), upgrade.accent_color)
+	consumable_applied.emit(upgrade)
+	return true
+
+
+## Applies a permanent (duration <= 0) or timed movement speed multiplier.
+func apply_speed_boost(multiplier: float, duration: float = 0.0) -> void:
+	if multiplier <= 1.0:
+		return
+	if duration <= 0.0:
+		_permanent_speed_multiplier = minf(2.5, _permanent_speed_multiplier * multiplier)
+	else:
+		_timed_speed_multiplier = maxf(_timed_speed_multiplier, multiplier)
+		_timed_speed_remaining = maxf(_timed_speed_remaining, duration)
+
+
 func _physics_process(delta: float) -> void:
 	if _jump_cooldown > 0.0:
 		_jump_cooldown = maxf(0.0, _jump_cooldown - delta)
+	if _timed_speed_remaining > 0.0:
+		_timed_speed_remaining = maxf(0.0, _timed_speed_remaining - delta)
+		if _timed_speed_remaining <= 0.0:
+			_timed_speed_multiplier = 1.0
 
 	if _is_jumping:
 		_process_jump(delta)
@@ -102,9 +150,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if Input.is_action_just_pressed(&"defense_interact"):
-		pickup_turret_requested.emit(global_position)
-	elif Input.is_action_just_pressed(&"defense_attack"):
-		place_turret_requested.emit(global_position)
+		interact_requested.emit(global_position)
 
 	# Input.get_vector normalizes diagonal input so speed never exceeds move_speed.
 	var input_dir: Vector2 = Input.get_vector(
@@ -122,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	facing_direction = input_dir.normalized()
 
 	if _grid == null:
-		velocity = input_dir * move_speed
+		velocity = input_dir * _get_effective_move_speed()
 		move_and_slide()
 		_update_animation(not velocity.is_zero_approx())
 		return
@@ -134,7 +180,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _get_effective_move_speed() -> float:
-	return move_speed * lerpf(1.0, _grid_scale, 0.5)
+	var boost: float = _permanent_speed_multiplier * _timed_speed_multiplier
+	return move_speed * lerpf(1.0, _grid_scale, 0.5) * boost
 
 
 func _get_effective_probe_distance() -> float:
@@ -267,6 +314,68 @@ func _apply_grounded_visuals() -> void:
 		shadow.position = _base_shadow_pos
 		shadow.scale = Vector2.ONE
 		shadow.modulate.a = 1.0
+
+
+func _play_buff_flash(color: Color) -> void:
+	if sprite == null:
+		return
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	sprite.modulate = color
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.25)
+
+
+func _format_consumable_text(upgrade: UpgradePlayerData) -> String:
+	var parts: Array[String] = []
+	if upgrade.max_health_bonus > 0:
+		parts.append("+%d Max HP" % upgrade.max_health_bonus)
+	elif upgrade.heal_amount > 0:
+		parts.append("+%d HP" % upgrade.heal_amount)
+	if upgrade.speed_boost_multiplier > 1.0:
+		parts.append("+Speed")
+	if parts.is_empty():
+		return upgrade.short_tag
+	return " ".join(parts)
+
+
+func _spawn_floating_text(text: String, color: Color) -> void:
+	var label: Label = Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.custom_minimum_size = Vector2(72.0, 16.0)
+	label.position = Vector2(-36.0, -58.0)
+	label.z_index = 20
+	label.add_theme_font_size_override(&"font_size", 10)
+	label.add_theme_color_override(&"font_color", color)
+	label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 0.95))
+	label.add_theme_constant_override(&"outline_size", 2)
+	add_child(label)
+
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 22.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, 0.45).set_delay(0.4)
+	tween.chain().tween_callback(label.queue_free)
+
+
+func _draw() -> void:
+	if _carried_display_item == null:
+		return
+	var badge_rect: Rect2 = Rect2(-13.0, -56.0, 26.0, 12.0)
+	draw_rect(badge_rect, Color(0.08, 0.1, 0.14, 0.9), true)
+	draw_rect(badge_rect, _carried_display_item.accent_color, false, 1.5)
+	var font: Font = ThemeDB.fallback_font
+	if font != null:
+		draw_string(
+			font,
+			Vector2(-12.0, -47.0),
+			_carried_display_item.short_tag,
+			HORIZONTAL_ALIGNMENT_CENTER,
+			24.0,
+			8,
+			_carried_display_item.accent_color
+		)
 
 
 func _update_animation(is_moving: bool) -> void:

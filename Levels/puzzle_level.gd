@@ -3,18 +3,26 @@ extends Node2D
 ## Independently runnable right-side puzzle area.
 ## Coordinates PuzzleGrid (AStar2D), PuzzlePlayer, and UpgradeBox:
 ## - Any move onto a connected path tile is valid (including backtracking).
-## - Moving off the path damages the UpgradeBox; if destroyed, resets to the last checkpoint with a fresh box.
-## - Reaching dead-end branches upgrades the box tier before returning to the main path.
-## - Reaching the top-center door delivers the upgrade and prepares the next run.
+## - Upgrades must be picked up by visiting dead-end branch tips (upgrade spots).
+## - Reaching a checkpoint locks in any currently carried (pending) upgrades onto that checkpoint.
+## - Moving off the path damages the UpgradeBox; if destroyed, pending (unlocked) upgrades reset back
+##   to their original spots while checkpoint-locked upgrades stay safe.
+## - Crossing a checkpoint with a zombie (via break_checkpoint_at_cell / break_checkpoint_upgrades)
+##   destroys the upgrades locked on that checkpoint.
+## - Reaching the top-center door delivers all locked + pending upgrades to DefenseLevel via GameEvents.
 
-## Emitted when the upgrade box is pushed through the top-center door.
-signal upgrade_delivered(upgrade_tier: int)
+## Emitted when the cart reaches the top-center door with `upgrade_count` total upgrades.
+signal upgrade_delivered(upgrade_count: int)
 ## Emitted when a puzzle level is completed and advances to the next difficulty tier.
 signal puzzle_level_completed(completed_count: int, next_cell_size: int)
-## Emitted when a dead-end branch bonus is collected.
-signal branch_bonus_collected(branch_index: int, new_upgrade_tier: int)
+## Emitted when an upgrade is picked up from a dead-end branch tip.
+signal branch_bonus_collected(branch_index: int, total_upgrades: int)
 ## Emitted when the player reaches a checkpoint on the main path.
 signal checkpoint_reached(checkpoint_step: int)
+## Emitted when pending upgrades are locked in at a checkpoint.
+signal upgrades_locked_at_checkpoint(checkpoint_step: int, locked_count: int)
+## Emitted when a zombie crosses a checkpoint and breaks the upgrades locked on it.
+signal checkpoint_upgrades_broken(checkpoint_step: int, broken_count: int)
 ## Emitted when the upgrade box breaks and resets to the last checkpoint or start.
 signal upgrade_lost(reset_step: int)
 ## Emitted if zombie knockback pushes the puzzle all the way back to the start.
@@ -35,7 +43,7 @@ signal pushed_back_to_start()
 ## Maximum capped step target (beyond this, minimum stays at max_step_target and maximum is uncapped).
 @export var max_step_target: int = 34
 
-## Starting number of dead-end branches on level 1.
+## Starting number of dead-end branches (upgrade spots) on level 1.
 @export var starting_branch_count: int = 1
 ## Dead-end branches added each completed level.
 @export var branch_count_modifier: int = 1
@@ -45,24 +53,74 @@ signal pushed_back_to_start()
 ## Scales player and box visually to match the active cell size relative to grid_config.art_tile_size.
 @export var scale_entities_to_cell_size: bool = true
 
+@export_group("Upgrade Spawning")
+## Pool of upgrades that can spawn on puzzle branch tips (grouped by UpgradeItemData.tier 1..5).
+@export var upgrade_pool: Array[UpgradeItemData] = [
+	preload("res://Resources/Upgrades/upgrade_turret_basic.tres"),
+	preload("res://Resources/Upgrades/upgrade_faster_bullets.tres"),
+	preload("res://Resources/Upgrades/upgrade_more_bullets.tres"),
+	preload("res://Resources/Upgrades/upgrade_fire_dot.tres"),
+	preload("res://Resources/Upgrades/upgrade_poison_dot.tres"),
+	preload("res://Resources/Upgrades/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Upgrades/upgrade_spike_trap.tres"),
+	preload("res://Resources/Upgrades/upgrade_barricade.tres"),
+	preload("res://Resources/Upgrades/upgrade_health_recovery.tres"),
+	preload("res://Resources/Upgrades/upgrade_health_increase.tres"),
+	preload("res://Resources/Upgrades/upgrade_speed_boost.tres"),
+]
+## Per-level tier spawn percentage table (index 0 = Puzzle Level 1, index 1 = Level 2, etc.).
+## Levels beyond the end of the array reuse the last entry. Leave empty to use built-in defaults.
+@export var tier_spawn_odds: Array[TierOddsEntry] = []
+
 @onready var puzzle_grid: PuzzleGrid = $PuzzleGrid
 @onready var player: PuzzlePlayer = $Entities/PuzzlePlayer
 @onready var upgrade_box: UpgradeBox = $Entities/UpgradeBox
 
-## Number of puzzle levels completed so far (controls difficulty cell size progression).
+## Number of puzzle levels completed so far (controls difficulty and upgrade tier unlocks).
 var completed_levels: int = 0
-## Current upgrade tier (1 = base upgrade, increases +1 per dead-end branch collected).
-var current_upgrade_tier: int = 1
+## Current total upgrades (locked at checkpoints + pending in cart). Starts at 0 until picked up.
+var current_upgrade_tier: int = 0
 
 var _last_checkpoint_step: int = 1
-var _visited_branches: Array[int] = []
+## Map of branch_index -> UpgradeItemData rolled for each branch tip on the current puzzle.
+var _branch_upgrades: Dictionary = {}
+## Branch indices picked up since the last checkpoint (reset to their original spots if the box breaks).
+var _pending_branches: Array[int] = []
+## Map of checkpoint main_path index -> Array[int] of branch indices locked in at that checkpoint.
+var _checkpoint_locked_branches: Dictionary = {}
+## Branch indices whose locked upgrades were broken by a zombie crossing their checkpoint.
+var _broken_branches: Array[int] = []
 var _move_history: Array[Dictionary] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	_rng.randomize()
+	_ensure_default_tier_odds()
 	player.move_requested.connect(_on_player_move_requested)
 	upgrade_box.box_destroyed.connect(_on_upgrade_box_destroyed)
 	_start_new_run(false)
+
+
+## Returns the active TierOddsEntry for the current puzzle level (completed_levels == 0 is Level 1).
+func get_current_tier_odds() -> TierOddsEntry:
+	_ensure_default_tier_odds()
+	var idx: int = clampi(completed_levels, 0, tier_spawn_odds.size() - 1)
+	return tier_spawn_odds[idx]
+
+
+func _ensure_default_tier_odds() -> void:
+	if not tier_spawn_odds.is_empty():
+		return
+	tier_spawn_odds = [
+		TierOddsEntry.create(100.0, 0.0, 0.0, 0.0, 0.0),  # Level 1
+		TierOddsEntry.create(90.0, 10.0, 0.0, 0.0, 0.0),  # Level 2
+		TierOddsEntry.create(70.0, 20.0, 10.0, 0.0, 0.0), # Level 3
+		TierOddsEntry.create(50.0, 25.0, 15.0, 10.0, 0.0),# Level 4
+		TierOddsEntry.create(35.0, 25.0, 20.0, 15.0, 5.0),# Level 5
+		TierOddsEntry.create(25.0, 25.0, 20.0, 20.0, 10.0),# Level 6
+		TierOddsEntry.create(15.0, 20.0, 25.0, 25.0, 15.0),# Level 7+
+	]
 
 
 ## Returns the target cell size for the current number of completed puzzle levels.
@@ -85,6 +143,44 @@ func get_current_step_bounds() -> Vector2i:
 ## Returns the target dead-end branch count for the current level.
 func get_current_branch_count() -> int:
 	return clampi(starting_branch_count + completed_levels * branch_count_modifier, 0, max_branch_count)
+
+
+## Returns the total number of upgrades currently held (checkpoint-locked + pending).
+func get_total_upgrade_count() -> int:
+	var total: int = _pending_branches.size()
+	for cp_variant: Variant in _checkpoint_locked_branches.values():
+		var locked: Array = cp_variant
+		total += locked.size()
+	return total
+
+
+## Breaks any upgrades locked on the checkpoint at `cell` (called when a zombie crosses a checkpoint).
+## Returns the number of locked upgrades broken.
+func break_checkpoint_at_cell(cell: Vector2i) -> int:
+	var main_idx: int = puzzle_grid.get_main_path_index(cell)
+	if main_idx == -1:
+		return 0
+	return break_checkpoint_upgrades(main_idx)
+
+
+## Breaks any upgrades locked on `checkpoint_step` (main_path index).
+## Returns the number of locked upgrades broken.
+func break_checkpoint_upgrades(checkpoint_step: int) -> int:
+	if not _checkpoint_locked_branches.has(checkpoint_step):
+		return 0
+	var locked: Array = _checkpoint_locked_branches[checkpoint_step]
+	var broken_count: int = locked.size()
+	if broken_count <= 0:
+		return 0
+	for b_variant: Variant in locked:
+		var b_idx: int = int(b_variant)
+		if not _broken_branches.has(b_idx):
+			_broken_branches.append(b_idx)
+	_checkpoint_locked_branches.erase(checkpoint_step)
+	current_upgrade_tier = get_total_upgrade_count()
+	_sync_grid_upgrade_visuals()
+	checkpoint_upgrades_broken.emit(checkpoint_step, broken_count)
+	return broken_count
 
 
 ## Reverses one recorded move (used when an escaped zombie bumps into the puzzle side).
@@ -118,10 +214,16 @@ func _start_new_run(regenerate_grid: bool) -> void:
 
 	_sync_entities_to_grid()
 
-	current_upgrade_tier = 1
 	_last_checkpoint_step = 1
-	_visited_branches.clear()
+	_branch_upgrades.clear()
+	_pending_branches.clear()
+	_checkpoint_locked_branches.clear()
+	_broken_branches.clear()
 	_move_history.clear()
+	current_upgrade_tier = 0
+	_roll_branch_upgrades()
+	_sync_grid_upgrade_visuals()
+
 	var start_player: Vector2i = puzzle_grid.get_start_player_cell()
 	var start_box: Vector2i = puzzle_grid.get_start_box_cell()
 	player.set_grid_position(start_player)
@@ -148,9 +250,12 @@ func _sync_entities_to_grid() -> void:
 
 
 func _reset_to_checkpoint() -> void:
-	current_upgrade_tier = 1
-	_visited_branches.clear()
+	# Pending (unlocked) upgrades reset back to their original upgrade spots.
+	# Checkpoint-locked upgrades remain safely locked at their checkpoints.
+	_pending_branches.clear()
 	_move_history.clear()
+	current_upgrade_tier = get_total_upgrade_count()
+	_sync_grid_upgrade_visuals()
 
 	var box_step: int = clampi(_last_checkpoint_step, 1, puzzle_grid.main_path.size() - 1)
 	var player_step: int = maxi(0, box_step - 1)
@@ -159,6 +264,100 @@ func _reset_to_checkpoint() -> void:
 	player.set_grid_position(player_cell)
 	upgrade_box.reset_box(box_cell)
 	_update_player_occlusion(player_cell, box_cell)
+
+
+func _is_branch_available(branch_index: int) -> bool:
+	if _pending_branches.has(branch_index) or _broken_branches.has(branch_index):
+		return false
+	for cp_variant: Variant in _checkpoint_locked_branches.values():
+		var locked: Array = cp_variant
+		if locked.has(branch_index):
+			return false
+	return true
+
+
+func _roll_branch_upgrades() -> void:
+	_branch_upgrades.clear()
+	for i: int in range(puzzle_grid.branches.size()):
+		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds()
+		if pick != null:
+			_branch_upgrades[i] = pick.clone_item()
+
+
+func _roll_upgrade_by_tier_odds() -> UpgradeItemData:
+	var buckets: Dictionary = {}
+	var all_valid: Array[UpgradeItemData] = []
+	for item: UpgradeItemData in upgrade_pool:
+		if item == null:
+			continue
+		all_valid.append(item)
+		var t: int = clampi(item.tier, 1, 5)
+		if not buckets.has(t):
+			buckets[t] = []
+		(buckets[t] as Array).append(item)
+
+	if all_valid.is_empty():
+		return null
+
+	var odds: TierOddsEntry = get_current_tier_odds()
+	var weights: Array[float] = odds.get_weights() if odds != null else [100.0, 0.0, 0.0, 0.0, 0.0]
+
+	var total_weight: float = 0.0
+	for tier_idx: int in range(1, 6):
+		var w: float = maxf(0.0, weights[tier_idx - 1])
+		if w > 0.0 and buckets.has(tier_idx):
+			total_weight += w
+
+	if total_weight <= 0.0:
+		return all_valid[_rng.randi_range(0, all_valid.size() - 1)]
+
+	var roll: float = _rng.randf() * total_weight
+	var cumulative: float = 0.0
+	for tier_idx: int in range(1, 6):
+		var w: float = maxf(0.0, weights[tier_idx - 1])
+		if w <= 0.0 or not buckets.has(tier_idx):
+			continue
+		cumulative += w
+		if roll <= cumulative:
+			var tier_items: Array = buckets[tier_idx]
+			return tier_items[_rng.randi_range(0, tier_items.size() - 1)] as UpgradeItemData
+
+	return all_valid[_rng.randi_range(0, all_valid.size() - 1)]
+
+
+func _collect_delivered_items() -> Array[UpgradeItemData]:
+	var delivered: Array[UpgradeItemData] = []
+	for cp_variant: Variant in _checkpoint_locked_branches.values():
+		var locked: Array = cp_variant
+		for b_variant: Variant in locked:
+			var item: UpgradeItemData = _branch_upgrades.get(int(b_variant), null) as UpgradeItemData
+			if item != null:
+				delivered.append(item)
+	for b_idx: int in _pending_branches:
+		var item: UpgradeItemData = _branch_upgrades.get(b_idx, null) as UpgradeItemData
+		if item != null:
+			delivered.append(item)
+	return delivered
+
+
+func _sync_grid_upgrade_visuals() -> void:
+	var available_items: Dictionary = {}
+	for i: int in range(puzzle_grid.branches.size()):
+		if _is_branch_available(i) and _branch_upgrades.has(i):
+			available_items[i] = _branch_upgrades[i]
+
+	var cp_colors: Dictionary = {}
+	for cp_key: Variant in _checkpoint_locked_branches.keys():
+		var locked: Array = _checkpoint_locked_branches[cp_key]
+		if locked.is_empty():
+			continue
+		var colors: Array[Color] = []
+		for b_variant: Variant in locked:
+			var item: UpgradeItemData = _branch_upgrades.get(int(b_variant), null) as UpgradeItemData
+			colors.append(item.accent_color if item != null else PuzzleGrid.COLOR_BRANCH_TIP)
+		cp_colors[int(cp_key)] = colors
+
+	puzzle_grid.set_upgrade_visual_state(available_items, cp_colors)
 
 
 func _on_player_move_requested(direction: Vector2i) -> void:
@@ -216,27 +415,42 @@ func _update_player_occlusion(player_cell: Vector2i, box_cell: Vector2i) -> void
 
 
 func _handle_post_move_events(new_box_cell: Vector2i) -> void:
-	# Check if the box reached the tip of a dead-end branch for a bonus upgrade tier.
+	# 1. Check if the cart reached an available upgrade spot (dead-end branch tip).
 	var tip_branch: int = puzzle_grid.get_branch_at_tip(new_box_cell)
-	if tip_branch != -1 and not _visited_branches.has(tip_branch):
-		_visited_branches.append(tip_branch)
-		current_upgrade_tier += 1
+	if tip_branch != -1 and _is_branch_available(tip_branch):
+		_pending_branches.append(tip_branch)
+		current_upgrade_tier = get_total_upgrade_count()
+		_sync_grid_upgrade_visuals()
 		branch_bonus_collected.emit(tip_branch, current_upgrade_tier)
 		return
 
-	# Check if the box reached a checkpoint on the main path.
+	# 2. Check if the cart reached a checkpoint on the main path.
 	if puzzle_grid.is_checkpoint_cell(new_box_cell):
 		var main_idx: int = puzzle_grid.get_main_path_index(new_box_cell)
 		if main_idx > _last_checkpoint_step:
 			_last_checkpoint_step = main_idx
 			checkpoint_reached.emit(main_idx)
+		if not _pending_branches.is_empty():
+			var locked_here: Array = _checkpoint_locked_branches.get(main_idx, [])
+			for b_idx: int in _pending_branches:
+				if not locked_here.has(b_idx):
+					locked_here.append(b_idx)
+			_checkpoint_locked_branches[main_idx] = locked_here
+			var newly_locked: int = _pending_branches.size()
+			_pending_branches.clear()
+			current_upgrade_tier = get_total_upgrade_count()
+			_sync_grid_upgrade_visuals()
+			upgrades_locked_at_checkpoint.emit(main_idx, newly_locked)
 
-	# Check if the box reached the top-center door.
+	# 3. Check if the cart reached the top-center door.
 	if new_box_cell == puzzle_grid.get_door_cell():
-		var delivered_tier: int = current_upgrade_tier
+		var delivered_items: Array[UpgradeItemData] = _collect_delivered_items()
+		var delivered_count: int = delivered_items.size()
 		completed_levels += 1
 		var next_cell_size: int = get_current_difficulty_cell_size()
-		upgrade_delivered.emit(delivered_tier)
+		upgrade_delivered.emit(delivered_count)
+		if delivered_count > 0:
+			GameEvents.upgrades_delivered.emit(delivered_items)
 		puzzle_level_completed.emit(completed_levels, next_cell_size)
 		_start_new_run(true)
 

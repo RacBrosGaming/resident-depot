@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="UpgradeTrapData" format=3 uid="uid://dnwo6kj8po0lu"]
+
+[ext_resource type="Script" uid="uid://cadyiqn1bjbmj" path="res://Resources/upgrade_trap_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Spike Trap"
+short_tag = "SPK"
+accent_color = Color(0.78, 0.82, 0.88, 1)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeModifierData" format=3 uid="uid://6l1q5mwik7xd"]
+
+[ext_resource type="Script" uid="uid://dg7m3wlypf0wb" path="res://Resources/upgrade_modifier_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+splash_radius_bonus = 44.0
+splash_damage_bonus = 1
+item_name = "Explosive Rounds"
+short_tag = "AOE"
+tier = 4
+accent_color = Color(0.92, 0.38, 1, 1)

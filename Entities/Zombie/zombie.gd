@@ -16,10 +16,14 @@ signal died(zombie: Zombie)
 @onready var health_component: HealthComponent = $HealthComponent
 @onready var status_effect_component: StatusEffectComponent = $StatusEffectComponent
 
+const DEFAULT_DAMAGE_FLASH: Color = Color(1.0, 0.35, 0.35, 1.0)
+
 var _path_length: float = 0.0
 var _exited: bool = false
 var _flash_tween: Tween = null
 var _facing_direction: Vector2 = Vector2.DOWN
+var _base_tint: Color = Color.WHITE
+var _next_flash_color: Color = DEFAULT_DAMAGE_FLASH
 
 
 func _ready() -> void:
@@ -32,6 +36,7 @@ func _ready() -> void:
 	health_component.damaged.connect(_on_damaged)
 	health_component.depleted.connect(_on_health_depleted)
 	status_effect_component.dot_tick.connect(_on_dot_tick)
+	status_effect_component.active_effects_changed.connect(_update_base_tint)
 	_cache_path_length()
 	_update_animation(false)
 
@@ -66,8 +71,13 @@ func take_damage(amount: int = 1) -> void:
 
 
 ## Applies a Damage-over-Time effect via the composed StatusEffectComponent.
-func apply_dot(damage_per_tick: int, tick_interval: float, duration: float) -> void:
-	status_effect_component.apply_dot(damage_per_tick, tick_interval, duration)
+func apply_dot(
+	damage_per_tick: int,
+	tick_interval: float,
+	duration: float,
+	tint: Color = Color(1.0, 0.45, 0.2, 1.0)
+) -> void:
+	status_effect_component.apply_dot(damage_per_tick, tick_interval, duration, tint)
 
 
 ## Returns the world-space center of the zombie's torso for turret aiming and splash distance checks.
@@ -104,17 +114,35 @@ func _cache_path_length() -> void:
 		_path_length = parent_path.curve.get_baked_length()
 
 
+func _update_base_tint() -> void:
+	if status_effect_component != null and status_effect_component.has_active_dots():
+		_base_tint = Color.WHITE.lerp(status_effect_component.get_blended_tint(), 0.48)
+	else:
+		_base_tint = Color.WHITE
+	if sprite != null and (_flash_tween == null or not _flash_tween.is_valid()):
+		sprite.modulate = _base_tint
+
+
 func _on_damaged(_amount: int, _remaining_health: int) -> void:
 	if sprite == null:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
-	sprite.modulate = Color(1.0, 0.35, 0.35, 1.0)
+	var flash_col: Color = _next_flash_color
+	_next_flash_color = DEFAULT_DAMAGE_FLASH
+	sprite.modulate = flash_col
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.12)
+	_flash_tween.tween_property(sprite, "modulate", _base_tint, 0.14)
 
 
-func _on_dot_tick(damage: int) -> void:
+func _on_dot_tick(damage: int, tint: Color) -> void:
+	# Brighten the DoT color slightly so every DoT tick flashes visibly above the resting DoT tint.
+	_next_flash_color = Color(
+		minf(1.5, tint.r * 1.35 + 0.25),
+		minf(1.5, tint.g * 1.35 + 0.25),
+		minf(1.5, tint.b * 1.35 + 0.25),
+		1.0
+	)
 	take_damage(damage)
 
 

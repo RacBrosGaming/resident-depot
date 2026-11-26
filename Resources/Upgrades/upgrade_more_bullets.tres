@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="UpgradeModifierData" format=3 uid="uid://dkmxuaf8i4vj3"]
+
+[ext_resource type="Script" uid="uid://dg7m3wlypf0wb" path="res://Resources/upgrade_modifier_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+extra_bullets = 1
+item_name = "More Bullets"
+short_tag = "MLT"
+tier = 5
+accent_color = Color(1, 0.88, 0.3, 1)
