@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dowvtqrox0twr"
-path="res://.godot/imported/placeholder-bullet-12x12.svg-b455ce69c6c22c2ef92342e21239a1a5.ctex"
+uid="uid://cydccl804fphh"
+path="res://.godot/imported/sawblade.png-d61760ab1ba74190beca247cbc5a8a01.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-bullet-12x12.svg"
-dest_files=["res://.godot/imported/placeholder-bullet-12x12.svg-b455ce69c6c22c2ef92342e21239a1a5.ctex"]
+source_file="res://Art/Bullets/sawblade.png"
+dest_files=["res://.godot/imported/sawblade.png-d61760ab1ba74190beca247cbc5a8a01.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

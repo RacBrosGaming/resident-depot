@@ -30,22 +30,22 @@ signal carried_item_changed(item: UpgradeItemData)
 ## Scene instantiated for sunken-path spike traps and entrance barricades.
 @export var trap_scene: PackedScene = preload("res://Entities/Defense/defense_trap.tscn")
 ## Default TurretData resource granted to the player when start_with_turret is enabled.
-@export var default_turret_data: TurretData = preload("res://Resources/default_turret.tres")
+@export var default_turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres")
 ## When true, the player starts carrying a single default turret (useful for standalone testing).
 @export var start_with_turret: bool = true
 ## Pool of deliverable upgrade items rolled whenever the puzzle side delivers upgrades.
 @export var upgrade_pool: Array[UpgradeItemData] = [
-	preload("res://Resources/Upgrades/upgrade_turret_basic.tres"),
-	preload("res://Resources/Upgrades/upgrade_faster_bullets.tres"),
-	preload("res://Resources/Upgrades/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/upgrade_fire_dot.tres"),
-	preload("res://Resources/Upgrades/upgrade_poison_dot.tres"),
-	preload("res://Resources/Upgrades/upgrade_aoe_splash.tres"),
-	preload("res://Resources/Upgrades/upgrade_spike_trap.tres"),
-	preload("res://Resources/Upgrades/upgrade_barricade.tres"),
-	preload("res://Resources/Upgrades/upgrade_health_recovery.tres"),
-	preload("res://Resources/Upgrades/upgrade_health_increase.tres"),
-	preload("res://Resources/Upgrades/upgrade_speed_boost.tres"),
+	preload("res://Resources/Turrets/turret_default.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
+	preload("res://Resources/Upgrades/DoT/upgrade_fire_dot.tres"),
+	preload("res://Resources/Upgrades/DoT/upgrade_poison_dot.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
+	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_health_increase.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_speed_boost.tres"),
 ]
 ## Maximum distance in pixels from the player to pick up a delivery box or interact with a nearby turret.
 @export_range(12.0, 96.0, 2.0) var turret_pickup_radius: float = 28.0
@@ -352,8 +352,7 @@ func _on_upgrades_delivered(items: Array[UpgradeItemData]) -> void:
 
 func _init_starting_item() -> void:
 	if start_with_turret and default_turret_data != null:
-		var starter: UpgradeItemData = UpgradeTurretData.from_turret_data(default_turret_data).clone_item()
-		_set_carried_item(starter)
+		_set_carried_item(default_turret_data.clone_item())
 	else:
 		_set_carried_item(null)
 
@@ -403,8 +402,8 @@ func _update_placement_previews() -> void:
 	var scale_factor: float = get_entity_scale_factor()
 
 	# Turret placement / turret-swap preview.
-	if carried_item is UpgradeTurretData and _placement_preview != null:
-		var turret_item: UpgradeTurretData = carried_item as UpgradeTurretData
+	if carried_item is TurretData and _placement_preview != null:
+		var t_data: TurretData = carried_item as TurretData
 		if _trap_preview != null:
 			_trap_preview.visible = false
 		var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
@@ -412,7 +411,6 @@ func _update_placement_previews() -> void:
 			_placement_preview.visible = false
 			_set_focused_upgrade_turret(null)
 			return
-		var t_data: TurretData = turret_item.turret_data
 		if t_data != null and t_data != _preview_turret_data:
 			_preview_turret_data = t_data
 			_placement_preview.apply_turret_data(t_data)
@@ -421,7 +419,7 @@ func _update_placement_previews() -> void:
 		_placement_preview.global_position = defense_grid.cell_to_world(cell)
 		if _placed_turrets.has(cell):
 			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
-			_set_focused_upgrade_turret(_placed_turrets[cell] as Turret, turret_item.accent_color)
+			_set_focused_upgrade_turret(_placed_turrets[cell] as Turret, t_data.accent_color)
 		elif defense_grid.is_staging_cell(cell) or _staged_pickups.has(cell):
 			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
 			_set_focused_upgrade_turret(null)
@@ -476,8 +474,8 @@ func _handle_use_carried_item(world_pos: Vector2) -> void:
 	if carried_item == null:
 		return
 
-	if carried_item is UpgradeTurretData:
-		_handle_place_or_swap_turret(world_pos, carried_item as UpgradeTurretData)
+	if carried_item is TurretData:
+		_handle_place_or_swap_turret(world_pos, carried_item as TurretData)
 	elif carried_item is UpgradeModifierData:
 		_handle_equip_turret_modifier(world_pos, carried_item as UpgradeModifierData)
 	elif carried_item is UpgradeTrapData:
@@ -487,8 +485,8 @@ func _handle_use_carried_item(world_pos: Vector2) -> void:
 			_set_carried_item(null)
 
 
-func _handle_place_or_swap_turret(world_pos: Vector2, turret_item: UpgradeTurretData) -> void:
-	if turret_scene == null or turret_item == null or turret_item.turret_data == null:
+func _handle_place_or_swap_turret(world_pos: Vector2, t_data: TurretData) -> void:
+	if turret_scene == null or t_data == null:
 		return
 
 	var cell: Vector2i = defense_grid.world_to_cell(world_pos)
@@ -500,22 +498,21 @@ func _handle_place_or_swap_turret(world_pos: Vector2, turret_item: UpgradeTurret
 	if _placed_turrets.has(cell):
 		var existing: Turret = _placed_turrets[cell] as Turret
 		if existing != null and is_instance_valid(existing):
-			if existing.apply_upgrade(turret_item):
+			if existing.apply_upgrade(t_data):
 				_set_carried_item(null)
-				turret_upgraded.emit(cell, existing, turret_item)
+				turret_upgraded.emit(cell, existing, t_data)
 		return
 
 	if not defense_grid.is_turret_buildable_cell(cell) or _staged_pickups.has(cell):
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
-	var data: TurretData = turret_item.turret_data
 	var turret: Turret = turret_scene.instantiate() as Turret
 	turret.grid_cell = cell
 	turret.scale = Vector2(scale_factor, scale_factor)
 	turret.global_position = defense_grid.cell_to_world(cell)
 	turret.set_platform_elevation(0.0)
-	turret.turret_data = data
+	turret.turret_data = t_data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
 	platform_entities.add_child(turret)
 
@@ -589,7 +586,7 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 		var saved_data: TurretData = turret.turret_data
 		turret.queue_free()
 		if saved_data != null:
-			_set_carried_item(UpgradeTurretData.from_turret_data(saved_data))
+			_set_carried_item(saved_data)
 		turret_picked_up.emit(turret_cell, saved_data)
 
 

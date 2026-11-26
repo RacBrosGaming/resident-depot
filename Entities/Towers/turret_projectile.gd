@@ -11,6 +11,11 @@ var _direction: Vector2 = Vector2.RIGHT
 var _speed: float = 0.0
 var _remaining_lifetime: float = 0.0
 var _has_hit: bool = false
+var _total_frames: int = 1
+var _animate: bool = false
+var _animation_fps: float = 0.0
+var _frame_timer: float = 0.0
+var _current_frame: int = 0
 
 
 func _ready() -> void:
@@ -36,6 +41,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	global_position += _direction * _speed * delta
+	_advance_animation(delta)
 	_remaining_lifetime -= delta
 	if _remaining_lifetime <= 0.0:
 		queue_free()
@@ -47,6 +53,26 @@ func _apply_visuals() -> void:
 	if projectile_data.texture != null:
 		sprite.texture = projectile_data.texture
 	sprite.modulate = projectile_data.tint
+	sprite.hframes = maxi(1, projectile_data.hframes)
+	sprite.vframes = maxi(1, projectile_data.vframes)
+	_total_frames = sprite.hframes * sprite.vframes
+	_animate = projectile_data.animate
+	_animation_fps = projectile_data.animation_fps
+	_current_frame = clampi(projectile_data.frame, 0, _total_frames - 1)
+	_frame_timer = 0.0
+	sprite.frame = _current_frame
+
+
+func _advance_animation(delta: float) -> void:
+	if sprite == null or not _animate or _total_frames <= 1 or _animation_fps <= 0.0:
+		return
+	var frame_duration: float = 1.0 / _animation_fps
+	_frame_timer += delta
+	if _frame_timer >= frame_duration:
+		var steps: int = int(_frame_timer / frame_duration)
+		_frame_timer -= float(steps) * frame_duration
+		_current_frame = (_current_frame + steps) % _total_frames
+		sprite.frame = _current_frame
 
 
 func _on_area_entered(area: Area2D) -> void:

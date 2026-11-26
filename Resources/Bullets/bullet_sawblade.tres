@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ProjectileData" format=3 uid="uid://bdicu3in35s7m"]
+
+[ext_resource type="Script" uid="uid://bk5xxqrbxndjj" path="res://Resources/projectile_data.gd" id="1_jud3k"]
+[ext_resource type="Texture2D" uid="uid://cydccl804fphh" path="res://Art/Bullets/sawblade.png" id="2_jud3k"]
+
+[resource]
+script = ExtResource("1_jud3k")
+speed = 80.0
+texture = ExtResource("2_jud3k")
+hframes = 2
+animation_fps = 24.0

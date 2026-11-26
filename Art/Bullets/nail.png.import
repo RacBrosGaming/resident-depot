@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3a7etb0t1an1"
-path="res://.godot/imported/placeholder-turret-top-24x24.svg-7e5cd7b4a0cecec0fa116fa78b412287.ctex"
+uid="uid://d32s2cm6r2vq4"
+path="res://.godot/imported/nail.png-1c4c451194ec550de58b61a7200d6eea.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-turret-top-24x24.svg"
-dest_files=["res://.godot/imported/placeholder-turret-top-24x24.svg-7e5cd7b4a0cecec0fa116fa78b412287.ctex"]
+source_file="res://Art/Bullets/nail.png"
+dest_files=["res://.godot/imported/nail.png-1c4c451194ec550de58b61a7200d6eea.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

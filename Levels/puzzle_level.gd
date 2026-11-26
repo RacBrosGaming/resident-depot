@@ -62,17 +62,18 @@ signal game_over()
 @export_group("Upgrade Spawning")
 ## Pool of upgrades that can spawn on puzzle branch tips (grouped by UpgradeItemData.tier 1..5).
 @export var upgrade_pool: Array[UpgradeItemData] = [
-	preload("res://Resources/Upgrades/upgrade_turret_basic.tres"),
-	preload("res://Resources/Upgrades/upgrade_faster_bullets.tres"),
-	preload("res://Resources/Upgrades/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/upgrade_fire_dot.tres"),
-	preload("res://Resources/Upgrades/upgrade_poison_dot.tres"),
-	preload("res://Resources/Upgrades/upgrade_aoe_splash.tres"),
-	preload("res://Resources/Upgrades/upgrade_spike_trap.tres"),
-	preload("res://Resources/Upgrades/upgrade_barricade.tres"),
-	preload("res://Resources/Upgrades/upgrade_health_recovery.tres"),
-	preload("res://Resources/Upgrades/upgrade_health_increase.tres"),
-	preload("res://Resources/Upgrades/upgrade_speed_boost.tres"),
+	preload("res://Resources/Turrets/turret_default.tres"),
+	preload("res://Resources/Turrets/turret_sawblade.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
+	preload("res://Resources/Upgrades/DoT/upgrade_fire_dot.tres"),
+	preload("res://Resources/Upgrades/DoT/upgrade_poison_dot.tres"),
+	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
+	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_health_increase.tres"),
+	preload("res://Resources/Upgrades/Player/upgrade_speed_boost.tres"),
 ]
 ## Per-level tier spawn percentage table (index 0 = Puzzle Level 1, index 1 = Level 2, etc.).
 ## Levels beyond the end of the array reuse the last entry. Leave empty to use built-in defaults.
