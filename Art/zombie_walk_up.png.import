@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4ebns4jdcwgs"
-path="res://.godot/imported/placeholder-defense-player-24x48.svg-9a6e5e4d313e91a846a62406ce03304a.ctex"
+uid="uid://c44fgdc32n0mc"
+path="res://.godot/imported/zombie_walk_up.png-1e59a808de96b44194a2a22018beb2cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-defense-player-24x48.svg"
-dest_files=["res://.godot/imported/placeholder-defense-player-24x48.svg-9a6e5e4d313e91a846a62406ce03304a.ctex"]
+source_file="res://Art/zombie_walk_up.png"
+dest_files=["res://.godot/imported/zombie_walk_up.png-1e59a808de96b44194a2a22018beb2cc.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
