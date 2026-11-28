@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://cp8n3cdi4knj8" path="res://Resources/Upgrades/DoT/upgrade_poison_dot.tres" id="7_giq8g"]
 [ext_resource type="Resource" uid="uid://bflnig1i0bku5" path="res://Resources/Upgrades/Traps/upgrade_barricade.tres" id="8_bgg2u"]
 [ext_resource type="Resource" uid="uid://cks112sxoiyc7" path="res://Resources/Upgrades/Player/upgrade_health_increase.tres" id="9_6vedg"]
+[ext_resource type="Resource" uid="uid://dnwo6kj8po0lu" path="res://Resources/Upgrades/Traps/upgrade_spike_trap.tres" id="10_6vedg"]
 
 [sub_resource type="Curve2D" id="Curve2D_jrb4o"]
 _data = {
@@ -84,6 +85,10 @@ upgrade_data = ExtResource("8_bgg2u")
 [node name="DeliveryPickup5" parent="SpawnTimer" unique_id=1687933040 instance=ExtResource("4_ahacn")]
 position = Vector2(60, 300)
 upgrade_data = ExtResource("9_6vedg")
+
+[node name="DeliveryPickup6" parent="SpawnTimer" unique_id=1524713091 instance=ExtResource("4_ahacn")]
+position = Vector2(36, 300)
+upgrade_data = ExtResource("10_6vedg")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=28993395]
 anchor_mode = 0

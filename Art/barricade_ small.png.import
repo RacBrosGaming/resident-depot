@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://baprm7kcavklw"
-path="res://.godot/imported/barricade.png-082c9524279f176b5287bde8efc0e7df.ctex"
+uid="uid://dlauixd66j4t7"
+path="res://.godot/imported/barricade_ small.png-95142b7ce6acf8d3b194bc718d64366a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/barricade.png"
-dest_files=["res://.godot/imported/barricade.png-082c9524279f176b5287bde8efc0e7df.ctex"]
+source_file="res://Art/barricade_ small.png"
+dest_files=["res://.godot/imported/barricade_ small.png-95142b7ce6acf8d3b194bc718d64366a.ctex"]
 
 [params]
 
