@@ -106,6 +106,8 @@ var merge_col: int = 0
 
 var _path_cell_set: Dictionary = {}
 var _entry_doors: Array[DefenseDoor] = []
+var _custom_staging_cells: Dictionary = {}
+var _has_custom_staging_cells: bool = false
 
 
 func _ready() -> void:
@@ -227,11 +229,27 @@ func is_entry_cell(cell: Vector2i) -> bool:
 	return entry_cells.has(cell)
 
 
-## Returns true if the given cell is inside the reserved 4x2 far-left or far-right upgrade staging zones
-## on the bottom 2 walkable rows (turrets cannot be placed here).
+## Registers explicit staging cells (typically provided by UpgradeZone instances in DefenseLevel)
+## so turret placement blocking stays synchronized with zone positions and sizes.
+func set_staging_cells(cells: Array[Vector2i]) -> void:
+	_custom_staging_cells.clear()
+	for cell: Vector2i in cells:
+		_custom_staging_cells[cell] = true
+	_has_custom_staging_cells = true
+
+
+## Clears any custom staging cell overrides, falling back to staging_zone_columns math.
+func clear_custom_staging_cells() -> void:
+	_custom_staging_cells.clear()
+	_has_custom_staging_cells = false
+
+
+## Returns true if the given cell is inside a reserved upgrade staging zone (turrets cannot be placed here).
 func is_staging_cell(cell: Vector2i) -> bool:
 	if not is_buildable_cell(cell):
 		return false
+	if _has_custom_staging_cells:
+		return _custom_staging_cells.has(cell)
 	var bottom_walkable_row: int = grid_rows - 2
 	var min_staging_row: int = maxi(top_wall_rows, bottom_walkable_row - 1)
 	if cell.y < min_staging_row or cell.y > bottom_walkable_row:

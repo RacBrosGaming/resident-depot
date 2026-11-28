@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Entities/Defense/upgrade_zone.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-upgrade-zone-96x48.svg" id="2_sprite"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_label"]
+bg_color = Color(0.05490196, 0.047058824, 0.047058824, 0.7058824)
+border_width_bottom = 1
+border_color = Color(0.55, 0.72, 0.9, 0.65)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="UpgradeZone" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_script")
+
+[node name="ZoneSprite" type="Sprite2D" parent="."]
+z_index = -1
+texture = ExtResource("2_sprite")
+centered = false
+
+[node name="ZoneLabel" type="Label" parent="."]
+z_index = -1
+texture_filter = 2
+offset_top = -8.0
+offset_right = 288.0
+offset_bottom = 12.0
+scale = Vector2(0.333333, 0.333333)
+theme_override_colors/font_color = Color(0.86, 0.92, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_label")
+text = "UPGRADES"
+horizontal_alignment = 1
+vertical_alignment = 1
+uppercase = true
+
+[node name="Pickups" type="Node2D" parent="."]
+y_sort_enabled = true

@@ -29,10 +29,6 @@ signal carried_item_changed(item: UpgradeItemData)
 @export var delivery_pickup_scene: PackedScene = preload("res://Entities/upgrade_pickup.tscn")
 ## Scene instantiated for sunken-path spike traps and entrance barricades.
 @export var trap_scene: PackedScene = preload("res://Entities/Defense/defense_trap.tscn")
-## Default TurretData resource granted to the player when start_with_turret is enabled.
-@export var default_turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres")
-## When true, the player starts carrying a single default turret (useful for standalone testing).
-@export var start_with_turret: bool = true
 ## Pool of deliverable upgrade items rolled whenever the puzzle side delivers upgrades.
 @export var upgrade_pool: Array[UpgradeItemData] = [
 	preload("res://Resources/Turrets/turret_default.tres"),
@@ -92,6 +88,9 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var top_right_path: Path2D = $WorldEntities/Paths/TopRightPath
 @onready var platform_entities: Node2D = $PlatformEntities
 @onready var defense_player: DefensePlayer = $PlatformEntities/DefensePlayer
+@onready var left_upgrade_zone: UpgradeZone = $PlatformEntities/LeftUpgradeZone
+@onready var right_upgrade_zone: UpgradeZone = $PlatformEntities/RightUpgradeZone
+@onready var turrets_container: Node2D = $PlatformEntities/Turrets
 @onready var projectiles_container: Node2D = $Projectiles
 @onready var spawn_timer: Timer = $SpawnTimer
 @onready var camera: Camera2D = $Camera2D
@@ -100,8 +99,8 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 var carried_item: UpgradeItemData = null
 
 var _entry_paths: Array[Path2D] = []
+var _upgrade_zones: Array[UpgradeZone] = []
 var _placed_turrets: Dictionary = {}
-var _staged_pickups: Dictionary = {}
 var _placed_traps: Dictionary = {}
 var _next_spawn_index: int = 0
 var _debug_overlay: Node2D = null
@@ -123,6 +122,12 @@ class _PathDebugOverlay extends Node2D:
 
 func _ready() -> void:
 	_entry_paths = [top_left_path, top_path, top_right_path]
+	_upgrade_zones = []
+	for zone: UpgradeZone in [left_upgrade_zone, right_upgrade_zone]:
+		if zone != null:
+			_upgrade_zones.append(zone)
+			if not zone.upgrade_spawned.is_connected(_on_zone_upgrade_spawned):
+				zone.upgrade_spawned.connect(_on_zone_upgrade_spawned)
 	if not defense_grid.grid_regenerated.is_connected(_sync_paths_from_grid):
 		defense_grid.grid_regenerated.connect(_sync_paths_from_grid)
 
@@ -140,7 +145,8 @@ func _ready() -> void:
 	_rng.randomize()
 	_create_placement_previews()
 	_register_preplaced_pickups()
-	_init_starting_item()
+	_spawn_zone_starting_upgrades()
+	_set_carried_item(null)
 	defense_player.interact_requested.connect(_on_player_interact_requested)
 	if not GameEvents.upgrades_delivered.is_connected(_on_upgrades_delivered):
 		GameEvents.upgrades_delivered.connect(_on_upgrades_delivered)
@@ -185,38 +191,28 @@ func clear_carried_item() -> void:
 	_set_carried_item(null)
 
 
-## Spawns the given UpgradeItemData items into unoccupied staging cells in the bottom 2 walkable rows
-## near the door. Returns the number of boxes spawned.
+## Splits delivered UpgradeItemData into Left (TurretData + UpgradeTrapData) and Right
+## (UpgradeModifierData + UpgradePlayerData) upgrade zones. When a zone is full, it evicts
+## its oldest upgrade rather than overflowing. Returns the number of boxes spawned.
 func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
-	if items.is_empty() or delivery_pickup_scene == null or defense_grid == null:
+	if items.is_empty():
 		return 0
 
-	var staging_cells: Array[Vector2i] = defense_grid.get_delivery_staging_cells()
+	var left_items: Array[UpgradeItemData] = []
+	var right_items: Array[UpgradeItemData] = []
+	for item: UpgradeItemData in items:
+		if item == null:
+			continue
+		if _is_left_zone_item(item):
+			left_items.append(item)
+		else:
+			right_items.append(item)
+
 	var spawned: int = 0
-	var scale_factor: float = get_entity_scale_factor()
-
-	for cell: Vector2i in staging_cells:
-		if spawned >= items.size():
-			break
-		if _staged_pickups.has(cell) or _placed_turrets.has(cell):
-			continue
-
-		var source_item: UpgradeItemData = items[spawned]
-		if source_item == null:
-			spawned += 1
-			continue
-
-		var item_copy: UpgradeItemData = source_item.clone_item()
-		var pickup: UpgradePickup = delivery_pickup_scene.instantiate() as UpgradePickup
-		pickup.scale = Vector2(scale_factor, scale_factor)
-		pickup.global_position = defense_grid.cell_to_world(cell)
-		pickup.setup(cell, item_copy)
-		platform_entities.add_child(pickup)
-
-		_staged_pickups[cell] = pickup
-		upgrade_delivered_spawned.emit(cell, item_copy)
-		spawned += 1
-
+	if left_upgrade_zone != null and not left_items.is_empty():
+		spawned += left_upgrade_zone.spawn_items(left_items, _placed_turrets)
+	if right_upgrade_zone != null and not right_items.is_empty():
+		spawned += right_upgrade_zone.spawn_items(right_items, _placed_turrets)
 	return spawned
 
 
@@ -335,8 +331,9 @@ func _sync_paths_from_grid() -> void:
 	for i: int in range(_entry_paths.size()):
 		if i < defense_grid.get_entry_count():
 			_entry_paths[i].curve = defense_grid.build_curve_for_entry(i)
+	var scale_factor: float = get_entity_scale_factor()
+	_sync_upgrade_zones(scale_factor)
 	if defense_player != null:
-		var scale_factor: float = get_entity_scale_factor()
 		defense_player.scale = Vector2(scale_factor, scale_factor)
 		var spawn_cell: Vector2i = defense_grid.get_default_player_spawn_cell()
 		if Engine.is_editor_hint():
@@ -345,6 +342,27 @@ func _sync_paths_from_grid() -> void:
 			defense_player.configure_grid(defense_grid)
 			defense_player.set_grid_cell(spawn_cell)
 	_update_debug_overlay()
+
+
+func _sync_upgrade_zones(scale_factor: float) -> void:
+	var staging_cells: Array[Vector2i] = []
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone == null:
+			continue
+		if delivery_pickup_scene != null:
+			zone.pickup_scene = delivery_pickup_scene
+		zone.configure(defense_grid, scale_factor)
+		staging_cells.append_array(zone.get_zone_cells())
+	if not _upgrade_zones.is_empty():
+		defense_grid.set_staging_cells(staging_cells)
+
+
+func _is_left_zone_item(item: UpgradeItemData) -> bool:
+	return item is TurretData or item is UpgradeTrapData
+
+
+func _on_zone_upgrade_spawned(cell: Vector2i, item: UpgradeItemData) -> void:
+	upgrade_delivered_spawned.emit(cell, item)
 
 
 func _on_spawn_timer_timeout() -> void:
@@ -364,56 +382,83 @@ func _on_upgrades_delivered(items: Array[UpgradeItemData]) -> void:
 	deliver_upgrade_items(items)
 
 
-func _init_starting_item() -> void:
-	if start_with_turret and default_turret_data != null:
-		_set_carried_item(default_turret_data.clone_item())
-	else:
-		_set_carried_item(null)
+func _spawn_zone_starting_upgrades() -> void:
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone != null:
+			zone.spawn_starting_upgrades(_placed_turrets)
 
 
 func _register_preplaced_pickups() -> void:
 	if defense_grid == null:
 		return
-	var pickups: Array[UpgradePickup] = []
-	_collect_preplaced_pickups(self, pickups)
-	if pickups.is_empty():
-		return
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone != null:
+			zone.register_preplaced_pickups()
 
-	var scale_factor: float = get_entity_scale_factor()
-	for pickup: UpgradePickup in pickups:
-		var cell: Vector2i = defense_grid.world_to_cell(pickup.global_position)
-		if _staged_pickups.has(cell):
-			continue
-		var world_pos: Vector2 = defense_grid.cell_to_world(cell)
-		if platform_entities != null and pickup.get_parent() != platform_entities:
-			pickup.reparent(platform_entities, true)
-		pickup.scale = Vector2(scale_factor, scale_factor)
-		pickup.global_position = world_pos
-		if pickup.upgrade_data != null:
-			pickup.setup(cell, pickup.upgrade_data.clone_item())
-		else:
-			pickup.grid_cell = cell
-		_staged_pickups[cell] = pickup
+	# Also capture any loose UpgradePickup nodes placed outside a zone in the editor.
+	var loose_pickups: Array[UpgradePickup] = []
+	_collect_loose_pickups(self, loose_pickups)
+	for pickup: UpgradePickup in loose_pickups:
+		var target_zone: UpgradeZone = _resolve_zone_for_pickup(pickup)
+		if target_zone != null:
+			target_zone.register_pickup(pickup)
 
 
-func _collect_preplaced_pickups(node: Node, out_pickups: Array[UpgradePickup]) -> void:
+func _collect_loose_pickups(node: Node, out_pickups: Array[UpgradePickup]) -> void:
 	for child: Node in node.get_children():
+		if child is UpgradeZone:
+			continue
 		if child is UpgradePickup:
 			out_pickups.append(child as UpgradePickup)
 		else:
-			_collect_preplaced_pickups(child, out_pickups)
+			_collect_loose_pickups(child, out_pickups)
+
+
+func _resolve_zone_for_pickup(pickup: UpgradePickup) -> UpgradeZone:
+	var cell: Vector2i = defense_grid.world_to_cell(pickup.global_position)
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone != null and zone.has_cell(cell):
+			return zone
+	if pickup.upgrade_data != null and _is_left_zone_item(pickup.upgrade_data):
+		return left_upgrade_zone
+	return right_upgrade_zone if right_upgrade_zone != null else left_upgrade_zone
+
+
+func _has_staged_pickup_at(cell: Vector2i) -> bool:
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone != null and zone.has_pickup_at(cell):
+			return true
+	return false
+
+
+func _find_nearby_pickup(world_pos: Vector2) -> Dictionary:
+	var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
+	var best_zone: UpgradeZone = null
+	var best_cell: Vector2i = Vector2i(-1, -1)
+	var best_dist_sq: float = INF
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone == null:
+			continue
+		var res: Dictionary = zone.find_nearest_pickup(world_pos, eff_radius)
+		var cell: Vector2i = res["cell"]
+		var dist_sq: float = res["dist_sq"]
+		if cell != Vector2i(-1, -1) and dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			best_cell = cell
+			best_zone = zone
+	return { "zone": best_zone, "cell": best_cell }
 
 
 func _create_placement_previews() -> void:
 	var scale_factor: float = get_entity_scale_factor()
-	if turret_scene != null and platform_entities != null:
+	if turret_scene != null and turrets_container != null:
 		var preview: Turret = turret_scene.instantiate() as Turret
 		preview.name = "TurretPlacementPreview"
 		preview.scale = Vector2(scale_factor, scale_factor)
 		preview.set_preview_mode(true)
 		preview.set_platform_elevation(0.0)
 		preview.visible = false
-		platform_entities.add_child(preview)
+		turrets_container.add_child(preview)
 		_placement_preview = preview
 
 	if trap_scene != null and world_entities != null:
@@ -451,8 +496,10 @@ func _update_placement_previews() -> void:
 			_placement_preview.visible = false
 		if _trap_preview != null:
 			_trap_preview.visible = false
-		var pickup_cell: Vector2i = _find_nearby_cell_in_dict(defense_player.global_position, _staged_pickups)
-		var pickup: UpgradePickup = _staged_pickups.get(pickup_cell, null) as UpgradePickup
+		var nearby: Dictionary = _find_nearby_pickup(defense_player.global_position)
+		var pickup_zone: UpgradeZone = nearby["zone"] as UpgradeZone
+		var pickup_cell: Vector2i = nearby["cell"]
+		var pickup: UpgradePickup = pickup_zone.get_pickup_at(pickup_cell) if pickup_zone != null else null
 		if pickup != null and is_instance_valid(pickup):
 			var focus_color: Color = pickup.upgrade_data.accent_color if pickup.upgrade_data != null else Color.WHITE
 			_set_focused_node(pickup, focus_color)
@@ -481,7 +528,7 @@ func _update_placement_previews() -> void:
 		if _placed_turrets.has(cell):
 			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
 			_set_focused_node(_placed_turrets[cell] as Turret, t_data.accent_color)
-		elif defense_grid.is_staging_cell(cell) or _staged_pickups.has(cell):
+		elif defense_grid.is_staging_cell(cell) or _has_staged_pickup_at(cell):
 			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
 			_set_focused_node(null)
 		else:
@@ -564,7 +611,7 @@ func _handle_place_or_swap_turret(world_pos: Vector2, t_data: TurretData) -> voi
 				turret_upgraded.emit(cell, existing, t_data)
 		return
 
-	if not defense_grid.is_turret_buildable_cell(cell) or _staged_pickups.has(cell):
+	if not defense_grid.is_turret_buildable_cell(cell) or _has_staged_pickup_at(cell):
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
@@ -575,7 +622,7 @@ func _handle_place_or_swap_turret(world_pos: Vector2, t_data: TurretData) -> voi
 	turret.set_platform_elevation(0.0)
 	turret.turret_data = t_data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
-	platform_entities.add_child(turret)
+	turrets_container.add_child(turret)
 
 	_placed_turrets[cell] = turret
 	_set_carried_item(null)
@@ -621,19 +668,17 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 	if has_carried_item():
 		return
 
-	# Priority 1: Pick up a delivered upgrade box from the staging area.
-	var pickup_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _staged_pickups)
-	if pickup_cell != Vector2i(-1, -1):
-		var pickup: UpgradePickup = _staged_pickups[pickup_cell] as UpgradePickup
-		_staged_pickups.erase(pickup_cell)
-		if pickup != null and is_instance_valid(pickup):
-			var item_data: UpgradeItemData = pickup.upgrade_data
-			pickup.queue_free()
-			if item_data != null:
-				if item_data is UpgradePlayerData:
-					defense_player.apply_consumable_upgrade(item_data as UpgradePlayerData)
-				else:
-					_set_carried_item(item_data)
+	# Priority 1: Pick up a delivered upgrade box from either upgrade zone.
+	var nearby: Dictionary = _find_nearby_pickup(world_pos)
+	var pickup_zone: UpgradeZone = nearby["zone"] as UpgradeZone
+	var pickup_cell: Vector2i = nearby["cell"]
+	if pickup_zone != null and pickup_cell != Vector2i(-1, -1):
+		var item_data: UpgradeItemData = pickup_zone.take_pickup(pickup_cell)
+		if item_data != null:
+			if item_data is UpgradePlayerData:
+				defense_player.apply_consumable_upgrade(item_data as UpgradePlayerData)
+			else:
+				_set_carried_item(item_data)
 		return
 
 	# Priority 2: Pick up a placed turret to reposition it.

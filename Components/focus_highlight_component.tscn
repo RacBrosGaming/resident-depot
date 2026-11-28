@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cc5if1bddv77u"]
 
-[ext_resource type="Script" path="res://Components/focus_highlight_component.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dwq71j57lbyrw" path="res://Components/focus_highlight_component.gd" id="1_script"]
 
-[node name="FocusHighlightComponent" type="Node2D"]
+[node name="FocusHighlightComponent" type="Node2D" unique_id=346857655]
+z_index = 1
 script = ExtResource("1_script")
