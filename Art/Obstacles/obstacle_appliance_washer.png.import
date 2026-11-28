@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y8jnroco807o"
-path="res://.godot/imported/puzzle_markers.png-d652fc316e75b5e8c559b18569497d7d.ctex"
+uid="uid://b58ow2lhr3w6d"
+path="res://.godot/imported/obstacle_appliance_washer.png-67450f2d5add6048196c0076d3f0f34f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/Tilesets/puzzle_markers.png"
-dest_files=["res://.godot/imported/puzzle_markers.png-d652fc316e75b5e8c559b18569497d7d.ctex"]
+source_file="res://Art/Obstacles/obstacle_appliance_washer.png"
+dest_files=["res://.godot/imported/obstacle_appliance_washer.png-67450f2d5add6048196c0076d3f0f34f.ctex"]
 
 [params]
 

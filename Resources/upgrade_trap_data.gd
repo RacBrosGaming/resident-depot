@@ -14,3 +14,12 @@ enum PlacementType {
 @export var placement_type: PlacementType = PlacementType.PATH
 ## Number of zombies this trap or barricade kills before breaking.
 @export_range(1, 50, 1) var kill_capacity: int = 3
+## Sprite sheet / animation visuals displayed when this trap or barricade is placed on the grid.
+@export var trap_visuals: SpriteVisualData
+
+
+func clone_item() -> UpgradeItemData:
+	var copy: UpgradeTrapData = super.clone_item() as UpgradeTrapData
+	if trap_visuals != null:
+		copy.trap_visuals = trap_visuals.clone()
+	return copy

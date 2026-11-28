@@ -4,9 +4,134 @@
 [ext_resource type="PackedScene" uid="uid://boi0um27upc0k" path="res://Entities/Puzzle/puzzle_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" path="res://Entities/Puzzle/puzzle_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" path="res://Entities/Puzzle/upgrade_box.tscn" id="4_box"]
+[ext_resource type="Texture2D" uid="uid://b3f5xh8ksyc85" path="res://Art/window.png" id="5_oxxbc"]
+[ext_resource type="Texture2D" uid="uid://dcl75y00clwxg" path="res://Art/sign.png" id="6_lo1as"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1axu8"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_a5ylt"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yv0xd"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vrwwa"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5edy2"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sfy50"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rc3h0"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3dk31"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_470m0"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_loqnt"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(336, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tqa41"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(384, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7bjqa"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(432, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4n8ed"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oxxbc"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_rudey"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1axu8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_a5ylt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yv0xd")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vrwwa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5edy2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sfy50")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rc3h0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3dk31")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_470m0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_loqnt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tqa41")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7bjqa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4n8ed")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxxbc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxxbc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxxbc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxxbc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxxbc")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 4.0
+}]
 
 [node name="PuzzleLevel" type="Node2D" unique_id=1697284931]
 script = ExtResource("1_script")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=504216837]
+offset_right = 312.0
+offset_bottom = 372.0
+color = Color(0.23137255, 0.3019608, 0.41960785, 1)
 
 [node name="PuzzleGrid" parent="." unique_id=2040477256 instance=ExtResource("2_grid")]
 
@@ -18,3 +143,14 @@ position = Vector2(154, 324)
 
 [node name="UpgradeBox" parent="Entities" unique_id=616810841 instance=ExtResource("4_box")]
 position = Vector2(154, 300)
+
+[node name="Window" type="AnimatedSprite2D" parent="." unique_id=1708916526]
+position = Vector2(72, 36)
+sprite_frames = SubResource("SpriteFrames_rudey")
+autoplay = "default"
+frame = 12
+frame_progress = 0.41212615
+
+[node name="Sign" type="Sprite2D" parent="." unique_id=2067871653]
+position = Vector2(240, 36)
+texture = ExtResource("6_lo1as")

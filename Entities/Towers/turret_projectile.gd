@@ -11,11 +11,7 @@ var _direction: Vector2 = Vector2.RIGHT
 var _speed: float = 0.0
 var _remaining_lifetime: float = 0.0
 var _has_hit: bool = false
-var _total_frames: int = 1
-var _animate: bool = false
-var _animation_fps: float = 0.0
-var _frame_timer: float = 0.0
-var _current_frame: int = 0
+var _elapsed_time: float = 0.0
 
 
 func _ready() -> void:
@@ -50,29 +46,20 @@ func _physics_process(delta: float) -> void:
 func _apply_visuals() -> void:
 	if sprite == null or projectile_data == null:
 		return
-	if projectile_data.texture != null:
-		sprite.texture = projectile_data.texture
-	sprite.modulate = projectile_data.tint
-	sprite.hframes = maxi(1, projectile_data.hframes)
-	sprite.vframes = maxi(1, projectile_data.vframes)
-	_total_frames = sprite.hframes * sprite.vframes
-	_animate = projectile_data.animate
-	_animation_fps = projectile_data.animation_fps
-	_current_frame = clampi(projectile_data.frame, 0, _total_frames - 1)
-	_frame_timer = 0.0
-	sprite.frame = _current_frame
+	_elapsed_time = 0.0
+	if projectile_data.visuals != null and projectile_data.visuals.apply_to_sprite(sprite):
+		return
+	sprite.modulate = projectile_data.visuals.tint if projectile_data.visuals != null else Color.WHITE
+	sprite.hframes = 1
+	sprite.vframes = 1
+	sprite.frame = 0
 
 
 func _advance_animation(delta: float) -> void:
-	if sprite == null or not _animate or _total_frames <= 1 or _animation_fps <= 0.0:
+	if sprite == null or projectile_data == null or projectile_data.visuals == null or not projectile_data.visuals.is_animated():
 		return
-	var frame_duration: float = 1.0 / _animation_fps
-	_frame_timer += delta
-	if _frame_timer >= frame_duration:
-		var steps: int = int(_frame_timer / frame_duration)
-		_frame_timer -= float(steps) * frame_duration
-		_current_frame = (_current_frame + steps) % _total_frames
-		sprite.frame = _current_frame
+	_elapsed_time += delta
+	sprite.frame = projectile_data.visuals.get_frame_at_time(_elapsed_time)
 
 
 func _on_area_entered(area: Area2D) -> void:
@@ -113,7 +100,8 @@ func _apply_dot_if_configured(target: Zombie) -> void:
 	if projectile_data == null:
 		return
 	if projectile_data.dot_damage_per_tick > 0 and projectile_data.dot_duration > 0.0:
-		var base_color: Color = projectile_data.tint if projectile_data.tint != Color.WHITE else Color(1.0, 0.45, 0.2, 1.0)
+		var vis_tint: Color = projectile_data.visuals.tint if projectile_data.visuals != null else Color.WHITE
+		var base_color: Color = vis_tint if vis_tint != Color.WHITE else Color(1.0, 0.45, 0.2, 1.0)
 		target.apply_dot(
 			projectile_data.dot_damage_per_tick,
 			projectile_data.dot_tick_interval,

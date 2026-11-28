@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bq1nk1kjn57b3"]
 
-[ext_resource type="Script" path="res://Entities/Defense/defense_door.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://w0pm1smw05aq" path="res://Entities/Defense/defense_door.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cxpyw4rof2ur0" path="res://Art/door_storage.png" id="2_door_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mskt3"]
@@ -41,7 +41,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_rvpcp")
 }],
-"loop": false,
+"loop": 0,
 "name": &"open",
 "speed": 5.0
 }]
@@ -49,18 +49,18 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_detector"]
 size = Vector2(36, 72)
 
-[node name="ExitDoor" type="Node2D"]
+[node name="ExitDoor" type="Node2D" unique_id=811978696]
 script = ExtResource("1_script")
 sync_channel = &"storage_door"
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1086227759]
 sprite_frames = SubResource("SpriteFrames_yhpgp")
 animation = &"open"
 
-[node name="ZombieDetector" type="Area2D" parent="."]
+[node name="ZombieDetector" type="Area2D" parent="." unique_id=1376448680]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ZombieDetector"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ZombieDetector" unique_id=964655432]
 shape = SubResource("RectangleShape2D_detector")

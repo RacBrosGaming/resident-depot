@@ -719,10 +719,10 @@ texture_region_size = Vector2i(24, 36)
 [resource]
 tile_size = Vector2i(24, 24)
 terrain_set_0/mode = 0
-terrain_set_0/terrain_0/name = "Zombie Path"
+terrain_set_0/terrain_0/name = "Path"
 terrain_set_0/terrain_0/color = Color(0.83203125, 0.16011225, 0.43539256, 1)
 terrain_set_1/mode = 0
-terrain_set_1/terrain_0/name = "Top Platform"
+terrain_set_1/terrain_0/name = "Platform"
 terrain_set_1/terrain_0/color = Color(0.22277029, 0.121504374, 0.94921875, 1)
 sources/0 = SubResource("TileSetAtlasSource_7d5wt")
 sources/2 = SubResource("TileSetAtlasSource_we67h")

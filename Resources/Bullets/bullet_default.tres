@@ -2,7 +2,12 @@
 
 [ext_resource type="Script" uid="uid://bk5xxqrbxndjj" path="res://Resources/projectile_data.gd" id="1_t5j2w"]
 [ext_resource type="Texture2D" uid="uid://d32s2cm6r2vq4" path="res://Art/Bullets/nail.png" id="2_yssh2"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
+
+[sub_resource type="Resource" id="Resource_visual"]
+script = ExtResource("3_visual")
+texture = ExtResource("2_yssh2")
 
 [resource]
 script = ExtResource("1_t5j2w")
-texture = ExtResource("2_yssh2")
+visuals = SubResource("Resource_visual")

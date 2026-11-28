@@ -35,16 +35,8 @@ var _upgrade_focus_color: Color = Color.WHITE
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _top_sprite_pos: Vector2 = Vector2.ZERO
 var _pop_tween: Tween = null
-var _base_total_frames: int = 1
-var _base_animate: bool = false
-var _base_anim_fps: float = 0.0
-var _base_frame_timer: float = 0.0
-var _base_current_frame: int = 0
-var _top_total_frames: int = 1
-var _top_animate: bool = false
-var _top_anim_fps: float = 0.0
-var _top_frame_timer: float = 0.0
-var _top_current_frame: int = 0
+var _base_elapsed: float = 0.0
+var _top_elapsed: float = 0.0
 
 
 func _ready() -> void:
@@ -100,58 +92,48 @@ func apply_turret_data(data: TurretData) -> void:
 	var has_upgrades: bool = not data.applied_upgrade_colors.is_empty()
 
 	if base_sprite != null:
-		var base_changed: bool = (data.base_texture != null and base_sprite.texture != data.base_texture)
-		if data.base_texture != null:
-			base_sprite.texture = data.base_texture
-		base_sprite.modulate = data.base_tint.lerp(upgrade_tint, 0.22) if has_upgrades else data.base_tint
-		base_sprite.hframes = maxi(1, data.base_hframes)
-		base_sprite.vframes = maxi(1, data.base_vframes)
-		_base_total_frames = base_sprite.hframes * base_sprite.vframes
-		_base_animate = data.base_animate
-		_base_anim_fps = data.base_animation_fps
-		if not _base_animate or base_changed:
-			_base_current_frame = clampi(data.base_frame, 0, _base_total_frames - 1)
-			_base_frame_timer = 0.0
+		var bv: SpriteVisualData = data.base_visuals
+		var base_changed: bool = (bv != null and bv.texture != null and base_sprite.texture != bv.texture)
+		if bv != null and bv.texture != null:
+			bv.apply_to_sprite(base_sprite)
 		else:
-			_base_current_frame = _base_current_frame % _base_total_frames
-		base_sprite.frame = _base_current_frame
+			base_sprite.hframes = 1
+			base_sprite.vframes = 1
+			base_sprite.frame = 0
+		var base_tint: Color = bv.tint if bv != null else Color.WHITE
+		base_sprite.modulate = base_tint.lerp(upgrade_tint, 0.22) if has_upgrades else base_tint
+		if bv == null or not bv.is_animated() or base_changed:
+			_base_elapsed = 0.0
+		if bv != null:
+			base_sprite.frame = bv.get_frame_at_time(_base_elapsed)
 
 	if top_sprite != null:
-		var top_changed: bool = (data.top_texture != null and top_sprite.texture != data.top_texture)
-		if data.top_texture != null:
-			top_sprite.texture = data.top_texture
-		top_sprite.modulate = data.top_tint.lerp(upgrade_tint, 0.35) if has_upgrades else data.top_tint
-		top_sprite.hframes = maxi(1, data.top_hframes)
-		top_sprite.vframes = maxi(1, data.top_vframes)
-		_top_total_frames = top_sprite.hframes * top_sprite.vframes
-		_top_animate = data.top_animate
-		_top_anim_fps = data.top_animation_fps
-		if not _top_animate or top_changed:
-			_top_current_frame = clampi(data.top_frame, 0, _top_total_frames - 1)
-			_top_frame_timer = 0.0
+		var tv: SpriteVisualData = data.top_visuals
+		var top_changed: bool = (tv != null and tv.texture != null and top_sprite.texture != tv.texture)
+		if tv != null and tv.texture != null:
+			tv.apply_to_sprite(top_sprite)
 		else:
-			_top_current_frame = _top_current_frame % _top_total_frames
-		top_sprite.frame = _top_current_frame
+			top_sprite.hframes = 1
+			top_sprite.vframes = 1
+			top_sprite.frame = 0
+		var top_tint: Color = tv.tint if tv != null else Color.WHITE
+		top_sprite.modulate = top_tint.lerp(upgrade_tint, 0.35) if has_upgrades else top_tint
+		if tv == null or not tv.is_animated() or top_changed:
+			_top_elapsed = 0.0
+		if tv != null:
+			top_sprite.frame = tv.get_frame_at_time(_top_elapsed)
 
 
 func _advance_sprite_animations(delta: float) -> void:
-	if base_sprite != null and _base_animate and _base_total_frames > 1 and _base_anim_fps > 0.0:
-		var base_dur: float = 1.0 / _base_anim_fps
-		_base_frame_timer += delta
-		if _base_frame_timer >= base_dur:
-			var base_steps: int = int(_base_frame_timer / base_dur)
-			_base_frame_timer -= float(base_steps) * base_dur
-			_base_current_frame = (_base_current_frame + base_steps) % _base_total_frames
-			base_sprite.frame = _base_current_frame
+	if turret_data == null:
+		return
+	if base_sprite != null and turret_data.base_visuals != null and turret_data.base_visuals.is_animated():
+		_base_elapsed += delta
+		base_sprite.frame = turret_data.base_visuals.get_frame_at_time(_base_elapsed)
 
-	if top_sprite != null and _top_animate and _top_total_frames > 1 and _top_anim_fps > 0.0:
-		var top_dur: float = 1.0 / _top_anim_fps
-		_top_frame_timer += delta
-		if _top_frame_timer >= top_dur:
-			var top_steps: int = int(_top_frame_timer / top_dur)
-			_top_frame_timer -= float(top_steps) * top_dur
-			_top_current_frame = (_top_current_frame + top_steps) % _top_total_frames
-			top_sprite.frame = _top_current_frame
+	if top_sprite != null and turret_data.top_visuals != null and turret_data.top_visuals.is_animated():
+		_top_elapsed += delta
+		top_sprite.frame = turret_data.top_visuals.get_frame_at_time(_top_elapsed)
 
 
 ## Equips an UpgradeItemData onto this placed turret.
@@ -198,43 +180,19 @@ func apply_upgrade(upgrade: UpgradeItemData) -> bool:
 		turret_data.short_tag = replacement.short_tag
 		turret_data.tier = replacement.tier
 		turret_data.accent_color = replacement.accent_color
-		turret_data.ground_texture = replacement.ground_texture
-		turret_data.ground_hframes = replacement.ground_hframes
-		turret_data.ground_vframes = replacement.ground_vframes
-		turret_data.ground_frame = replacement.ground_frame
-		turret_data.ground_animate = replacement.ground_animate
-		turret_data.ground_animation_fps = replacement.ground_animation_fps
-		if replacement.base_texture != null:
-			turret_data.base_texture = replacement.base_texture
-		if replacement.top_texture != null:
-			turret_data.top_texture = replacement.top_texture
-		turret_data.base_tint = replacement.base_tint
-		turret_data.base_hframes = replacement.base_hframes
-		turret_data.base_vframes = replacement.base_vframes
-		turret_data.base_frame = replacement.base_frame
-		turret_data.base_animate = replacement.base_animate
-		turret_data.base_animation_fps = replacement.base_animation_fps
-		turret_data.top_tint = replacement.top_tint
-		turret_data.top_hframes = replacement.top_hframes
-		turret_data.top_vframes = replacement.top_vframes
-		turret_data.top_frame = replacement.top_frame
-		turret_data.top_animate = replacement.top_animate
-		turret_data.top_animation_fps = replacement.top_animation_fps
+		turret_data.ground_visuals = replacement.ground_visuals.clone() if replacement.ground_visuals != null else null
+		if replacement.base_visuals != null:
+			turret_data.base_visuals = replacement.base_visuals.clone()
+		if replacement.top_visuals != null:
+			turret_data.top_visuals = replacement.top_visuals.clone()
 		if replacement.projectile_scene != null:
 			turret_data.projectile_scene = replacement.projectile_scene
 
 		if replacement.projectile_data != null:
 			if turret_data.projectile_data == null:
-				turret_data.projectile_data = replacement.projectile_data.duplicate(false) as ProjectileData
-			else:
-				if replacement.projectile_data.texture != null:
-					turret_data.projectile_data.texture = replacement.projectile_data.texture
-				turret_data.projectile_data.tint = replacement.projectile_data.tint
-				turret_data.projectile_data.hframes = replacement.projectile_data.hframes
-				turret_data.projectile_data.vframes = replacement.projectile_data.vframes
-				turret_data.projectile_data.frame = replacement.projectile_data.frame
-				turret_data.projectile_data.animate = replacement.projectile_data.animate
-				turret_data.projectile_data.animation_fps = replacement.projectile_data.animation_fps
+				turret_data.projectile_data = replacement.projectile_data.clone_data()
+			elif replacement.projectile_data.visuals != null:
+				turret_data.projectile_data.visuals = replacement.projectile_data.visuals.clone()
 
 		apply_turret_data(turret_data)
 		_play_upgrade_pop()

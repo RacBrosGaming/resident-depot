@@ -4,18 +4,31 @@
 [ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_jpv25"]
 [ext_resource type="Resource" uid="uid://dyykrph0sv2d5" path="res://Resources/Bullets/bullet_default.tres" id="2_projectile"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
+
+[sub_resource type="Resource" id="Resource_base"]
+script = ExtResource("3_visual")
+texture = ExtResource("1_0126h")
+hframes = 5
+frame = 1
+
+[sub_resource type="Resource" id="Resource_ground"]
+script = ExtResource("3_visual")
+texture = ExtResource("2_jpv25")
+hframes = 8
+
+[sub_resource type="Resource" id="Resource_top"]
+script = ExtResource("3_visual")
+texture = ExtResource("1_0126h")
+hframes = 5
 
 [resource]
 script = ExtResource("1_script")
 detection_range = 100.0
 projectile_data = ExtResource("2_projectile")
-base_texture = ExtResource("1_0126h")
-base_hframes = 5
-base_frame = 1
-top_texture = ExtResource("1_0126h")
-top_hframes = 5
+base_visuals = SubResource("Resource_base")
+top_visuals = SubResource("Resource_top")
 item_name = "Basic Turret"
 short_tag = "TUR"
 accent_color = Color(0.55, 0.85, 1, 1)
-ground_texture = ExtResource("2_jpv25")
-ground_hframes = 8
+ground_visuals = SubResource("Resource_ground")

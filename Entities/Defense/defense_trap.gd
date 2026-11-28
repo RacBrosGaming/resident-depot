@@ -16,19 +16,36 @@ var placement_type: UpgradeTrapData.PlacementType = UpgradeTrapData.PlacementTyp
 var max_kills: int = 3
 ## Remaining zombies this trap can kill before breaking.
 var remaining_kills: int = 3
-## Accent color used for placeholder visuals and pip indicators.
+## Accent color used for fallback tinting and remaining-kill pip indicators.
 var accent_color: Color = Color(0.8, 0.85, 0.9, 1.0)
+## Active sprite visuals (UpgradeTrapData.trap_visuals, falling back to ground_visuals).
+var active_visuals: SpriteVisualData = null
+
+@onready var sprite: Sprite2D = $Sprite2D
 
 var _is_preview: bool = false
 var _triggered_zombie_ids: Dictionary = {}
 var _hit_tween: Tween = null
+var _elapsed_time: float = 0.0
+var _default_texture: Texture2D = null
 
 
 func _ready() -> void:
+	if sprite != null:
+		_default_texture = sprite.texture
 	area_entered.connect(_on_area_entered)
 	monitoring = not _is_preview
 	monitorable = false
+	_apply_visuals()
 	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if sprite == null or active_visuals == null or not active_visuals.is_animated():
+		set_process(false)
+		return
+	_elapsed_time += delta
+	sprite.frame = active_visuals.get_frame_at_time(_elapsed_time)
 
 
 ## Configures this trap or barricade from an UpgradeTrapData resource.
@@ -39,7 +56,33 @@ func setup(cell: Vector2i, data: UpgradeTrapData) -> void:
 		max_kills = maxi(1, data.kill_capacity)
 		remaining_kills = max_kills
 		accent_color = data.accent_color
+		if data.trap_visuals != null and data.trap_visuals.texture != null:
+			active_visuals = data.trap_visuals
+		elif data.ground_visuals != null and data.ground_visuals.texture != null:
+			active_visuals = data.ground_visuals
+		else:
+			active_visuals = null
+	else:
+		active_visuals = null
+	_apply_visuals()
 	queue_redraw()
+
+
+func _apply_visuals() -> void:
+	if sprite == null:
+		set_process(false)
+		return
+	_elapsed_time = 0.0
+	if active_visuals != null and active_visuals.apply_to_sprite(sprite):
+		set_process(active_visuals.is_animated())
+		return
+	set_process(false)
+	if _default_texture != null:
+		sprite.texture = _default_texture
+	sprite.modulate = accent_color
+	sprite.hframes = 1
+	sprite.vframes = 1
+	sprite.frame = 0
 
 
 ## Enables or disables ghost preview mode (disables zombie collision detection).
@@ -83,46 +126,8 @@ func _play_hit_feedback() -> void:
 
 
 func _draw() -> void:
-	if placement_type == UpgradeTrapData.PlacementType.ENTRANCE:
-		_draw_barricade()
-	else:
-		_draw_spike_trap()
-
 	if not _is_preview:
 		_draw_remaining_pips()
-
-
-func _draw_spike_trap() -> void:
-	var plate: Rect2 = Rect2(-10.0, -10.0, 20.0, 20.0)
-	draw_rect(plate, Color(0.14, 0.16, 0.2, 0.95), true)
-	draw_rect(plate, accent_color, false, 1.2)
-
-	var spike_centers: Array[Vector2] = [
-		Vector2(-5.0, -4.0),
-		Vector2(5.0, -4.0),
-		Vector2(0.0, 1.0),
-		Vector2(-5.0, 6.0),
-		Vector2(5.0, 6.0),
-	]
-	for center: Vector2 in spike_centers:
-		var pts: PackedVector2Array = PackedVector2Array([
-			center + Vector2(-2.6, 2.2),
-			center + Vector2(0.0, -3.4),
-			center + Vector2(2.6, 2.2),
-		])
-		draw_colored_polygon(pts, accent_color)
-
-
-func _draw_barricade() -> void:
-	var beam_dark: Color = accent_color.darkened(0.35)
-	# Two stout horizontal barricade beams across the entrance corridor.
-	draw_rect(Rect2(-11.0, -8.0, 22.0, 5.0), accent_color, true)
-	draw_rect(Rect2(-11.0, -8.0, 22.0, 5.0), beam_dark, false, 1.0)
-	draw_rect(Rect2(-11.0, 2.0, 22.0, 5.0), accent_color, true)
-	draw_rect(Rect2(-11.0, 2.0, 22.0, 5.0), beam_dark, false, 1.0)
-	# Vertical end posts.
-	draw_rect(Rect2(-10.0, -10.0, 3.0, 19.0), beam_dark, true)
-	draw_rect(Rect2(7.0, -10.0, 3.0, 19.0), beam_dark, true)
 
 
 func _draw_remaining_pips() -> void:

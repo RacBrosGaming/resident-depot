@@ -12,20 +12,8 @@ extends Resource
 @export_range(0.2, 10.0, 0.1) var max_lifetime: float = 2.5
 
 @export_group("Visuals")
-## Optional texture override for the projectile Sprite2D.
-@export var texture: Texture2D
-## Color tint applied to the projectile Sprite2D.
-@export var tint: Color = Color.WHITE
-## Number of horizontal frames in the projectile sprite sheet.
-@export_range(1, 64, 1) var hframes: int = 1
-## Number of vertical frames in the projectile sprite sheet.
-@export_range(1, 64, 1) var vframes: int = 1
-## Frame index to display (or starting frame when animate is enabled).
-@export_range(0, 255, 1) var frame: int = 0
-## When enabled, loops through all frames (hframes * vframes) at animation_fps.
-@export var animate: bool = false
-## Animation playback speed in frames per second when animate is enabled.
-@export_range(0.0, 60.0, 0.5) var animation_fps: float = 12.0
+## Optional sprite sheet / animation visuals for the projectile Sprite2D.
+@export var visuals: SpriteVisualData
 
 @export_group("Splash Damage")
 ## Area-of-effect radius in pixels on impact (0 = single-target only).
@@ -42,3 +30,12 @@ extends Resource
 @export_range(0.0, 30.0, 0.25) var dot_duration: float = 0.0
 ## Additional stacked DoT effects added by turret upgrades (each dict: damage, interval, duration, tag).
 var extra_dots: Array[Dictionary] = []
+
+
+## Returns a deep runtime copy including nested SpriteVisualData and stacked DoTs.
+func clone_data() -> ProjectileData:
+	var copy: ProjectileData = duplicate(false) as ProjectileData
+	copy.extra_dots = extra_dots.duplicate(true)
+	if visuals != null:
+		copy.visuals = visuals.clone()
+	return copy

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://Entities/Defense/defense_trap.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/placeholder-upgrade-box-24x24.svg" id="2_tex"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trap"]
 size = Vector2(20, 20)
@@ -10,6 +11,10 @@ collision_layer = 0
 collision_mask = 2
 monitorable = false
 script = ExtResource("1_script")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_tex")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_trap")
