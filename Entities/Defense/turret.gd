@@ -9,7 +9,7 @@ signal projectile_fired(projectile_scene: PackedScene, projectile_data: Projecti
 ## Emitted when an upgrade item is equipped onto this turret.
 signal upgraded(upgrade: UpgradeItemData)
 
-const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/turret_projectile.tscn")
+const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Defense/turret_projectile.tscn")
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
 @export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres")
@@ -22,6 +22,7 @@ const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Towers/tur
 @onready var top_sprite: Sprite2D = $TopSprite
 @onready var muzzle: Marker2D = $TopSprite/Muzzle
 @onready var attack_component: TurretAttackComponent = $TurretAttackComponent
+@onready var focus_highlight: FocusHighlightComponent = $FocusHighlightComponent
 
 ## Logical grid cell where this turret is currently placed.
 var grid_cell: Vector2i = Vector2i(-1, -1)
@@ -30,8 +31,6 @@ var _platform_elevation: float = 0.0
 var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
 var _is_preview: bool = false
-var _is_upgrade_focused: bool = false
-var _upgrade_focus_color: Color = Color.WHITE
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _top_sprite_pos: Vector2 = Vector2.ZERO
 var _pop_tween: Tween = null
@@ -55,8 +54,11 @@ func _ready() -> void:
 func set_preview_mode(enabled: bool) -> void:
 	_is_preview = enabled
 	set_physics_process(not _is_preview)
-	if _is_preview and top_sprite != null:
-		top_sprite.rotation = 0.0
+	if _is_preview:
+		if top_sprite != null:
+			top_sprite.rotation = 0.0
+		if focus_highlight != null:
+			focus_highlight.set_focused(false)
 	queue_redraw()
 
 
@@ -205,11 +207,9 @@ func apply_upgrade(upgrade: UpgradeItemData) -> bool:
 
 ## Highlights or unhighlights this turret when it is the active target for equipping a carried upgrade.
 func set_upgrade_focus(focused: bool, focus_color: Color = Color.WHITE) -> void:
-	if _is_upgrade_focused == focused and _upgrade_focus_color == focus_color:
+	if _is_preview or focus_highlight == null:
 		return
-	_is_upgrade_focused = focused
-	_upgrade_focus_color = focus_color
-	queue_redraw()
+	focus_highlight.set_focused(focused, focus_color)
 
 
 ## Sets the visual vertical offset so the turret sits squarely on top of the raised buildable platform.
@@ -269,23 +269,6 @@ func _play_upgrade_pop() -> void:
 func _draw() -> void:
 	if _is_preview:
 		return
-
-	if _is_upgrade_focused:
-		var glow_fill: Color = Color(_upgrade_focus_color.r, _upgrade_focus_color.g, _upgrade_focus_color.b, 0.16)
-		var focus_radius: float = 20.0
-		draw_circle(Vector2.ZERO, focus_radius, glow_fill)
-		draw_arc(Vector2.ZERO, focus_radius, 0.0, TAU, 36, _upgrade_focus_color, 1.8, true)
-		# Crisp corner brackets around the focused turret.
-		var r: float = 16.0
-		var b: float = 5.0
-		draw_line(Vector2(-r, -r), Vector2(-r + b, -r), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(-r, -r), Vector2(-r, -r + b), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(r, -r), Vector2(r - b, -r), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(r, -r), Vector2(r, -r + b), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(-r, r), Vector2(-r + b, r), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(-r, r), Vector2(-r, r - b), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(r, r), Vector2(r - b, r), _upgrade_focus_color, 2.0)
-		draw_line(Vector2(r, r), Vector2(r, r - b), _upgrade_focus_color, 2.0)
 
 	if turret_data == null or turret_data.applied_upgrade_colors.is_empty():
 		return

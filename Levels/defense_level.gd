@@ -24,7 +24,7 @@ signal carried_item_changed(item: UpgradeItemData)
 ## Scene instantiated when spawning zombies along the Path2D lanes.
 @export var zombie_scene: PackedScene = preload("res://Entities/Zombie/zombie.tscn")
 ## Scene instantiated when placing defense turrets.
-@export var turret_scene: PackedScene = preload("res://Entities/Towers/turret.tscn")
+@export var turret_scene: PackedScene = preload("res://Entities/Defense/turret.tscn")
 ## Scene instantiated for delivered upgrade boxes in the bottom 2 staging rows.
 @export var delivery_pickup_scene: PackedScene = preload("res://Entities/upgrade_pickup.tscn")
 ## Scene instantiated for sunken-path spike traps and entrance barricades.
@@ -109,7 +109,7 @@ var _placement_preview: Turret = null
 var _preview_turret_data: TurretData = null
 var _trap_preview: DefenseTrap = null
 var _preview_trap_item: UpgradeItemData = null
-var _focused_upgrade_turret: Turret = null
+var _focused_node: Node = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -426,24 +426,38 @@ func _create_placement_previews() -> void:
 		_trap_preview = trap_prev
 
 
-func _set_focused_upgrade_turret(turret: Turret, focus_color: Color = Color.WHITE) -> void:
-	if _focused_upgrade_turret != null and _focused_upgrade_turret != turret and is_instance_valid(_focused_upgrade_turret):
-		_focused_upgrade_turret.set_upgrade_focus(false)
-	_focused_upgrade_turret = turret
-	if _focused_upgrade_turret != null and is_instance_valid(_focused_upgrade_turret):
-		_focused_upgrade_turret.set_upgrade_focus(true, focus_color)
+func _set_focused_node(node: Node, focus_color: Color = Color.WHITE) -> void:
+	if _focused_node != null and _focused_node != node and is_instance_valid(_focused_node):
+		FocusHighlightComponent.set_on_node(_focused_node, false)
+	_focused_node = node
+	if _focused_node != null and is_instance_valid(_focused_node):
+		FocusHighlightComponent.set_on_node(_focused_node, true, focus_color)
 
 
 func _update_placement_previews() -> void:
 	if defense_player == null or defense_grid == null:
 		return
 
-	if carried_item == null or defense_player.is_jumping():
+	if defense_player.is_jumping():
 		if _placement_preview != null:
 			_placement_preview.visible = false
 		if _trap_preview != null:
 			_trap_preview.visible = false
-		_set_focused_upgrade_turret(null)
+		_set_focused_node(null)
+		return
+
+	if carried_item == null:
+		if _placement_preview != null:
+			_placement_preview.visible = false
+		if _trap_preview != null:
+			_trap_preview.visible = false
+		var pickup_cell: Vector2i = _find_nearby_cell_in_dict(defense_player.global_position, _staged_pickups)
+		var pickup: UpgradePickup = _staged_pickups.get(pickup_cell, null) as UpgradePickup
+		if pickup != null and is_instance_valid(pickup):
+			var focus_color: Color = pickup.upgrade_data.accent_color if pickup.upgrade_data != null else Color.WHITE
+			_set_focused_node(pickup, focus_color)
+		else:
+			_set_focused_node(null)
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
@@ -456,7 +470,7 @@ func _update_placement_previews() -> void:
 		var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
 		if not defense_grid.is_buildable_cell(cell):
 			_placement_preview.visible = false
-			_set_focused_upgrade_turret(null)
+			_set_focused_node(null)
 			return
 		if t_data != null and t_data != _preview_turret_data:
 			_preview_turret_data = t_data
@@ -466,13 +480,13 @@ func _update_placement_previews() -> void:
 		_placement_preview.global_position = defense_grid.cell_to_world(cell)
 		if _placed_turrets.has(cell):
 			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
-			_set_focused_upgrade_turret(_placed_turrets[cell] as Turret, t_data.accent_color)
+			_set_focused_node(_placed_turrets[cell] as Turret, t_data.accent_color)
 		elif defense_grid.is_staging_cell(cell) or _staged_pickups.has(cell):
 			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
-			_set_focused_upgrade_turret(null)
+			_set_focused_node(null)
 		else:
 			_placement_preview.modulate = PREVIEW_VALID_MODULATE
-			_set_focused_upgrade_turret(null)
+			_set_focused_node(null)
 		_placement_preview.visible = true
 		return
 
@@ -485,10 +499,10 @@ func _update_placement_previews() -> void:
 			_trap_preview.visible = false
 		var focus_cell: Vector2i = _find_nearby_cell_in_dict(defense_player.global_position, _placed_turrets)
 		var focus_turret: Turret = _placed_turrets.get(focus_cell, null) as Turret
-		_set_focused_upgrade_turret(focus_turret, carried_item.accent_color)
+		_set_focused_node(focus_turret, carried_item.accent_color)
 		return
 
-	_set_focused_upgrade_turret(null)
+	_set_focused_node(null)
 
 	# Spike trap / entrance barricade preview.
 	if carried_item is UpgradeTrapData and _trap_preview != null:

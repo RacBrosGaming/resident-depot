@@ -20,6 +20,7 @@ var grid_cell: Vector2i = Vector2i(-1, -1)
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var tag_label: Label = $TagLabel
+@onready var focus_highlight: FocusHighlightComponent = $FocusHighlightComponent
 
 var _elapsed_time: float = 0.0
 var _default_texture: Texture2D = null
@@ -50,6 +51,16 @@ func _process(delta: float) -> void:
 func setup(cell: Vector2i, data: UpgradeItemData) -> void:
 	grid_cell = cell
 	upgrade_data = data
+
+
+## Highlights or unhighlights this pickup when it is the active interact target.
+func set_upgrade_focus(focused: bool, focus_color: Color = Color.WHITE) -> void:
+	if focus_highlight == null:
+		return
+	var resolved_color: Color = focus_color
+	if focused and focus_color == Color.WHITE and upgrade_data != null:
+		resolved_color = upgrade_data.accent_color
+	focus_highlight.set_focused(focused, resolved_color)
 
 
 func _on_upgrade_data_changed() -> void:

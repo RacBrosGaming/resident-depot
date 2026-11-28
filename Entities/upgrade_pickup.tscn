@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://i7myq5q8n4wx" path="res://Entities/upgrade_pickup.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_dvuxa"]
+[ext_resource type="PackedScene" path="res://Components/focus_highlight_component.tscn" id="3_focus"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
 bg_color = Color(0.05490196, 0.047058824, 0.047058824, 0.7058824)
@@ -9,6 +10,8 @@ border_color = Color(0.85, 0.9, 1, 1)
 
 [node name="UpgradePickup" type="Node2D" unique_id=1998381683]
 script = ExtResource("1_script")
+
+[node name="FocusHighlightComponent" parent="." instance=ExtResource("3_focus")]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1687216591]
 position = Vector2(0, -1)
