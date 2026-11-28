@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cs6u8iutd1d6" path="res://Entities/Defense/defense_grid.gd" id="1_script"]
 [ext_resource type="TileSet" uid="uid://v3crrnqmixm4" path="res://Resources/Tilesets/defense_tileset.tres" id="2_xor5g"]
-[ext_resource type="PackedScene" path="res://Entities/exit_door.tscn" id="3_exit_door"]
+[ext_resource type="PackedScene" uid="uid://bq1nk1kjn57b3" path="res://Entities/exit_door.tscn" id="3_exit_door"]
 
 [node name="DefenseGrid" type="Node2D" unique_id=1877909949]
 y_sort_enabled = true

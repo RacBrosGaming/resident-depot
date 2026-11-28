@@ -2,23 +2,29 @@
 
 [ext_resource type="Script" uid="uid://dx1hioqw2dhaq" path="res://Levels/defense_level.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bapqw7hpq356r" path="res://Entities/Defense/defense_grid.tscn" id="2_grid"]
-[ext_resource type="PackedScene" path="res://Entities/Defense/defense_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://t8xwfkyw6hmm" path="res://Entities/Defense/defense_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://c2do3ipwyevye" path="res://Entities/upgrade_pickup.tscn" id="4_ahacn"]
+[ext_resource type="Resource" uid="uid://buklsi25i47kk" path="res://Resources/Turrets/turret_vauum.tres" id="5_7elo2"]
+[ext_resource type="Resource" uid="uid://b7isvayw15uag" path="res://Resources/Turrets/turret_sawblade.tres" id="6_7elo2"]
+[ext_resource type="Resource" uid="uid://cp8n3cdi4knj8" path="res://Resources/Upgrades/DoT/upgrade_poison_dot.tres" id="7_giq8g"]
+[ext_resource type="Resource" uid="uid://bflnig1i0bku5" path="res://Resources/Upgrades/Traps/upgrade_barricade.tres" id="8_bgg2u"]
+[ext_resource type="Resource" uid="uid://cks112sxoiyc7" path="res://Resources/Upgrades/Player/upgrade_health_increase.tres" id="9_6vedg"]
 
-[sub_resource type="Curve2D" id="Curve2D_n2vnh"]
+[sub_resource type="Curve2D" id="Curve2D_jrb4o"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 46, 48, 0, 0, 0, 0, 46, 60, 0, 0, 0, 0, 46, 156, 0, 0, 0, 0, 166, 156, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
+"points": PackedVector2Array(0, 0, 0, 0, 60, 60, 0, 0, 0, 0, 60, 96, 0, 0, 0, 0, 60, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 12
 
-[sub_resource type="Curve2D" id="Curve2D_o5cui"]
+[sub_resource type="Curve2D" id="Curve2D_bgg2u"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 166, 48, 0, 0, 0, 0, 166, 60, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
+"points": PackedVector2Array(0, 0, 0, 0, 156, 60, 0, 0, 0, 0, 156, 96, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 10
 
-[sub_resource type="Curve2D" id="Curve2D_ahacn"]
+[sub_resource type="Curve2D" id="Curve2D_6vedg"]
 _data = {
-"points": PackedVector2Array(0, 0, 0, 0, 262, 48, 0, 0, 0, 0, 262, 60, 0, 0, 0, 0, 262, 156, 0, 0, 0, 0, 166, 156, 0, 0, 0, 0, 166, 204, 0, 0, 0, 0, 118, 204, 0, 0, 0, 0, 118, 252, 0, 0, 0, 0, 238, 252, 0, 0, 0, 0, 238, 300, 0, 0, 0, 0, 166, 300, 0, 0, 0, 0, 166, 348, 0, 0, 0, 0, 166, 360)
+"points": PackedVector2Array(0, 0, 0, 0, 252, 60, 0, 0, 0, 0, 252, 96, 0, 0, 0, 0, 252, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 12
 
@@ -36,25 +42,49 @@ y_sort_enabled = true
 
 [node name="TopLeftPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1214858524]
 y_sort_enabled = true
-curve = SubResource("Curve2D_n2vnh")
+curve = SubResource("Curve2D_jrb4o")
 
 [node name="TopPath" type="Path2D" parent="WorldEntities/Paths" unique_id=2058727704]
 y_sort_enabled = true
-curve = SubResource("Curve2D_o5cui")
+curve = SubResource("Curve2D_bgg2u")
 
 [node name="TopRightPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1112039234]
 y_sort_enabled = true
-curve = SubResource("Curve2D_ahacn")
+curve = SubResource("Curve2D_6vedg")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
 z_index = 1
 y_sort_enabled = true
 
 [node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
-position = Vector2(142, 180)
+position = Vector2(156, 204)
 
 [node name="Projectiles" type="Node2D" parent="." unique_id=726770688]
 z_index = 2
 
 [node name="SpawnTimer" type="Timer" parent="." unique_id=1250381389]
 wait_time = 2.5
+
+[node name="DeliveryPickup" parent="SpawnTimer" unique_id=929023942 instance=ExtResource("4_ahacn")]
+position = Vector2(84, 324)
+upgrade_data = ExtResource("5_7elo2")
+
+[node name="DeliveryPickup2" parent="SpawnTimer" unique_id=982325384 instance=ExtResource("4_ahacn")]
+position = Vector2(60, 324)
+upgrade_data = ExtResource("6_7elo2")
+
+[node name="DeliveryPickup3" parent="SpawnTimer" unique_id=1998381683 instance=ExtResource("4_ahacn")]
+position = Vector2(36, 324)
+upgrade_data = ExtResource("7_giq8g")
+
+[node name="DeliveryPickup4" parent="SpawnTimer" unique_id=1712754970 instance=ExtResource("4_ahacn")]
+position = Vector2(84, 300)
+upgrade_data = ExtResource("8_bgg2u")
+
+[node name="DeliveryPickup5" parent="SpawnTimer" unique_id=1687933040 instance=ExtResource("4_ahacn")]
+position = Vector2(60, 300)
+upgrade_data = ExtResource("9_6vedg")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=28993395]
+anchor_mode = 0
+zoom = Vector2(3, 3)

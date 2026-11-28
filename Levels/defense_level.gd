@@ -26,7 +26,7 @@ signal carried_item_changed(item: UpgradeItemData)
 ## Scene instantiated when placing defense turrets.
 @export var turret_scene: PackedScene = preload("res://Entities/Towers/turret.tscn")
 ## Scene instantiated for delivered upgrade boxes in the bottom 2 staging rows.
-@export var delivery_pickup_scene: PackedScene = preload("res://Entities/Defense/delivery_pickup.tscn")
+@export var delivery_pickup_scene: PackedScene = preload("res://Entities/upgrade_pickup.tscn")
 ## Scene instantiated for sunken-path spike traps and entrance barricades.
 @export var trap_scene: PackedScene = preload("res://Entities/Defense/defense_trap.tscn")
 ## Default TurretData resource granted to the player when start_with_turret is enabled.
@@ -94,6 +94,7 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var defense_player: DefensePlayer = $PlatformEntities/DefensePlayer
 @onready var projectiles_container: Node2D = $Projectiles
 @onready var spawn_timer: Timer = $SpawnTimer
+@onready var camera: Camera2D = $Camera2D
 
 ## Single-item inventory slot currently carried by the defense player (null when hands are empty).
 var carried_item: UpgradeItemData = null
@@ -125,6 +126,11 @@ func _ready() -> void:
 	if not defense_grid.grid_regenerated.is_connected(_sync_paths_from_grid):
 		defense_grid.grid_regenerated.connect(_sync_paths_from_grid)
 
+	var cfg: GridConfig = GridConfig.get_shared()
+	if not cfg.changed.is_connected(_sync_camera_zoom):
+		cfg.changed.connect(_sync_camera_zoom)
+	_sync_camera_zoom()
+
 	_ensure_debug_overlay()
 	_sync_paths_from_grid()
 
@@ -133,6 +139,7 @@ func _ready() -> void:
 
 	_rng.randomize()
 	_create_placement_previews()
+	_register_preplaced_pickups()
 	_init_starting_item()
 	defense_player.interact_requested.connect(_on_player_interact_requested)
 	if not GameEvents.upgrades_delivered.is_connected(_on_upgrades_delivered):
@@ -200,7 +207,7 @@ func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
 			continue
 
 		var item_copy: UpgradeItemData = source_item.clone_item()
-		var pickup: DeliveryPickup = delivery_pickup_scene.instantiate() as DeliveryPickup
+		var pickup: UpgradePickup = delivery_pickup_scene.instantiate() as UpgradePickup
 		pickup.scale = Vector2(scale_factor, scale_factor)
 		pickup.global_position = defense_grid.cell_to_world(cell)
 		pickup.setup(cell, item_copy)
@@ -317,6 +324,13 @@ func _update_debug_overlay() -> void:
 		_debug_overlay.queue_redraw()
 
 
+func _sync_camera_zoom() -> void:
+	if camera == null:
+		return
+	var zoom_val: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
+	camera.zoom = Vector2(zoom_val, zoom_val)
+
+
 func _sync_paths_from_grid() -> void:
 	for i: int in range(_entry_paths.size()):
 		if i < defense_grid.get_entry_count():
@@ -355,6 +369,39 @@ func _init_starting_item() -> void:
 		_set_carried_item(default_turret_data.clone_item())
 	else:
 		_set_carried_item(null)
+
+
+func _register_preplaced_pickups() -> void:
+	if defense_grid == null:
+		return
+	var pickups: Array[UpgradePickup] = []
+	_collect_preplaced_pickups(self, pickups)
+	if pickups.is_empty():
+		return
+
+	var scale_factor: float = get_entity_scale_factor()
+	for pickup: UpgradePickup in pickups:
+		var cell: Vector2i = defense_grid.world_to_cell(pickup.global_position)
+		if _staged_pickups.has(cell):
+			continue
+		var world_pos: Vector2 = defense_grid.cell_to_world(cell)
+		if platform_entities != null and pickup.get_parent() != platform_entities:
+			pickup.reparent(platform_entities, true)
+		pickup.scale = Vector2(scale_factor, scale_factor)
+		pickup.global_position = world_pos
+		if pickup.upgrade_data != null:
+			pickup.setup(cell, pickup.upgrade_data.clone_item())
+		else:
+			pickup.grid_cell = cell
+		_staged_pickups[cell] = pickup
+
+
+func _collect_preplaced_pickups(node: Node, out_pickups: Array[UpgradePickup]) -> void:
+	for child: Node in node.get_children():
+		if child is UpgradePickup:
+			out_pickups.append(child as UpgradePickup)
+		else:
+			_collect_preplaced_pickups(child, out_pickups)
 
 
 func _create_placement_previews() -> void:
@@ -563,7 +610,7 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 	# Priority 1: Pick up a delivered upgrade box from the staging area.
 	var pickup_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _staged_pickups)
 	if pickup_cell != Vector2i(-1, -1):
-		var pickup: DeliveryPickup = _staged_pickups[pickup_cell] as DeliveryPickup
+		var pickup: UpgradePickup = _staged_pickups[pickup_cell] as UpgradePickup
 		_staged_pickups.erase(pickup_cell)
 		if pickup != null and is_instance_valid(pickup):
 			var item_data: UpgradeItemData = pickup.upgrade_data

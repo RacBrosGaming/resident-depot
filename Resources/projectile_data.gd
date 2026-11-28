@@ -1,3 +1,4 @@
+@tool
 class_name ProjectileData
 extends Resource
 ## Data resource defining a turret projectile's damage, speed, visuals, and special effects

@@ -1,3 +1,4 @@
+@tool
 class_name TurretData
 extends UpgradeItemData
 ## Data resource defining a placeable defense turret's identity, fire rate, range,

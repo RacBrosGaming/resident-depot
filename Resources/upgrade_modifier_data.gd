@@ -1,3 +1,4 @@
+@tool
 class_name UpgradeModifierData
 extends UpgradeItemData
 ## Additive turret modifier equipped onto an already placed turret

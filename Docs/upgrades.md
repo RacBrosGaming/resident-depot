@@ -7,7 +7,7 @@ Shared `Resource` architecture (`Resources/`) and autoload signal bus (`Autoload
 Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 - `signal zombie_escaped()` — emitted by `DefenseLevel` when a zombie exits; `PuzzleLevel` spawns a `PuzzleZombie` at `ExitDoor`.
-- `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `DeliveryPickup` boxes in the bottom `4×2` staging zones.
+- `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `UpgradePickup` crates in the bottom `4×2` staging zones.
 - `signal game_over()` — emitted by `PuzzleLevel` when a `PuzzleZombie` catches `PuzzlePlayer` at the start cell.
 - `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
 
@@ -39,7 +39,7 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 ## End-to-End Delivery Flow
 
-1. `PuzzleLevel` rolls tier-weighted upgrades onto active branches (1 on Levels 1–2, +1 every 2 levels up to 4) and displays their `ground_visuals` + tag pill on `PuzzleGrid`.
+1. `PuzzleLevel` rolls tier-weighted upgrades onto active branches (1 on Levels 1–2, +1 every 2 levels up to 4) and spawns shared `UpgradePickup` (`Entities/upgrade_pickup.tscn`) instances on `PuzzleGrid` branch tips.
 2. Pushing `UpgradeBox` to a lit branch tip collects that upgrade as pending and dims the branch.
 3. Breaking `UpgradeBox` resets collected upgrades back to their branch tips and resets player/box to start.
-4. Reaching `ExitDoor` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` spawns `DeliveryPickup` boxes in the `4×2` bottom staging zones → `DefensePlayer` picks up and places/equips them with `defense_interact`.
+4. Reaching `ExitDoor` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` spawns `UpgradePickup` crates in the `4×2` bottom staging zones → `DefensePlayer` picks up and places/equips them with `defense_interact`.

@@ -38,6 +38,7 @@ const JUMP_COOLDOWN_DURATION: float = 0.08
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
 @onready var health_component: HealthComponent = $HealthComponent
+@onready var carried_tag_label: Label = $CarriedTagLabel
 
 ## Last non-zero normalized facing direction (used for path-trap targeting and future melee attacks).
 var facing_direction: Vector2 = Vector2.DOWN
@@ -60,6 +61,7 @@ var _permanent_speed_multiplier: float = 1.0
 var _timed_speed_multiplier: float = 1.0
 var _timed_speed_remaining: float = 0.0
 var _carried_display_item: UpgradeItemData = null
+var _base_carried_stylebox: StyleBox = null
 
 
 func _ready() -> void:
@@ -68,6 +70,9 @@ func _ready() -> void:
 		_base_sprite_pos = sprite.position
 	if shadow != null:
 		_base_shadow_pos = shadow.position
+	if carried_tag_label != null:
+		_base_carried_stylebox = carried_tag_label.get_theme_stylebox(&"normal")
+	_apply_carried_tag_label()
 	_apply_grounded_visuals()
 	_update_animation(false)
 
@@ -99,10 +104,10 @@ func is_jumping() -> bool:
 	return _is_jumping
 
 
-## Updates the floating carried-item badge drawn above the player (null clears it).
+## Updates the floating carried-item badge shown above the player (null clears it).
 func set_carried_item_display(item: UpgradeItemData) -> void:
 	_carried_display_item = item
-	queue_redraw()
+	_apply_carried_tag_label()
 
 
 ## Applies an UpgradePlayerData consumable (health recovery, max health increase, and/or speed boost).
@@ -340,16 +345,19 @@ func _format_consumable_text(upgrade: UpgradePlayerData) -> String:
 
 
 func _spawn_floating_text(text: String, color: Color) -> void:
+	var ui_scale: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
 	var label: Label = Label.new()
 	label.text = text
+	label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.custom_minimum_size = Vector2(72.0, 16.0)
+	label.scale = Vector2(1.0 / ui_scale, 1.0 / ui_scale)
+	label.custom_minimum_size = Vector2(72.0 * ui_scale, 16.0 * ui_scale)
 	label.position = Vector2(-36.0, -58.0)
 	label.z_index = 20
-	label.add_theme_font_size_override(&"font_size", 10)
+	label.add_theme_font_size_override(&"font_size", int(round(10.0 * ui_scale)))
 	label.add_theme_color_override(&"font_color", color)
 	label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 0.95))
-	label.add_theme_constant_override(&"outline_size", 2)
+	label.add_theme_constant_override(&"outline_size", int(round(2.0 * ui_scale)))
 	add_child(label)
 
 	var tween: Tween = create_tween()
@@ -359,23 +367,20 @@ func _spawn_floating_text(text: String, color: Color) -> void:
 	tween.chain().tween_callback(label.queue_free)
 
 
-func _draw() -> void:
-	if _carried_display_item == null:
+func _apply_carried_tag_label() -> void:
+	if carried_tag_label == null:
 		return
-	var badge_rect: Rect2 = Rect2(-13.0, -56.0, 26.0, 12.0)
-	draw_rect(badge_rect, Color(0.08, 0.1, 0.14, 0.9), true)
-	draw_rect(badge_rect, _carried_display_item.accent_color, false, 1.5)
-	var font: Font = ThemeDB.fallback_font
-	if font != null:
-		draw_string(
-			font,
-			Vector2(-12.0, -47.0),
-			_carried_display_item.short_tag,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			24.0,
-			8,
-			_carried_display_item.accent_color
-		)
+	if _carried_display_item == null or _carried_display_item.short_tag.is_empty():
+		carried_tag_label.visible = false
+		return
+
+	carried_tag_label.visible = true
+	carried_tag_label.text = _carried_display_item.short_tag
+	carried_tag_label.add_theme_color_override(&"font_color", _carried_display_item.accent_color)
+	if _base_carried_stylebox is StyleBoxFlat:
+		var tinted_style: StyleBoxFlat = _base_carried_stylebox.duplicate() as StyleBoxFlat
+		tinted_style.border_color = _carried_display_item.accent_color
+		carried_tag_label.add_theme_stylebox_override(&"normal", tinted_style)
 
 
 func _update_animation(is_moving: bool) -> void:

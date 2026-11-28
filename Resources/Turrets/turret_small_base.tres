@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SpriteVisualData" format=3 uid="uid://2fpn2p3koob1"]
+
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="1_4sqmh"]
+[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="2_enxly"]
+
+[resource]
+script = ExtResource("1_4sqmh")
+texture = ExtResource("2_enxly")
+hframes = 5
+frame = 1

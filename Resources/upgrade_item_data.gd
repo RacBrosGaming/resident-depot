@@ -1,3 +1,4 @@
+@tool
 class_name UpgradeItemData
 extends Resource
 ## Base data resource for any deliverable/carryable upgrade item.
@@ -16,7 +17,7 @@ extends Resource
 ## Accent color used for delivery boxes, puzzle badges, carried indicators, and turret upgrade pips.
 @export var accent_color: Color = Color(0.85, 0.9, 1.0, 1.0)
 ## Optional custom sprite sheet / animation shown on the ground in DeliveryPickup and PuzzleGrid.
-@export var ground_visuals: SpriteVisualData
+@export var ground_visuals: SpriteVisualData = preload("res://Resources/Upgrades/default_box.tres")
 
 
 ## Creates a runtime copy of this upgrade item (overridden by subclasses with nested resources).

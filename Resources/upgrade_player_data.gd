@@ -1,3 +1,4 @@
+@tool
 class_name UpgradePlayerData
 extends UpgradeItemData
 ## Instant consumable upgrade applied directly to DefensePlayer upon pickup

@@ -82,6 +82,8 @@ var top_wall_rows: int:
 		fill_obstacles = value
 		if is_node_ready():
 			regenerate()
+## Shared pickup scene spawned on lit dead-end branch tips.
+@export var upgrade_pickup_scene: PackedScene = preload("res://Entities/upgrade_pickup.tscn")
 
 @export_group("TileMap Terrains")
 ## Terrain set index in the TileSet used by FloorLayer (3x3 minimal autotile).
@@ -132,7 +134,8 @@ var placed_obstacles: Array[Dictionary] = []
 var _has_upgrade_visual_state: bool = false
 ## Map of branch_index -> UpgradeItemData for branch tips that still hold an uncollected upgrade.
 var _available_branch_items: Dictionary = {}
-var _overlay_drawer: Node2D = null
+var _branch_pickups_container: Node2D = null
+var _branch_pickups: Dictionary = {}
 
 ## Default accent color for branch upgrade indicators (also referenced by PuzzleLevel).
 const COLOR_BRANCH_TIP: Color = Color(0.92, 0.68, 0.22, 1.0)
@@ -148,7 +151,6 @@ const TEX_OBSTACLE_BARREL: Texture2D = preload("res://Art/Obstacles/obstacle_bar
 const TEX_OBSTACLE_BARREL_YELLOW: Texture2D = preload("res://Art/Obstacles/obstacle_barrel_yellow.png")
 const TEX_OBSTACLE_TOOLBOX: Texture2D = preload("res://Art/Obstacles/obstacle_toolbox.png")
 const TEX_OBSTACLE_BOX: Texture2D = preload("res://Art/Obstacles/obstacle_box.png")
-const TEX_FALLBACK_UPGRADE: Texture2D = preload("res://Art/placeholder-upgrade-box-24x24.svg")
 
 ## Maps a 4-bit cardinal AStar connection mask (N=1, E=2, S=4, W=8) to its exact
 ## atlas coordinate in the 12x4 PuzzlePathAutotile sheet so non-connected adjacent cells keep walls.
@@ -179,25 +181,9 @@ const CARDINAL_DIRECTIONS: Array[Vector2i] = [
 ]
 
 
-class _OverlayDrawer extends Node2D:
-	var grid: PuzzleGrid
-	var elapsed_time: float = 0.0
-
-	func _process(delta: float) -> void:
-		if grid == null or not grid.has_animated_branch_upgrade():
-			set_process(false)
-			return
-		elapsed_time += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		if grid != null:
-			grid.draw_overlays_on_canvas(self, elapsed_time)
-
-
 func _ready() -> void:
 	_bind_obstacle_drawer()
-	_ensure_overlay_drawer()
+	_ensure_branch_pickups_container()
 	var cfg: GridConfig = GridConfig.get_shared()
 	if not cfg.changed.is_connected(regenerate):
 		cfg.changed.connect(regenerate)
@@ -260,7 +246,7 @@ func regenerate(override_seed: int = -1) -> void:
 	_rebuild_tilemaps()
 	_sync_exit_door()
 	_redraw_obstacles()
-	_redraw_overlays()
+	_sync_branch_pickups()
 
 
 func _recalculate_grid_dimensions() -> void:
@@ -289,7 +275,7 @@ func set_upgrade_visual_state(available_branch_items: Dictionary) -> void:
 	_has_upgrade_visual_state = true
 	_available_branch_items = available_branch_items.duplicate()
 	_rebuild_path_layers()
-	_redraw_overlays()
+	_sync_branch_pickups()
 
 
 ## Converts a grid cell to a unique non-negative AStar2D point ID.
@@ -442,33 +428,6 @@ func draw_obstacles_on_canvas(canvas: CanvasItem) -> void:
 			canvas.draw_texture_rect_region(tex, Rect2(draw_pos, draw_size), region)
 
 
-## Returns true if any currently visible branch upgrade uses an animated ground sprite sheet.
-func has_animated_branch_upgrade() -> bool:
-	for b_idx: int in range(branches.size()):
-		if not _is_branch_lit(b_idx):
-			continue
-		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
-		if tip_item != null and tip_item.ground_visuals != null and tip_item.ground_visuals.is_animated():
-			return true
-	return false
-
-
-## Draws dynamic upgrade ground sprites on top of the TileMaps.
-func draw_overlays_on_canvas(canvas: CanvasItem, elapsed_time: float = 0.0) -> void:
-	if cell_size <= 0:
-		return
-
-	# Branch upgrade ground sprites on uncollected dead-end tips.
-	for b_idx: int in range(branches.size()):
-		var branch: Dictionary = branches[b_idx]
-		var branch_cells: Array[Vector2i] = branch["cells"]
-		if branch_cells.is_empty():
-			continue
-		if _is_branch_lit(b_idx):
-			var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
-			_draw_branch_upgrade_sprite(canvas, branch_cells[branch_cells.size() - 1], tip_item, elapsed_time)
-
-
 func _bind_obstacle_drawer() -> void:
 	if obstacle_drawer == null:
 		return
@@ -486,25 +445,69 @@ func _redraw_obstacles() -> void:
 		obstacle_drawer.queue_redraw()
 
 
-func _ensure_overlay_drawer() -> void:
-	if _overlay_drawer != null and is_instance_valid(_overlay_drawer):
+func _ensure_branch_pickups_container() -> void:
+	if _branch_pickups_container != null and is_instance_valid(_branch_pickups_container):
 		return
-	var drawer: _OverlayDrawer = _OverlayDrawer.new()
-	drawer.name = "OverlayDrawer"
-	drawer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	drawer.grid = self
-	drawer.set_process(false)
-	add_child(drawer)
-	_overlay_drawer = drawer
+	var container: Node2D = Node2D.new()
+	container.name = "BranchPickups"
+	add_child(container)
+	_branch_pickups_container = container
 
 
-func _redraw_overlays() -> void:
-	if _overlay_drawer != null and is_instance_valid(_overlay_drawer):
-		var drawer: _OverlayDrawer = _overlay_drawer as _OverlayDrawer
-		if drawer != null:
-			drawer.elapsed_time = 0.0
-			drawer.set_process(has_animated_branch_upgrade())
-		_overlay_drawer.queue_redraw()
+func _sync_branch_pickups() -> void:
+	_ensure_branch_pickups_container()
+	if _branch_pickups_container == null or upgrade_pickup_scene == null or cell_size <= 0:
+		return
+
+	var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor(cell_size)
+
+	# Remove any pickups whose branch index no longer exists.
+	var existing_keys: Array = _branch_pickups.keys()
+	for key_variant: Variant in existing_keys:
+		var idx: int = key_variant
+		if idx < 0 or idx >= branches.size():
+			var stale: UpgradePickup = _branch_pickups[idx] as UpgradePickup
+			_branch_pickups.erase(idx)
+			if stale != null and is_instance_valid(stale):
+				stale.queue_free()
+
+	for b_idx: int in range(branches.size()):
+		var branch_cells: Array[Vector2i] = branches[b_idx]["cells"]
+		var should_show: bool = false
+		if not branch_cells.is_empty():
+			if _has_upgrade_visual_state:
+				should_show = _is_branch_lit(b_idx)
+			else:
+				should_show = Engine.is_editor_hint() and b_idx == 0
+
+		if not should_show:
+			if _branch_pickups.has(b_idx):
+				var old_pickup: UpgradePickup = _branch_pickups[b_idx] as UpgradePickup
+				_branch_pickups.erase(b_idx)
+				if old_pickup != null and is_instance_valid(old_pickup):
+					old_pickup.queue_free()
+			continue
+
+		var tip_cell: Vector2i = branch_cells[branch_cells.size() - 1]
+		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
+		var world_pos: Vector2 = cell_to_world(tip_cell)
+
+		if _branch_pickups.has(b_idx):
+			var current: UpgradePickup = _branch_pickups[b_idx] as UpgradePickup
+			if current != null and is_instance_valid(current) and current.grid_cell == tip_cell and current.upgrade_data == tip_item:
+				current.position = world_pos
+				current.scale = Vector2(scale_factor, scale_factor)
+				continue
+			_branch_pickups.erase(b_idx)
+			if current != null and is_instance_valid(current):
+				current.queue_free()
+
+		var pickup: UpgradePickup = upgrade_pickup_scene.instantiate() as UpgradePickup
+		pickup.scale = Vector2(scale_factor, scale_factor)
+		pickup.position = world_pos
+		pickup.setup(tip_cell, tip_item)
+		_branch_pickups_container.add_child(pickup)
+		_branch_pickups[b_idx] = pickup
 
 
 func _is_branch_lit(branch_index: int) -> bool:
@@ -704,43 +707,6 @@ func _rebuild_path_layers() -> void:
 			path_layer.set_cell(cell, lit_source_id, lit_lookup[mask])
 		else:
 			dim_path_layer.set_cell(cell, dim_source_id, dim_lookup[mask])
-
-
-func _draw_branch_upgrade_sprite(
-	canvas: CanvasItem,
-	cell: Vector2i,
-	item: UpgradeItemData,
-	elapsed_time: float
-) -> void:
-	var center: Vector2 = cell_to_world(cell)
-	var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor(cell_size)
-
-	if item == null or item.ground_visuals == null or not item.ground_visuals.draw_on_canvas(canvas, center, scale_factor, elapsed_time):
-		var fallback_accent: Color = item.accent_color if item != null else COLOR_BRANCH_TIP
-		var draw_size: Vector2 = TEX_FALLBACK_UPGRADE.get_size() * scale_factor
-		canvas.draw_texture_rect(TEX_FALLBACK_UPGRADE, Rect2(center - draw_size * 0.5, draw_size), false, fallback_accent)
-
-	# Draw short tag pill above the ground sprite for clear readability.
-	var accent: Color = item.accent_color if item != null else COLOR_BRANCH_TIP
-	var tag: String = item.short_tag if item != null else "?"
-	var pill_w: float = maxf(22.0, float(cell_size) * 0.96)
-	var pill_h: float = maxf(10.0, float(cell_size) * 0.44)
-	var pill_pos: Vector2 = Vector2(center.x - pill_w * 0.5, center.y - float(cell_size) * 0.5 - pill_h - 1.0)
-	var pill_rect: Rect2 = Rect2(pill_pos, Vector2(pill_w, pill_h))
-	canvas.draw_rect(pill_rect, Color(0.06, 0.08, 0.12, 0.92), true)
-	canvas.draw_rect(pill_rect, accent, false, 1.2)
-	var font: Font = ThemeDB.fallback_font
-	if font != null:
-		var font_size: int = maxi(7, int(round(float(cell_size) * 0.32)))
-		canvas.draw_string(
-			font,
-			Vector2(pill_rect.position.x, pill_rect.position.y + pill_h * 0.5 + float(font_size) * 0.36),
-			tag,
-			HORIZONTAL_ALIGNMENT_CENTER,
-			pill_w,
-			font_size,
-			accent
-		)
 
 
 func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Vector2i]:

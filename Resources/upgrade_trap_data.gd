@@ -1,3 +1,4 @@
+@tool
 class_name UpgradeTrapData
 extends UpgradeItemData
 ## Placeable hazard upgrade for the defense side:

@@ -1,3 +1,4 @@
+@tool
 class_name SpriteVisualData
 extends Resource
 ## Reusable sprite sheet & looping animation configuration resource.

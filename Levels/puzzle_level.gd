@@ -72,6 +72,7 @@ signal game_over()
 @onready var entities_container: Node2D = $Entities
 @onready var player: PuzzlePlayer = $Entities/PuzzlePlayer
 @onready var upgrade_box: UpgradeBox = $Entities/UpgradeBox
+@onready var camera: Camera2D = $Camera2D
 
 ## Number of puzzle levels completed so far (controls difficulty and upgrade tier unlocks).
 var completed_levels: int = 0
@@ -89,6 +90,10 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	var cfg: GridConfig = GridConfig.get_shared()
+	if not cfg.changed.is_connected(_sync_camera_zoom):
+		cfg.changed.connect(_sync_camera_zoom)
+	_sync_camera_zoom()
 	_rng.randomize()
 	_ensure_default_tier_odds()
 	player.move_requested.connect(_on_player_move_requested)
@@ -96,6 +101,13 @@ func _ready() -> void:
 	if not GameEvents.zombie_escaped.is_connected(_on_defense_zombie_escaped):
 		GameEvents.zombie_escaped.connect(_on_defense_zombie_escaped)
 	_start_new_run(false)
+
+
+func _sync_camera_zoom() -> void:
+	if camera == null:
+		return
+	var zoom_val: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
+	camera.zoom = Vector2(zoom_val, zoom_val)
 
 
 ## Returns the active TierOddsEntry for the current puzzle level (completed_levels == 0 is Level 1).

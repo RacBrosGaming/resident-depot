@@ -22,13 +22,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 17
 stretch = true
-stretch_shrink = 3
 
 [node name="LeftViewport" type="SubViewport" parent="SplitScreenRoot/LeftViewportContainer" unique_id=92099070]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
 canvas_item_default_texture_filter = 0
-size = Vector2i(312, 360)
+size = Vector2i(936, 1080)
 render_target_update_mode = 4
 
 [node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" unique_id=863100870 instance=ExtResource("2_defense_level")]
@@ -46,13 +45,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 17
 stretch = true
-stretch_shrink = 3
 
 [node name="RightViewport" type="SubViewport" parent="SplitScreenRoot/RightViewportContainer" unique_id=241997087]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
 canvas_item_default_texture_filter = 0
-size = Vector2i(312, 360)
+size = Vector2i(936, 1080)
 render_target_update_mode = 4
 
 [node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" unique_id=896890763 instance=ExtResource("1_puzzle_level")]

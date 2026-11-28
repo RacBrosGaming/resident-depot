@@ -154,3 +154,7 @@ frame_progress = 0.41212615
 [node name="Sign" type="Sprite2D" parent="." unique_id=2067871653]
 position = Vector2(240, 36)
 texture = ExtResource("6_lo1as")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+anchor_mode = 0
+zoom = Vector2(3, 3)
