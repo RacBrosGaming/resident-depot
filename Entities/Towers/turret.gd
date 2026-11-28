@@ -199,6 +199,11 @@ func apply_upgrade(upgrade: UpgradeItemData) -> bool:
 		turret_data.tier = replacement.tier
 		turret_data.accent_color = replacement.accent_color
 		turret_data.ground_texture = replacement.ground_texture
+		turret_data.ground_hframes = replacement.ground_hframes
+		turret_data.ground_vframes = replacement.ground_vframes
+		turret_data.ground_frame = replacement.ground_frame
+		turret_data.ground_animate = replacement.ground_animate
+		turret_data.ground_animation_fps = replacement.ground_animation_fps
 		if replacement.base_texture != null:
 			turret_data.base_texture = replacement.base_texture
 		if replacement.top_texture != null:
@@ -309,11 +314,12 @@ func _draw() -> void:
 
 	if _is_upgrade_focused:
 		var glow_fill: Color = Color(_upgrade_focus_color.r, _upgrade_focus_color.g, _upgrade_focus_color.b, 0.16)
-		draw_circle(Vector2.ZERO, 14.0, glow_fill)
-		draw_arc(Vector2.ZERO, 14.0, 0.0, TAU, 28, _upgrade_focus_color, 1.8, true)
+		var focus_radius: float = 20.0
+		draw_circle(Vector2.ZERO, focus_radius, glow_fill)
+		draw_arc(Vector2.ZERO, focus_radius, 0.0, TAU, 36, _upgrade_focus_color, 1.8, true)
 		# Crisp corner brackets around the focused turret.
-		var r: float = 13.0
-		var b: float = 4.5
+		var r: float = 16.0
+		var b: float = 5.0
 		draw_line(Vector2(-r, -r), Vector2(-r + b, -r), _upgrade_focus_color, 2.0)
 		draw_line(Vector2(-r, -r), Vector2(-r, -r + b), _upgrade_focus_color, 2.0)
 		draw_line(Vector2(r, -r), Vector2(r - b, -r), _upgrade_focus_color, 2.0)
@@ -329,7 +335,7 @@ func _draw() -> void:
 	var pip_count: int = mini(colors.size(), 6)
 	var spacing: float = 4.5
 	var start_x: float = -float(pip_count - 1) * spacing * 0.5
-	var pip_y: float = 11.0
+	var pip_y: float = 16.0
 	for i: int in range(pip_count):
 		var col: Color = colors[colors.size() - pip_count + i]
 		var center: Vector2 = Vector2(start_x + float(i) * spacing, pip_y)

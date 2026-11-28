@@ -74,8 +74,13 @@ var top_wall_rows: int:
 		if is_node_ready():
 			_rebuild_tilemaps()
 
+## Scene instantiated at each top zombie entry doorway.
+@export var door_scene: PackedScene = preload("res://Entities/Defense/defense_door.tscn")
+
 @onready var zombie_path_layer: TileMapLayer = $ZombiePathLayer
+@onready var entry_doors_container: Node2D = $EntryDoors
 @onready var top_platform_layer: TileMapLayer = $TopPlatformLayer
+@onready var exit_door: DefenseDoor = $ExitDoor
 
 ## Auto-calculated grid width in cells to fit half of the project viewport (no side borders).
 var grid_columns: int = 0
@@ -100,7 +105,7 @@ var merge_row: int = 0
 var merge_col: int = 0
 
 var _path_cell_set: Dictionary = {}
-var _raised_container: Node2D = null
+var _entry_doors: Array[DefenseDoor] = []
 
 
 func _ready() -> void:
@@ -108,17 +113,6 @@ func _ready() -> void:
 	if not cfg.changed.is_connected(regenerate):
 		cfg.changed.connect(regenerate)
 	regenerate()
-
-
-## Attaches a Y-sorted container node so TopPlatformLayer tiles sort with moving entities on the path.
-func attach_raised_platform_container(container: Node2D) -> void:
-	_raised_container = container
-	if Engine.is_editor_hint() or top_platform_layer == null:
-		return
-	var target_parent: Node = _raised_container if _raised_container != null else self
-	if top_platform_layer.get_parent() != target_parent:
-		top_platform_layer.reparent(target_parent, false)
-	_sync_tilemap_transforms()
 
 
 ## Generates a fresh dynamic defense path connecting top-left, top, and top-right to bottom-center.
@@ -138,12 +132,39 @@ func regenerate(override_seed: int = -1) -> void:
 	_generate_dynamic_paths(rng)
 	_rebuild_astar_graph()
 	_rebuild_tilemaps()
+	_rebuild_entry_doors()
+	_sync_exit_door()
 	grid_regenerated.emit()
 
 
 ## Returns the number of top entry points (3: top-left, top, top-right).
 func get_entry_count() -> int:
 	return entry_paths.size()
+
+
+## Returns the DefenseDoor positioned at the given entry index (0 = top-left, 1 = top, 2 = top-right).
+func get_entry_door(entry_index: int) -> DefenseDoor:
+	if entry_index < 0 or entry_index >= _entry_doors.size():
+		return null
+	return _entry_doors[entry_index]
+
+
+## Opens the DefenseDoor at the given entry index when a zombie spawns there.
+func open_entry_door(entry_index: int) -> void:
+	var door: DefenseDoor = get_entry_door(entry_index)
+	if door != null:
+		door.open()
+
+
+## Returns the bottom-center ExitDoor instance.
+func get_exit_door() -> DefenseDoor:
+	return exit_door
+
+
+## Opens the bottom-center ExitDoor.
+func open_exit_door() -> void:
+	if exit_door != null:
+		exit_door.open()
 
 
 ## Builds a Curve2D in world space for the given entry index (0 = top-left, 1 = top, 2 = top-right).
@@ -161,8 +182,8 @@ func build_curve_for_entry(entry_index: int) -> Curve2D:
 	var first_cell: Vector2i = cells[0]
 	var last_cell: Vector2i = cells[cells.size() - 1]
 
-	# Start right at the bottom edge of the top wall (top border of the entry spawn cell).
-	curve.add_point(cell_to_world(first_cell) + Vector2(0.0, -half_cell))
+	# Start inside the top doorway so zombies step out through the opening doors.
+	curve.add_point(cell_to_world(first_cell) + Vector2(0.0, -float(cell_size)))
 
 	# Add sunken-floor cell centers at corners (plus first/last cell centers) for crisp 90-degree turns.
 	for i: int in range(cells.size()):
@@ -587,3 +608,37 @@ func _rebuild_tilemaps() -> void:
 				if is_buildable_cell(cell):
 					platform_cells.append(cell)
 		top_platform_layer.set_cells_terrain_connect(platform_cells, platform_terrain_set, platform_terrain_id, false)
+
+
+func _rebuild_entry_doors() -> void:
+	_entry_doors.clear()
+	if entry_doors_container == null:
+		return
+
+	for child: Node in entry_doors_container.get_children():
+		entry_doors_container.remove_child(child)
+		child.queue_free()
+
+	if door_scene == null:
+		return
+
+	var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor()
+	var door_y: float = grid_offset.y + float(top_wall_rows * cell_size) - float(cell_size)
+	for i: int in range(entry_cells.size()):
+		var entry: Vector2i = entry_cells[i]
+		var door: DefenseDoor = door_scene.instantiate() as DefenseDoor
+		if door == null:
+			continue
+		door.name = "EntryDoor%d" % i
+		door.position = Vector2(cell_to_world(entry).x, door_y)
+		door.scale = Vector2(scale_factor, scale_factor)
+		entry_doors_container.add_child(door)
+		_entry_doors.append(door)
+
+
+func _sync_exit_door() -> void:
+	if exit_door == null:
+		return
+	var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor()
+	exit_door.position = cell_to_world(exit_cell)
+	exit_door.scale = Vector2(scale_factor, scale_factor)

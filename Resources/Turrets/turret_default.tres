@@ -1,18 +1,21 @@
 [gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://wu2jsbc6wv8h"]
 
-[ext_resource type="Texture2D" uid="uid://bv7yhl7qq3ir5" path="res://Art/Turrets/small_turrets.png" id="1_jpv25"]
+[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="1_0126h"]
 [ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_jpv25"]
 [ext_resource type="Resource" uid="uid://dyykrph0sv2d5" path="res://Resources/Bullets/bullet_default.tres" id="2_projectile"]
 
 [resource]
 script = ExtResource("1_script")
 detection_range = 100.0
 projectile_data = ExtResource("2_projectile")
-base_texture = ExtResource("1_jpv25")
+base_texture = ExtResource("1_0126h")
 base_hframes = 5
 base_frame = 1
-top_texture = ExtResource("1_jpv25")
+top_texture = ExtResource("1_0126h")
 top_hframes = 5
 item_name = "Basic Turret"
 short_tag = "TUR"
 accent_color = Color(0.55, 0.85, 1, 1)
+ground_texture = ExtResource("2_jpv25")
+ground_hframes = 8

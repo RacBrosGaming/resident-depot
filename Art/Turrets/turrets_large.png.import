@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6uaemwhmw774"
-path="res://.godot/imported/defense_zombie_path_autotile.png-ffc7513393f3659a7bb46daa5f28ab1b.ctex"
+uid="uid://213uxhf0k4jf"
+path="res://.godot/imported/turrets_large.png-0bd21f62d3ffb0d395f7346782a6bcb6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/Tilesets/defense_zombie_path_autotile.png"
-dest_files=["res://.godot/imported/defense_zombie_path_autotile.png-ffc7513393f3659a7bb46daa5f28ab1b.ctex"]
+source_file="res://Art/Turrets/turrets_large.png"
+dest_files=["res://.godot/imported/turrets_large.png-0bd21f62d3ffb0d395f7346782a6bcb6.ctex"]
 
 [params]
 

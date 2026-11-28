@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Entities/Defense/defense_door.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cxpyw4rof2ur0" path="res://Art/door_storage.png" id="2_door_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mskt3"]
+atlas = ExtResource("2_door_tex")
+region = Rect2(0, 0, 72, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hbrhw"]
+atlas = ExtResource("2_door_tex")
+region = Rect2(72, 0, 72, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_33y3a"]
+atlas = ExtResource("2_door_tex")
+region = Rect2(144, 0, 72, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7lqfr"]
+atlas = ExtResource("2_door_tex")
+region = Rect2(216, 0, 72, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rvpcp"]
+atlas = ExtResource("2_door_tex")
+region = Rect2(288, 0, 72, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_yhpgp"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mskt3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hbrhw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_33y3a")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7lqfr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rvpcp")
+}],
+"loop": false,
+"name": &"open",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_detector"]
+size = Vector2(36, 72)
+
+[node name="ExitDoor" type="Node2D"]
+script = ExtResource("1_script")
+sync_channel = &"storage_door"
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_yhpgp")
+animation = &"open"
+
+[node name="ZombieDetector" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ZombieDetector"]
+shape = SubResource("RectangleShape2D_detector")

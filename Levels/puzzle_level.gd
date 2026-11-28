@@ -232,6 +232,7 @@ func spawn_puzzle_zombie() -> PuzzleZombie:
 
 	var door_cell: Vector2i = puzzle_grid.get_door_cell()
 	zombie.set_grid_position(door_cell)
+	puzzle_grid.open_exit_door()
 	_active_zombies.append(zombie)
 	puzzle_zombie_spawned.emit(zombie)
 	_handle_zombie_at_cell(zombie, door_cell)
@@ -529,6 +530,7 @@ func _handle_post_move_events(new_box_cell: Vector2i) -> void:
 
 	# 3. Check if the cart reached the top-center door.
 	if new_box_cell == puzzle_grid.get_door_cell():
+		puzzle_grid.open_exit_door()
 		var delivered_items: Array[UpgradeItemData] = _collect_delivered_items()
 		var delivered_count: int = delivered_items.size()
 		completed_levels += 1

@@ -179,6 +179,9 @@ animations = [{
 "speed": 8.0
 }]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
+size = Vector2(20, 36)
+
 [node name="PuzzleZombie" type="Node2D"]
 script = ExtResource("1_script")
 
@@ -187,6 +190,15 @@ position = Vector2(0, -20)
 sprite_frames = SubResource("SpriteFrames_puzzle_zombie")
 animation = &"idle_down"
 autoplay = "idle_down"
+
+[node name="Hitbox" type="Area2D" parent="."]
+position = Vector2(0, -12)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+shape = SubResource("RectangleShape2D_hitbox")
 
 [node name="GridMovementComponent" parent="." instance=ExtResource("5_grid_movement")]
 move_duration = 0.45

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dv1rp2eacgsn8"]
 
 [ext_resource type="Script" uid="uid://bo1if37gpto0a" path="res://Entities/Towers/turret.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bv7yhl7qq3ir5" path="res://Art/Turrets/small_turrets.png" id="2_s8k5i"]
+[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="2_s8k5i"]
 [ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="4_attack"]
 
 [node name="Turret" type="Node2D" unique_id=1592218699]

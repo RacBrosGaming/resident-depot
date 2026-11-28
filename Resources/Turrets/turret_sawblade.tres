@@ -1,7 +1,8 @@
 [gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://b7isvayw15uag"]
 
-[ext_resource type="Texture2D" uid="uid://bv7yhl7qq3ir5" path="res://Art/Turrets/small_turrets.png" id="1_gg3f0"]
+[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="1_gg3f0"]
 [ext_resource type="Resource" uid="uid://bdicu3in35s7m" path="res://Resources/Bullets/bullet_sawblade.tres" id="2_gg3f0"]
+[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_vhkp1"]
 [ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="3_iuef8"]
 
 [resource]
@@ -17,3 +18,6 @@ top_frame = 2
 item_name = "Saw Blade Turret"
 short_tag = "SAW"
 accent_color = Color(0.55, 0.85, 1, 1)
+ground_texture = ExtResource("2_vhkp1")
+ground_hframes = 8
+ground_frame = 1

@@ -23,14 +23,12 @@ _data = {
 point_count = 12
 
 [node name="DefenseLevel" type="Node2D" unique_id=463407829]
+y_sort_enabled = true
 script = ExtResource("1_script")
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
 [node name="WorldEntities" type="Node2D" parent="." unique_id=165151765]
-y_sort_enabled = true
-
-[node name="RaisedPlatforms" type="Node2D" parent="WorldEntities" unique_id=808670172]
 y_sort_enabled = true
 
 [node name="Paths" type="Node2D" parent="WorldEntities" unique_id=769972879]

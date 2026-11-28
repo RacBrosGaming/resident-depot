@@ -120,6 +120,7 @@ var top_wall_rows: int:
 @onready var floor_layer: TileMapLayer = $FloorLayer
 @onready var path_layer: TileMapLayer = $PathLayer
 @onready var markers_layer: TileMapLayer = $MarkersLayer
+@onready var exit_door: DefenseDoor = get_node_or_null(^"ExitDoor") as DefenseDoor
 
 ## Total grid width in cells (border + playable_columns + border).
 var grid_columns: int = 13
@@ -241,6 +242,7 @@ func regenerate(override_seed: int = -1) -> void:
 	branches = _generate_branches(rng, occupied)
 	_rebuild_astar_graph()
 	_rebuild_tilemaps()
+	_sync_exit_door()
 	_redraw_overlays()
 
 
@@ -347,6 +349,21 @@ func get_door_cell() -> Vector2i:
 	if main_path.is_empty():
 		return Vector2i(floori(float(grid_columns) * 0.5), 0)
 	return main_path[main_path.size() - 1]
+
+
+## Opens the top-center ExitDoor when a zombie spawns or an upgrade box is delivered.
+func open_exit_door() -> void:
+	if exit_door != null:
+		exit_door.open()
+
+
+func _sync_exit_door() -> void:
+	if exit_door == null:
+		return
+	var door_pos: Vector2 = cell_to_world(get_door_cell())
+	exit_door.position = Vector2(door_pos.x, door_pos.y - float(cell_size) * 0.5)
+	var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor(cell_size)
+	exit_door.scale = Vector2(scale_factor, scale_factor)
 
 
 ## Returns the index of cell in main_path, or -1 if it is not on the main path.

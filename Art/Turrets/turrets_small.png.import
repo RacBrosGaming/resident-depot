@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnhhlonhu4bun"
-path="res://.godot/imported/defense_top_platform_autotile.png-21a1882cc02c0157e62e8bea49d565a7.ctex"
+uid="uid://brq72ww6mebqg"
+path="res://.godot/imported/turrets_small.png-fa9cee9d4fadf24663ea9a3783cd1012.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/Tilesets/defense_top_platform_autotile.png"
-dest_files=["res://.godot/imported/defense_top_platform_autotile.png-21a1882cc02c0157e62e8bea49d565a7.ctex"]
+source_file="res://Art/Turrets/turrets_small.png"
+dest_files=["res://.godot/imported/turrets_small.png-fa9cee9d4fadf24663ea9a3783cd1012.ctex"]
 
 [params]
 

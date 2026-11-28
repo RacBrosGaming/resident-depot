@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://da5icyl3604lj" path="res://Entities/Puzzle/puzzle_grid.gd" id="1_script"]
 [ext_resource type="TileSet" uid="uid://qjpgo8vojdgg" path="res://Resources/Tilesets/puzzle_grid_tileset.tres" id="2_tileset"]
+[ext_resource type="PackedScene" path="res://Entities/exit_door.tscn" id="3_ubifw"]
 
 [node name="PuzzleGrid" type="Node2D" unique_id=1014108829]
 script = ExtResource("1_script")
@@ -22,3 +23,6 @@ tile_set = ExtResource("2_tileset")
 [node name="MarkersLayer" type="TileMapLayer" parent="." unique_id=1902001003]
 tile_map_data = PackedByteArray("AAAGAA0AAgAAAAAAAAAGAAIAAgADAAAAAAAGAAgAAgABAAAAAAAHAAUAAgABAAAAAAADAAUAAgACAAAAAAAJAAcAAgACAAAAAAA=")
 tile_set = ExtResource("2_tileset")
+
+[node name="ExitDoor" parent="." unique_id=780936036 instance=ExtResource("3_ubifw")]
+position = Vector2(156, 48)

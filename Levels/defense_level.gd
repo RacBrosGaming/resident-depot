@@ -87,7 +87,6 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 
 @onready var defense_grid: DefenseGrid = $DefenseGrid
 @onready var world_entities: Node2D = $WorldEntities
-@onready var raised_platforms: Node2D = $WorldEntities/RaisedPlatforms
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
 @onready var top_path: Path2D = $WorldEntities/Paths/TopPath
 @onready var top_right_path: Path2D = $WorldEntities/Paths/TopRightPath
@@ -133,7 +132,6 @@ func _ready() -> void:
 		return
 
 	_rng.randomize()
-	defense_grid.attach_raised_platform_container(raised_platforms)
 	_create_placement_previews()
 	_init_starting_item()
 	defense_player.interact_requested.connect(_on_player_interact_requested)
@@ -238,6 +236,8 @@ func spawn_zombie(entry_index: int = -1) -> Zombie:
 	if lane_idx < 0 or lane_idx >= _entry_paths.size():
 		lane_idx = _next_spawn_index % _entry_paths.size()
 		_next_spawn_index += 1
+
+	defense_grid.open_entry_door(lane_idx)
 
 	var target_path: Path2D = _entry_paths[lane_idx]
 	if target_path.curve == null or target_path.curve.get_baked_length() <= 0.0:
