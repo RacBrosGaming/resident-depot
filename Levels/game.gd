@@ -4,9 +4,12 @@ extends Node
 ## Main split-screen coordinator composing DefenseLevel (left) and PuzzleLevel (right)
 ## separated by a configurable tile-wide divider read directly from GridConfig.
 
+@export var background_music_loop: AudioStream = preload("res://Music/theme_loop.ogg")
+
 @onready var left_viewport_container: SubViewportContainer = $SplitScreenRoot/LeftViewportContainer
 @onready var right_viewport_container: SubViewportContainer = $SplitScreenRoot/RightViewportContainer
 @onready var center_separator: Control = $SplitScreenRoot/CenterSeparator
+@onready var background_music: AudioStreamPlayer = $BackgroundMusic
 
 
 func _ready() -> void:
@@ -19,7 +22,39 @@ func _ready() -> void:
 			vp.size_changed.connect(_apply_layout_from_config)
 		if not GameEvents.puzzle_player_hit.is_connected(_on_puzzle_player_hit):
 			GameEvents.puzzle_player_hit.connect(_on_puzzle_player_hit)
+		_start_background_music()
 	_apply_layout_from_config()
+
+
+## Plays the BackgroundMusic intro stream at start and seamlessly transitions to
+## background_music_loop as soon as the intro finishes.
+func _start_background_music() -> void:
+	if background_music == null:
+		return
+	var intro_stream: AudioStream = background_music.stream
+	if intro_stream != null and background_music_loop != null:
+		var interactive := AudioStreamInteractive.new()
+		interactive.clip_count = 2
+		interactive.initial_clip = 0
+		interactive.set_clip_name(0, &"intro")
+		interactive.set_clip_stream(0, intro_stream)
+		interactive.set_clip_auto_advance(0, AudioStreamInteractive.AUTO_ADVANCE_ENABLED)
+		interactive.set_clip_auto_advance_next_clip(0, 1)
+		interactive.set_clip_name(1, &"loop")
+		interactive.set_clip_stream(1, background_music_loop)
+		interactive.add_transition(
+			0,
+			1,
+			AudioStreamInteractive.TRANSITION_FROM_TIME_END,
+			AudioStreamInteractive.TRANSITION_TO_TIME_START,
+			AudioStreamInteractive.FADE_DISABLED,
+			0.0
+		)
+		background_music.stream = interactive
+	elif intro_stream == null and background_music_loop != null:
+		background_music.stream = background_music_loop
+	if background_music.stream != null:
+		background_music.play()
 
 
 ## Invoked when a PuzzleZombie collides with PuzzlePlayer (zombie is already killed on contact).
