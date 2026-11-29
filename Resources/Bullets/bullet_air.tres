@@ -9,9 +9,14 @@ script = ExtResource("2_y8alu")
 texture = ExtResource("3_4sog5")
 hframes = 7
 animate = true
+animation_fps = 14.0
 
 [resource]
 script = ExtResource("1_4sog5")
-speed = 40.0
-max_lifetime = 1.5
+delivery_mode = 1
+damage = 0
+beam_length = 24.0
+beam_width = 24.0
 visuals = SubResource("Resource_visual")
+slow_multiplier = 0.5
+slow_duration = 1.5

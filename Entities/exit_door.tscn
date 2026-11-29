@@ -94,5 +94,5 @@ shape = SubResource("RectangleShape2D_impact")
 [node name="HealthComponent" parent="." unique_id=1928374651 instance=ExtResource("4_health")]
 max_health = 5
 
-[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="."]
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=245914377]
 bus = &"SFX"

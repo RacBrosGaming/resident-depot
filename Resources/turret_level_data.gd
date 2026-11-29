@@ -14,6 +14,8 @@ extends Resource
 @export_range(0, 8, 1) var extra_bullets: int = 0
 ## Flat projectile travel speed bonus in pixels per second unlocked at this level.
 @export_range(0.0, 600.0, 10.0) var projectile_speed_bonus: float = 0.0
+## Additional unique zombies each flying projectile can pierce through unlocked at this level.
+@export_range(0, 64, 1) var pierce_bonus: int = 0
 
 @export_group("Splash AoE")
 ## Additional AoE splash radius in pixels unlocked at this level (0 = no change).

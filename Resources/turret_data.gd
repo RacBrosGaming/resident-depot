@@ -129,6 +129,7 @@ func build_for_level(target_level: int) -> TurretData:
 	var damage_mult: float = 1.0
 	var extra_bullets: int = 0
 	var speed_bonus: float = 0.0
+	var pierce_bonus: int = 0
 	var splash_radius_bonus: float = 0.0
 	var splash_damage_bonus: int = 0
 	var beam_length_bonus: float = 0.0
@@ -143,6 +144,7 @@ func build_for_level(target_level: int) -> TurretData:
 		damage_mult *= perk.damage_multiplier
 		extra_bullets += perk.extra_bullets
 		speed_bonus += perk.projectile_speed_bonus
+		pierce_bonus += perk.pierce_bonus
 		splash_radius_bonus += perk.splash_radius_bonus
 		splash_damage_bonus += perk.splash_damage_bonus
 		beam_length_bonus += perk.beam_length_bonus
@@ -153,10 +155,12 @@ func build_for_level(target_level: int) -> TurretData:
 
 	if scaled.projectile_data != null:
 		var proj: ProjectileData = scaled.projectile_data
-		proj.damage = maxi(1, roundi(float(proj.damage * clamped_level) * damage_mult))
+		if proj.damage > 0:
+			proj.damage = maxi(1, roundi(float(proj.damage * clamped_level) * damage_mult))
 		if proj.dot_damage_per_tick > 0:
 			proj.dot_damage_per_tick = maxi(1, roundi(float(proj.dot_damage_per_tick * clamped_level) * damage_mult))
 		proj.speed = minf(1200.0, proj.speed + speed_bonus)
+		proj.pierce_count = clampi(proj.pierce_count + pierce_bonus, 1, 64)
 		proj.splash_radius = minf(256.0, proj.splash_radius + splash_radius_bonus)
 		if splash_damage_bonus > 0:
 			proj.splash_damage += splash_damage_bonus

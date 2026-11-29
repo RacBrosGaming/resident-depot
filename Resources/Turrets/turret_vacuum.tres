@@ -23,8 +23,8 @@ metadata/_custom_type_script = "uid://bamm3e0oerox6"
 
 [resource]
 script = ExtResource("5_xw6fh")
-fire_cooldown = 0.5
-detection_range = 104.0
+fire_cooldown = 0.4
+detection_range = 64.0
 projectile_data = ExtResource("4_qrv2t")
 base_visuals = ExtResource("1_qrv2t")
 top_visuals = SubResource("Resource_dhbyw")

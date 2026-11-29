@@ -15,11 +15,13 @@ enum DeliveryMode {
 ## Whether this attack spawns detached flying projectiles, a continuous muzzle beam, or brief multi-target zap arcs.
 @export var delivery_mode: DeliveryMode = DeliveryMode.PROJECTILE
 ## Direct hit damage dealt to each struck zombie (per bullet impact, beam tick, or zap burst).
-@export_range(1, 100, 1) var damage: int = 1
+@export_range(0, 100, 1) var damage: int = 1
 ## Travel speed in pixels per second (for PROJECTILE mode).
 @export_range(40.0, 1200.0, 10.0) var speed: float = 190.0
 ## Maximum lifetime in seconds before a flying projectile or zap visual despawns automatically.
 @export_range(0.05, 10.0, 0.05) var max_lifetime: float = 2.5
+## Maximum number of unique zombies a flying projectile can hit before despawning (1 = stops on first hit).
+@export_range(1, 64, 1) var pierce_count: int = 1
 
 @export_group("Beam")
 ## Base length of the beam/zap in local pixels when delivery_mode is BEAM or ZAP.
@@ -77,7 +79,8 @@ func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTr
 		return
 
 	apply_crowd_control_to_zombie(primary_target)
-	primary_target.take_damage(damage)
+	if damage > 0:
+		primary_target.take_damage(damage)
 	apply_dots_to_zombie(primary_target)
 
 	if splash_radius <= 0.0 or tree == null:
@@ -91,7 +94,8 @@ func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTr
 			continue
 		if hit_pos.distance_squared_to(nearby.get_target_position()) <= radius_sq:
 			apply_crowd_control_to_zombie(nearby)
-			nearby.take_damage(splash_dmg)
+			if splash_dmg > 0:
+				nearby.take_damage(splash_dmg)
 			apply_dots_to_zombie(nearby)
 
 

@@ -35,7 +35,7 @@ signal carried_item_changed(item: UpgradeItemData)
 @export var upgrade_pool: Array[UpgradeItemData] = [
 	preload("res://Resources/Turrets/turret_default.tres"),
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
-	preload("res://Resources/Turrets/turret_vauum.tres"),
+	preload("res://Resources/Turrets/turret_vacuum.tres"),
 	preload("res://Resources/Turrets/turret_flamethrower.tres"),
 	preload("res://Resources/Turrets/turret_pressure_washer.tres"),
 	preload("res://Resources/Turrets/turret_bug_zapper.tres"),

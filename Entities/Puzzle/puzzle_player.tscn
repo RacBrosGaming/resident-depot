@@ -901,9 +901,9 @@ script = ExtResource("1_script")
 shape = SubResource("CircleShape2D_foot")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1995224836]
-position = Vector2(0, -20)
+position = Vector2(0, -26)
 sprite_frames = SubResource("SpriteFrames_puzzle_player")
-animation = &"idle_down_0"
+animation = &"walk_left_1"
 
 [node name="Hitbox" type="Area2D" parent="." unique_id=348550325]
 collision_layer = 2
@@ -918,6 +918,6 @@ shape = SubResource("RectangleShape2D_hitbox")
 [node name="HurtAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=649709878]
 bus = &"SFX"
 
-[node name="WalkAudioPlayer" type="AudioStreamPlayer2D" parent="."]
+[node name="WalkAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=1044148823]
 stream = ExtResource("20_cart_sfx")
 bus = &"SFX"

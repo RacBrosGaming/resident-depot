@@ -10,6 +10,8 @@ var projectile_data: ProjectileData = null
 var _direction: Vector2 = Vector2.RIGHT
 var _speed: float = 0.0
 var _remaining_lifetime: float = 0.0
+var _remaining_hits: int = 1
+var _hit_zombie_ids: Dictionary = {}
 var _has_hit: bool = false
 var _elapsed_time: float = 0.0
 
@@ -25,10 +27,15 @@ func setup(data: ProjectileData, direction: Vector2, start_pos: Vector2) -> void
 	_direction = direction.normalized() if not direction.is_zero_approx() else Vector2.RIGHT
 	global_position = start_pos
 	rotation = _direction.angle()
+	_hit_zombie_ids.clear()
+	_has_hit = false
 
 	if projectile_data != null:
 		_speed = projectile_data.speed
 		_remaining_lifetime = projectile_data.max_lifetime
+		_remaining_hits = maxi(1, projectile_data.pierce_count)
+	else:
+		_remaining_hits = 1
 	_apply_visuals()
 
 
@@ -70,9 +77,16 @@ func _on_area_entered(area: Area2D) -> void:
 	if zombie == null or not is_instance_valid(zombie):
 		return
 
-	_has_hit = true
+	var zombie_id: int = zombie.get_instance_id()
+	if _hit_zombie_ids.has(zombie_id):
+		return
+	_hit_zombie_ids[zombie_id] = true
+
 	_apply_impact(zombie)
-	queue_free()
+	_remaining_hits -= 1
+	if _remaining_hits <= 0:
+		_has_hit = true
+		queue_free()
 
 
 func _apply_impact(primary_target: Zombie) -> void:

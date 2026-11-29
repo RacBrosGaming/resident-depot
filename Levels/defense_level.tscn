@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bapqw7hpq356r" path="res://Entities/Defense/defense_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" uid="uid://t8xwfkyw6hmm" path="res://Entities/Defense/defense_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://dnq6dedghl66s" path="res://Entities/Defense/upgrade_zone.tscn" id="4_upgrade_zone"]
-[ext_resource type="Resource" uid="uid://buklsi25i47kk" path="res://Resources/Turrets/turret_vauum.tres" id="5_7elo2"]
+[ext_resource type="Resource" uid="uid://buklsi25i47kk" path="res://Resources/Turrets/turret_vacuum.tres" id="5_7elo2"]
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="5_jrb4o"]
 [ext_resource type="Resource" uid="uid://b7isvayw15uag" path="res://Resources/Turrets/turret_sawblade.tres" id="6_7elo2"]
 [ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Turrets/turret_default.tres" id="6_bgg2u"]
