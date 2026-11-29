@@ -14,6 +14,8 @@ signal interact_requested(world_pos: Vector2)
 signal consumable_applied(upgrade: UpgradeItemData)
 ## Emitted when Break Mode is toggled on or off.
 signal break_mode_changed(active: bool)
+## Emitted when the player presses break outside Break Mode so DefenseLevel can pick up a nearby box or enter Break Mode.
+signal break_requested(world_pos: Vector2)
 ## Emitted in Break Mode when the player presses break or defense_attack so DefenseLevel can break a targeted turret.
 signal break_action_requested(world_pos: Vector2, from_attack_key: bool)
 
@@ -337,14 +339,14 @@ func _physics_process(delta: float) -> void:
 		interacted_this_frame = true
 
 	if _carried_display_item != null:
-		if not interacted_this_frame and Input.is_action_just_pressed(&"defense_attack"):
+		if not interacted_this_frame and (Input.is_action_just_pressed(&"defense_attack") or Input.is_action_just_pressed(&"break")):
 			interact_requested.emit(global_position)
 	else:
 		if Input.is_action_just_pressed(&"break"):
 			if _is_break_mode:
 				break_action_requested.emit(global_position, false)
 			else:
-				enter_break_mode()
+				break_requested.emit(global_position)
 		elif Input.is_action_just_pressed(&"defense_attack"):
 			if _is_break_mode:
 				break_action_requested.emit(global_position, true)

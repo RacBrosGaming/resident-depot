@@ -13,6 +13,11 @@ signal turret_broken(turret: Turret)
 const IDLE_RESET_DELAY: float = 0.5
 const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
 const ZAP_CHARGE_TINT: Color = Color(0.65, 1.35, 1.5, 1.0)
+const BREAK_REWARD_NONE_COLOR: Color = Color(0.75, 0.78, 0.82, 0.95)
+const BREAK_REWARD_HEAL_COLOR: Color = Color(0.38, 0.95, 0.5, 1.0)
+const BREAK_REWARD_MAX_COLOR: Color = Color(1.0, 0.86, 0.28, 1.0)
+const BREAK_BORDER_TARGETED_COLOR: Color = Color(1.0, 0.24, 0.24, 1.0)
+const BREAK_BORDER_IDLE_COLOR: Color = Color(1.0, 0.52, 0.28, 0.8)
 const BEAM_SCENE: PackedScene = preload("res://Entities/Defense/turret_beam.tscn")
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
@@ -32,6 +37,8 @@ const BEAM_SCENE: PackedScene = preload("res://Entities/Defense/turret_beam.tscn
 @onready var attack_component: TurretAttackComponent = $TurretAttackComponent
 @onready var focus_highlight: FocusHighlightComponent = $FocusHighlightComponent
 @onready var fire_audio_player: TurretAudioPlayer = $FireAudioPlayer
+@onready var break_ui_layer: Node2D = $UILayer
+@onready var break_reward_label: Label = $UILayer/BreakRewardLabel
 
 ## Logical top-left anchor grid cell where this turret is currently placed.
 var grid_cell: Vector2i = Vector2i(-1, -1)
@@ -50,11 +57,16 @@ var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
 var _idle_time: float = 0.0
 var _beam_nodes: Array[TurretBeam] = []
+var _base_break_stylebox: StyleBox = null
 
 
 func _ready() -> void:
 	if turret_beam != null:
 		_beam_nodes = [turret_beam]
+	if break_reward_label != null:
+		_base_break_stylebox = break_reward_label.get_theme_stylebox(&"normal")
+	if break_ui_layer != null:
+		break_ui_layer.visible = false
 	if Engine.is_editor_hint():
 		_connect_editor_signals(turret_data)
 		apply_turret_data(turret_data)
@@ -98,6 +110,55 @@ func is_large_turret() -> bool:
 	return fp.x * fp.y > 1
 
 
+## Computes the door HP / Max HP reward granted for breaking this turret at its current level and size.
+## Returns { "heal": int, "max_hp": int, "text": String }.
+func get_break_reward_info() -> Dictionary:
+	var mult: int = 2 if is_large_turret() else 1
+	match level:
+		2:
+			var amt: int = 1 * mult
+			return { "heal": amt, "max_hp": 0, "text": "+%d HP" % amt }
+		3:
+			var amt: int = 2 * mult
+			return { "heal": amt, "max_hp": 0, "text": "+%d HP" % amt }
+		4:
+			var amt: int = 3 * mult
+			return { "heal": amt, "max_hp": 0, "text": "+%d HP" % amt }
+		5:
+			var amt: int = 2 * mult
+			return { "heal": amt, "max_hp": amt, "text": "+%d MAX" % amt }
+		_:
+			return { "heal": 0, "max_hp": 0, "text": "+0 HP" }
+
+
+## Shows or hides the Break Mode reward overlay badge on this turret.
+func set_break_overlay_visible(visible_state: bool, is_targeted: bool = false) -> void:
+	if break_ui_layer == null or break_reward_label == null:
+		return
+	if _is_preview or _is_broken or not visible_state:
+		break_ui_layer.visible = false
+		return
+
+	var info: Dictionary = get_break_reward_info()
+	var heal_amt: int = int(info["heal"])
+	var max_amt: int = int(info["max_hp"])
+	break_reward_label.text = String(info["text"])
+
+	var text_color: Color = BREAK_REWARD_NONE_COLOR
+	if max_amt > 0:
+		text_color = BREAK_REWARD_MAX_COLOR
+	elif heal_amt > 0:
+		text_color = BREAK_REWARD_HEAL_COLOR
+	break_reward_label.add_theme_color_override(&"font_color", text_color)
+
+	if _base_break_stylebox is StyleBoxFlat:
+		var styled: StyleBoxFlat = _base_break_stylebox.duplicate() as StyleBoxFlat
+		styled.border_color = BREAK_BORDER_TARGETED_COLOR if is_targeted else BREAK_BORDER_IDLE_COLOR
+		break_reward_label.add_theme_stylebox_override(&"normal", styled)
+
+	break_ui_layer.visible = true
+
+
 ## Breaks/dismantles this turret, stopping active beams/SFX, emitting turret_broken, and freeing the node.
 func break_turret() -> void:
 	if _is_preview or _is_broken:
@@ -109,6 +170,8 @@ func break_turret() -> void:
 		fire_audio_player.stop_immediately(turret_data)
 	if focus_highlight != null:
 		focus_highlight.set_focused(false)
+	if break_ui_layer != null:
+		break_ui_layer.visible = false
 	turret_broken.emit(self)
 	queue_free()
 
