@@ -409,9 +409,10 @@ func _process_zap_turret(delta: float, origin: Vector2) -> void:
 		return
 
 	var proj_data: ProjectileData = turret_data.projectile_data
-	var max_hold: float = proj_data.zap_max_hold_delay
-	var sense_margin: float = proj_data.zap_sense_margin
-	if max_hold <= 0.0 or sense_margin <= 0.0:
+	var min_charge: float = maxf(0.0, proj_data.zap_min_charge_time)
+	var max_hold: float = maxf(min_charge, proj_data.zap_max_hold_delay)
+	var sense_margin: float = maxf(0.0, proj_data.zap_sense_margin)
+	if max_hold <= 0.0:
 		_fire_zap_burst(origin, zap_targets)
 		attack_component.consume_cooldown()
 		_reset_zap_charge()
@@ -438,11 +439,12 @@ func _process_zap_turret(delta: float, origin: Vector2) -> void:
 		if dist <= zap_range:
 			if had_prev and dist >= zap_range - ZAP_EXIT_SAFETY_MARGIN and dist > prev_dist:
 				any_exiting = true
-		else:
+		elif sense_margin > 0.0:
 			if not had_prev or dist <= prev_dist + 0.5:
 				has_approaching = true
 
-	if any_exiting or not has_approaching or _zap_hold_elapsed >= max_hold:
+	var reached_min_charge: bool = _zap_hold_elapsed >= min_charge
+	if any_exiting or _zap_hold_elapsed >= max_hold or (reached_min_charge and not has_approaching):
 		_fire_zap_burst(origin, zap_targets)
 		attack_component.consume_cooldown()
 		_reset_zap_charge()

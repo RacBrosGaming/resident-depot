@@ -44,7 +44,7 @@ animation_fps = 3.0
 [resource]
 script = ExtResource("5_turret")
 fire_cooldown = 1.1
-detection_range = 48.0
+detection_range = 56.0
 projectile_data = ExtResource("4_bullet")
 level_upgrades = Array[ExtResource("3_level")]([SubResource("Resource_lv2"), SubResource("Resource_lv3"), SubResource("Resource_lv4"), SubResource("Resource_lv5")])
 top_visuals = SubResource("Resource_top")

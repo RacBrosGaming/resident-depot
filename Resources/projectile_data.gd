@@ -30,6 +30,8 @@ enum DeliveryMode {
 @export_range(4.0, 96.0, 2.0) var beam_width: float = 20.0
 ## Frame index where the looping portion of an animated beam starts (frames before this play once on ignite).
 @export_range(0, 64, 1) var beam_loop_start_frame: int = 0
+## Minimum seconds a ZAP turret charges up before firing when targets enter range (0 = no mandatory windup).
+@export_range(0.0, 2.0, 0.05) var zap_min_charge_time: float = 0.25
 ## Maximum seconds a ZAP turret holds its burst while waiting for nearby zombies to enter range (0 = fire immediately).
 @export_range(0.0, 2.0, 0.05) var zap_max_hold_delay: float = 0.4
 ## Extra radius in pixels beyond detection_range scanned for approaching zombies during ZAP hold.
