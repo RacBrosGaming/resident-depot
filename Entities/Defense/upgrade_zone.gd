@@ -34,7 +34,6 @@ signal upgrade_evicted(cell: Vector2i, item: UpgradeItemData)
 		if Engine.is_editor_hint() and is_node_ready():
 			_refresh_editor_preview()
 
-@onready var zone_sprite: Sprite2D = $ZoneSprite
 @onready var pickups_container: Node2D = $Pickups
 
 var _defense_grid: DefenseGrid = null

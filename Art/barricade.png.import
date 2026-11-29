@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjo85bje6pq0a"
-path="res://.godot/imported/placeholder-upgrade-zone-96x48.svg-0581678dd0a1c1d4c3dbbaf383cf48cf.ctex"
+uid="uid://d0tf2ogeceos4"
+path="res://.godot/imported/barricade.png-082c9524279f176b5287bde8efc0e7df.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-upgrade-zone-96x48.svg"
-dest_files=["res://.godot/imported/placeholder-upgrade-zone-96x48.svg-0581678dd0a1c1d4c3dbbaf383cf48cf.ctex"]
+source_file="res://Art/barricade.png"
+dest_files=["res://.godot/imported/barricade.png-082c9524279f176b5287bde8efc0e7df.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -159,6 +159,7 @@ const TEX_OBSTACLE_BARREL: Texture2D = preload("res://Art/Obstacles/obstacle_bar
 const TEX_OBSTACLE_BARREL_YELLOW: Texture2D = preload("res://Art/Obstacles/obstacle_barrel_yellow.png")
 const TEX_OBSTACLE_TOOLBOX: Texture2D = preload("res://Art/Obstacles/obstacle_toolbox.png")
 const TEX_OBSTACLE_BOX: Texture2D = preload("res://Art/Obstacles/obstacle_box.png")
+const TEX_BARRICADE: Texture2D = preload("res://Art/barricade.png")
 
 ## Maps a 4-bit cardinal AStar connection mask (N=1, E=2, S=4, W=8) to its exact
 ## atlas coordinate in the 12x4 PuzzlePathAutotile sheet so non-connected adjacent cells keep walls.
@@ -615,27 +616,21 @@ func _draw_obstacle_list(canvas: CanvasItem, entries: Array[Dictionary]) -> void
 		var flip_h: bool = bool(entry.get("flip_h", false))
 		if tex == null:
 			continue
-		var draw_pos: Vector2 = grid_offset + Vector2(float(cell.x) * tile_f, float(cell.y) * tile_f)
+		var draw_offset: Vector2 = entry.get("draw_offset", Vector2.ZERO) as Vector2
+		var scale_factor: float = GridConfig.get_shared().get_entity_scale_factor(cell_size)
+		var draw_pos: Vector2 = grid_offset + Vector2(float(cell.x) * tile_f, float(cell.y) * tile_f) + draw_offset * scale_factor
 		var draw_size: Vector2 = Vector2(float(fp.x) * tile_f, float(fp.y) * tile_f)
 		if flip_h:
-			canvas.draw_texture_rect_region(tex, Rect2(Vector2(draw_pos.x + draw_size.x, draw_pos.y), Vector2(-draw_size.x, draw_size.y)), region)
+			canvas.draw_texture_rect_region(tex, Rect2(draw_pos, Vector2(-draw_size.x, draw_size.y)), region)
 		else:
 			canvas.draw_texture_rect_region(tex, Rect2(draw_pos, draw_size), region)
 
 
-## Places random store objects or combinations of objects from _get_obstacle_tiers() across
-## the entrance of every inactive branch so both entrance cells are completely blocked,
-## staying strictly inside the blocked branch's 3x2 / 2x3 entrance zone.
+## Places a 2x2 (48x48) barricade.png cart flush across the entrance of every inactive branch,
+## extending strictly into the blocked branch so it never overhangs the open corridor.
 func _rebuild_barricades() -> void:
 	placed_barricades.clear()
 	var open_branches: Dictionary = _get_open_branches()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = _barricade_seed
-
-	var all_defs: Array[Dictionary] = []
-	for tier: Array in _get_obstacle_tiers():
-		for def_variant: Variant in tier:
-			all_defs.append(def_variant as Dictionary)
 
 	for b_idx: int in range(branches.size()):
 		if open_branches.has(b_idx):
@@ -646,43 +641,26 @@ func _rebuild_barricades() -> void:
 		if entrance.size() < 2 or macro_cells.is_empty():
 			continue
 
-		# Build the 6-cell entrance zone strictly inside this blocked branch (2 bridge + first 2x2 macro block).
-		var avail_cells: Dictionary = {}
-		for c: Vector2i in entrance:
-			avail_cells[c] = true
-		for c: Vector2i in _macro_to_cells(macro_cells[0]):
-			avail_cells[c] = true
+		var junction: Vector2i = branch["junction_macro"]
+		var dir: Vector2i = macro_cells[0] - junction
+		var c0: Vector2i = entrance[0]
+		var c1: Vector2i = entrance[1]
+		var base_origin: Vector2i = Vector2i(mini(c0.x, c1.x), mini(c0.y, c1.y))
 
-		# Keep placing random fitting objects until both entrance cells are covered.
-		for target_cell: Vector2i in entrance:
-			if not avail_cells.has(target_cell):
-				continue
-			var candidates: Array[Dictionary] = []
-			for def: Dictionary in all_defs:
-				var rel_cells: Array[Vector2i] = _get_obstacle_relative_cells(def)
-				# Try every placement of this object whose relative cell covers target_cell.
-				for rel: Vector2i in rel_cells:
-					var origin: Vector2i = target_cell - rel
-					if _can_place_obstacle(origin, rel_cells, avail_cells):
-						candidates.append({
-							"origin": origin,
-							"def": def,
-							"rel_cells": rel_cells,
-						})
-			if candidates.is_empty():
-				continue
-			var pick: Dictionary = candidates[rng.randi_range(0, candidates.size() - 1)]
-			var origin: Vector2i = pick["origin"]
-			var def: Dictionary = pick["def"]
-			var rel_cells: Array[Vector2i] = pick["rel_cells"]
-			_mark_obstacle_cells(origin, rel_cells, avail_cells)
-			placed_barricades.append({
-				"cell": origin,
-				"footprint": def["footprint"],
-				"flip_h": bool(def.get("flip_h", false)),
-				"texture": def["texture"],
-				"region": def["region"],
-			})
+		var origin: Vector2i = base_origin
+		if dir.x < 0:
+			origin.x -= 1
+		elif dir.y < 0:
+			origin.y -= 1
+
+		placed_barricades.append({
+			"cell": origin,
+			"footprint": Vector2i(2, 2),
+			"flip_h": dir.x < 0,
+			"draw_offset": Vector2(0.0, -6.0),
+			"texture": TEX_BARRICADE,
+			"region": Rect2(0, 0, 48, 48),
+		})
 
 
 func _rebuild_astar_graph() -> void:

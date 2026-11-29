@@ -1,17 +1,24 @@
 [gd_scene format=3 uid="uid://dnq6dedghl66s"]
 
 [ext_resource type="Script" uid="uid://cbghwj5vdohym" path="res://Entities/Defense/upgrade_zone.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bjo85bje6pq0a" path="res://Art/placeholder-upgrade-zone-96x48.svg" id="2_sprite"]
+[ext_resource type="Texture2D" uid="uid://7rdbftnpfild" path="res://Art/pallet-boxes.png" id="2_cpjn0"]
 
 [node name="UpgradeZone" type="Node2D" unique_id=1774873170]
 y_sort_enabled = true
 script = ExtResource("1_script")
-zone_label = "UPGRADES"
 
 [node name="ZoneSprite" type="Sprite2D" parent="." unique_id=1666965504]
 z_index = -1
-texture = ExtResource("2_sprite")
+position = Vector2(-3, -3)
+texture = ExtResource("2_cpjn0")
 centered = false
+
+[node name="ZoneSprite2" type="Sprite2D" parent="." unique_id=1889810093]
+z_index = -1
+position = Vector2(51, -3)
+texture = ExtResource("2_cpjn0")
+centered = false
+flip_h = true
 
 [node name="Pickups" type="Node2D" parent="." unique_id=2115077776]
 y_sort_enabled = true
