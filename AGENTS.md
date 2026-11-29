@@ -32,7 +32,7 @@ Co-locate `.tscn` and `.gd` together — do not split into separate `Scenes/` an
 Read the relevant doc before modifying a subsystem, and **keep the matching `Docs/*.md` file updated whenever architecture, scenes, signals, or resources change**:
 
 - [Docs/defense.md](Docs/defense.md) — Defense side (`DefenseLevel`, `DefenseGrid`, `DefensePlayer`, `DefenseTrap`, `DeliveryPickup`, `DefenseDoor`, `Turret`, `TurretProjectile`, `Zombie`)
-- [Docs/puzzle.md](Docs/puzzle.md) — Puzzle side (`PuzzleLevel`, `PuzzleGrid` winding path / 4 branches / lights-out dimming / store obstacles, `PuzzlePlayer`, `UpgradeBox`, `PuzzleZombie`)
+- [Docs/puzzle.md](Docs/puzzle.md) — Puzzle side (`PuzzleLevel`, `PuzzleGrid` 2-wide winding path / 4 branches / junk entrance barricades / store obstacles, `PuzzlePlayer`, `PuzzleZombie`)
 - [Docs/upgrades.md](Docs/upgrades.md) — Cross-mode `GameEvents` bus, `SpriteVisualData`, `UpgradeItemData` hierarchy, presets, and end-to-end delivery flow
 
 ### Core Architectural Invariants

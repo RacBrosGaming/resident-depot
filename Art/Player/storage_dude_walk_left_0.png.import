@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://catecrkggbv7r"
-path="res://.godot/imported/employee_idle_down.png-99cee71b74fd0062d5324dfcf2b274b0.ctex"
+uid="uid://nuv3poomoqt"
+path="res://.godot/imported/storage_dude_walk_left_0.png-ef4be57c7a2385490bb8d2d53e6922e7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/employee_idle_down.png"
-dest_files=["res://.godot/imported/employee_idle_down.png-99cee71b74fd0062d5324dfcf2b274b0.ctex"]
+source_file="res://Art/Player/storage_dude_walk_left_0.png"
+dest_files=["res://.godot/imported/storage_dude_walk_left_0.png-ef4be57c7a2385490bb8d2d53e6922e7.ctex"]
 
 [params]
 

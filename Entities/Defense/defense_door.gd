@@ -141,7 +141,7 @@ func _is_zombie_area(area: Area2D) -> bool:
 	if area == null:
 		return false
 	var parent_node: Node = area.get_parent()
-	return parent_node is Zombie or parent_node is PuzzleZombie or parent_node is UpgradeBox
+	return parent_node is Zombie or parent_node is PuzzleZombie or parent_node is PuzzlePlayer
 
 
 func _has_nearby_zombies() -> bool:

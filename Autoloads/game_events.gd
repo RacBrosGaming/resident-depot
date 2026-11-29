@@ -10,7 +10,11 @@ signal zombie_escaped()
 ## DefenseLevel listens to this signal and spawns those exact upgrade boxes in the bottom staging rows.
 signal upgrades_delivered(items: Array[UpgradeItemData])
 
-## Emitted when a PuzzleZombie catches the PuzzlePlayer at the start tile, ending the game.
+## Emitted when a PuzzleZombie makes contact with PuzzlePlayer (the zombie is killed on contact).
+## Game listens to this signal to track hits or trigger game over.
+signal puzzle_player_hit()
+
+## Emitted when the game ends.
 signal game_over()
 
 ## Emitted whenever a synced door channel transitions between closed (false) and open (true).

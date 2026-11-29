@@ -3,7 +3,7 @@ class_name UpgradePickup
 extends Node2D
 ## Shared world-space upgrade pickup crate used on both sides:
 ## - DefenseLevel: delivered into the bottom 2 staging rows (or manually placed in the editor).
-## - PuzzleGrid: spawned on lit dead-end branch tips until collected by UpgradeBox.
+## - PuzzleGrid: spawned on lit dead-end branch tips until collected by PuzzlePlayer.
 
 ## Logical grid cell where this pickup is staged.
 var grid_cell: Vector2i = Vector2i(-1, -1)

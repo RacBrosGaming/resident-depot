@@ -8,7 +8,8 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 - `signal zombie_escaped()` — emitted by `DefenseLevel` when a zombie exits; `PuzzleLevel` spawns a `PuzzleZombie` at `ExitDoor`.
 - `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `UpgradePickup` crates in the bottom `4×2` staging zones.
-- `signal game_over()` — emitted by `PuzzleLevel` when a `PuzzleZombie` catches `PuzzlePlayer` at the start cell.
+- `signal puzzle_player_hit()` — emitted by `PuzzleLevel` when a `PuzzleZombie` contacts `PuzzlePlayer` (zombie is killed on contact); `Game` (`Levels/game.gd`) listens to handle shared hit/game-over logic.
+- `signal game_over()` — emitted when the game ends; `PuzzleLevel` disables player movement and freezes active `PuzzleZombie`s.
 - `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
 
 ## Shared Visual Resource (`SpriteVisualData`)

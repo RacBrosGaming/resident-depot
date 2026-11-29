@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wvdb48pw72u7"
-path="res://.godot/imported/placeholder-puzzle-player-24x48.svg-d99de32f122a42ff8ea4d175612c58e8.ctex"
+uid="uid://bsvawoibarw10"
+path="res://.godot/imported/storage_dude_walk_down_3.png-edd872524b8c18ea8611b1faf23730d9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/placeholder-puzzle-player-24x48.svg"
-dest_files=["res://.godot/imported/placeholder-puzzle-player-24x48.svg-d99de32f122a42ff8ea4d175612c58e8.ctex"]
+source_file="res://Art/Player/storage_dude_walk_down_3.png"
+dest_files=["res://.godot/imported/storage_dude_walk_down_3.png-edd872524b8c18ea8611b1faf23730d9.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

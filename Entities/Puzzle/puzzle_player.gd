@@ -1,127 +1,107 @@
 class_name PuzzlePlayer
-extends Node2D
-## Puzzle-side player entity (32x64 sprite anchored to a 32x32 feet footprint).
-## Reads puzzle movement input and emits move_requested upward for the level to validate.
-
-## Emitted when the player inputs a cardinal step direction on the puzzle grid.
-signal move_requested(direction: Vector2i)
-## Emitted when the player finishes stepping onto a new grid cell.
-signal step_completed(new_cell: Vector2i)
+extends CharacterBody2D
+## Combined puzzle-side player and upgrade cart entity.
+## Moves freely along 2-wide aisles via CharacterBody2D (8-way normalized input while held)
+## and switches cart animations based on carried upgrade count (0..4).
 
 const ACTION_UP: StringName = &"puzzle_up"
 const ACTION_DOWN: StringName = &"puzzle_down"
 const ACTION_LEFT: StringName = &"puzzle_left"
 const ACTION_RIGHT: StringName = &"puzzle_right"
+const MAX_VISUAL_UPGRADES: int = 4
 
-@onready var grid_movement: GridMovementComponent = $GridMovementComponent
+@export_group("Movement")
+## Top-down walking speed in pixels per second (diagonals are normalized).
+@export_range(20.0, 250.0, 5.0) var move_speed: float = 95.0
+
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
-## Last non-zero cardinal direction the player faced.
-var facing_direction: Vector2i = Vector2i.DOWN
+## Last non-zero movement direction (snapped to cardinal axis for sprite facing).
+var facing_direction: Vector2 = Vector2.DOWN
+## Number of upgrades currently stacked on the cart (0..4 visual variants).
+var carried_upgrade_count: int = 0
 
-var _occlusion_tween: Tween = null
+var _movement_enabled: bool = true
+var _hit_tween: Tween = null
 
 
 func _ready() -> void:
-	grid_movement.move_finished.connect(_on_grid_move_finished)
+	motion_mode = MOTION_MODE_FLOATING
 	_update_animation(false)
 
 
-## Fades the player slightly when standing directly south of the upgrade box so the box stays visible.
-func set_occluding_box(occluding: bool) -> void:
-	var target_alpha: float = 0.55 if occluding else 1.0
-	if is_equal_approx(sprite.modulate.a, target_alpha):
-		return
-	if _occlusion_tween != null and _occlusion_tween.is_valid():
-		_occlusion_tween.kill()
-	_occlusion_tween = create_tween()
-	_occlusion_tween.tween_property(sprite, ^"modulate:a", target_alpha, 0.1)
-
-
-func _process(_delta: float) -> void:
-	if grid_movement.is_moving:
+func _physics_process(_delta: float) -> void:
+	if not _movement_enabled:
+		velocity = Vector2.ZERO
+		_update_animation(false)
 		return
 
-	var direction: Vector2i = _read_cardinal_input()
-	if direction == Vector2i.ZERO:
+	var input_dir: Vector2 = Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
+	velocity = input_dir * move_speed
+	move_and_slide()
+
+	var moving: bool = input_dir.length_squared() > 0.001
+	if moving:
+		facing_direction = input_dir.normalized()
+	_update_animation(moving)
+
+
+## Enables or disables player movement (e.g. during game over).
+func set_movement_enabled(enabled: bool) -> void:
+	_movement_enabled = enabled
+	if not _movement_enabled:
+		velocity = Vector2.ZERO
+		_update_animation(false)
+
+
+## Updates the number of carried upgrades displayed on the cart (0..4) and refreshes the sprite animation.
+func set_carried_upgrade_count(count: int) -> void:
+	var clamped: int = clampi(count, 0, MAX_VISUAL_UPGRADES)
+	if carried_upgrade_count == clamped:
 		return
+	carried_upgrade_count = clamped
+	_update_animation(velocity.length_squared() > 0.001)
 
-	facing_direction = direction
+
+## Plays a brief red flash when a PuzzleZombie hits the player.
+func play_hit_feedback() -> void:
+	if _hit_tween != null and _hit_tween.is_valid():
+		_hit_tween.kill()
+	sprite.modulate = Color(1.0, 0.35, 0.35, 1.0)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(sprite, ^"modulate", Color.WHITE, 0.2)
+
+
+## Clears velocity, resets carried cart visuals, and snaps to the specified world position.
+func reset_to_position(world_pos: Vector2) -> void:
+	if _hit_tween != null and _hit_tween.is_valid():
+		_hit_tween.kill()
+	sprite.modulate = Color.WHITE
+	velocity = Vector2.ZERO
+	carried_upgrade_count = 0
+	position = world_pos
 	_update_animation(false)
-	if move_requested.get_connections().is_empty():
-		move_in_direction(direction)
-	else:
-		move_requested.emit(direction)
-
-
-## Returns the player's current logical grid cell.
-func get_grid_position() -> Vector2i:
-	return grid_movement.grid_position
-
-
-## Returns true while the player is tweening between grid cells.
-func is_moving() -> bool:
-	return grid_movement.is_moving
-
-
-## Immediately places the player at the specified logical grid cell.
-func set_grid_position(cell: Vector2i) -> void:
-	grid_movement.snap_to_cell(cell)
-	_update_animation(false)
-
-
-## Smoothly moves the player to the specified logical grid cell.
-func move_to_cell(target_cell: Vector2i) -> bool:
-	var direction: Vector2i = target_cell - grid_movement.grid_position
-	if direction != Vector2i.ZERO:
-		facing_direction = direction
-	var started: bool = grid_movement.move_to_cell(target_cell)
-	_update_animation(started)
-	return started
-
-
-## Executes a validated cardinal grid step.
-func move_in_direction(direction: Vector2i) -> bool:
-	if direction == Vector2i.ZERO:
-		return false
-	facing_direction = direction
-	var started: bool = grid_movement.move_by(direction)
-	_update_animation(started)
-	return started
-
-
-func _read_cardinal_input() -> Vector2i:
-	# Trigger one move check per discrete key press so held keys do not cause accidental damage at turns.
-	if Input.is_action_just_pressed(ACTION_UP):
-		return Vector2i.UP
-	if Input.is_action_just_pressed(ACTION_DOWN):
-		return Vector2i.DOWN
-	if Input.is_action_just_pressed(ACTION_LEFT):
-		return Vector2i.LEFT
-	if Input.is_action_just_pressed(ACTION_RIGHT):
-		return Vector2i.RIGHT
-	return Vector2i.ZERO
-
-
-func _on_grid_move_finished(new_cell: Vector2i) -> void:
-	_update_animation(false)
-	step_completed.emit(new_cell)
 
 
 func _update_animation(moving: bool) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
 
-	var anim_name: StringName
-	if absi(facing_direction.x) > absi(facing_direction.y):
-		anim_name = &"walk_left" if moving else &"idle_left"
-		sprite.flip_h = facing_direction.x > 0
+	var base_name: String
+	if absf(facing_direction.x) > absf(facing_direction.y):
+		base_name = "walk_left" if moving else "idle_left"
+		sprite.flip_h = facing_direction.x > 0.0
 	else:
 		sprite.flip_h = false
-		if facing_direction.y < 0:
-			anim_name = &"walk_up" if moving else &"idle_up"
+		if facing_direction.y < 0.0:
+			base_name = "walk_up" if moving else "idle_up"
 		else:
-			anim_name = &"walk_down" if moving else &"idle_down"
+			base_name = "walk_down" if moving else "idle_down"
+
+	var tier: int = clampi(carried_upgrade_count, 0, MAX_VISUAL_UPGRADES)
+	var anim_name: StringName = StringName("%s_%d" % [base_name, tier])
+	if not sprite.sprite_frames.has_animation(anim_name):
+		anim_name = StringName(base_name)
 
 	if sprite.sprite_frames.has_animation(anim_name) and (sprite.animation != anim_name or not sprite.is_playing()):
 		sprite.play(anim_name)

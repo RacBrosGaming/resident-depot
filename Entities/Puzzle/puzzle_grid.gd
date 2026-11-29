@@ -107,7 +107,6 @@ var top_wall_rows: int:
 
 @onready var floor_layer: TileMapLayer = $FloorLayer
 @onready var path_layer: TileMapLayer = $PathLayer
-@onready var dim_path_layer: TileMapLayer = get_node_or_null(^"DimPathLayer") as TileMapLayer
 @onready var obstacle_drawer: Node2D = get_node_or_null(^"ObstacleDrawer") as Node2D
 @onready var exit_door: DefenseDoor = get_node_or_null(^"ExitDoor") as DefenseDoor
 
@@ -122,20 +121,29 @@ var half_viewport_size: Vector2i = Vector2i(312, 360)
 
 ## AStar2D navigation graph containing only valid path cells and their explicit corridor connections.
 var astar: AStar2D = AStar2D.new()
-## Ordered cells of the main path from bottom start to top-center door.
+## Ordered walkable cells of the main path (2-wide corridors + top-center door cell).
 var main_path: Array[Vector2i] = []
-## Dead-end branches: each entry is
-## { "junction_index": int, "junction_cell": Vector2i, "parent_branch": int, "parent_cell_index": int, "cells": Array[Vector2i] }.
+## Dead-end 2-wide branches: each entry is
+## { "junction_macro": Vector2i, "parent_branch": int, "parent_cell_index": int, "tip_macro": Vector2i, "tip_cells": Array[Vector2i], "cells": Array[Vector2i] }.
 var branches: Array[Dictionary] = []
 ## Placed store obstacles filling empty playable tiles:
 ## each entry is { "cell": Vector2i, "footprint": Vector2i, "texture": Texture2D, "region": Rect2 }.
 var placed_obstacles: Array[Dictionary] = []
+## Junk barricades blocking the 2-cell entrances of inactive branches (drawn at full brightness).
+var placed_barricades: Array[Dictionary] = []
 
+var _main_macro_path: Array[Vector2i] = []
+var _start_macro_cell: Vector2i = Vector2i.ZERO
+var _wall_colliders_body: StaticBody2D = null
+var _barricade_drawer: Node2D = null
 var _has_upgrade_visual_state: bool = false
 ## Map of branch_index -> UpgradeItemData for branch tips that still hold an uncollected upgrade.
 var _available_branch_items: Dictionary = {}
+## Set of branch_index -> true for branches that are active (open) on the current puzzle run.
+var _active_branch_set: Dictionary = {}
 var _branch_pickups_container: Node2D = null
 var _branch_pickups: Dictionary = {}
+var _barricade_seed: int = 1
 
 ## Default accent color for branch upgrade indicators (also referenced by PuzzleLevel).
 const COLOR_BRANCH_TIP: Color = Color(0.92, 0.68, 0.22, 1.0)
@@ -183,6 +191,7 @@ const CARDINAL_DIRECTIONS: Array[Vector2i] = [
 
 func _ready() -> void:
 	_bind_obstacle_drawer()
+	_ensure_barricade_drawer()
 	_ensure_branch_pickups_container()
 	var cfg: GridConfig = GridConfig.get_shared()
 	if not cfg.changed.is_connected(regenerate):
@@ -201,9 +210,9 @@ func configure_difficulty(
 	regenerate()
 
 
-## Returns the number of steps required to push the box from start to the door along the main path.
+## Returns the number of steps required to move from start to the door along the main path.
 func get_main_path_step_count() -> int:
-	return maxi(0, main_path.size() - 2)
+	return maxi(0, main_path.size() - 1)
 
 
 ## Generates a fresh main path, dead-end branches, store obstacles, and rebuilds AStar2D and TileMaps.
@@ -222,30 +231,41 @@ func regenerate(override_seed: int = -1) -> void:
 		rng.randomize()
 
 	var best_main_path: Array[Vector2i] = []
+	var best_main_macro: Array[Vector2i] = []
+	var best_start_macro: Vector2i = Vector2i.ZERO
 	var best_branches: Array[Dictionary] = []
 	var best_occupied: Dictionary = {}
 
 	for _attempt: int in range(MAX_GENERATION_ATTEMPTS):
 		var occupied: Dictionary = {}
-		var cand_main: Array[Vector2i] = _generate_main_path(rng, occupied)
+		var used_macro: Dictionary = {}
+		var cand_main: Array[Vector2i] = _generate_main_path(rng, occupied, used_macro)
 		main_path = cand_main
-		var cand_branches: Array[Dictionary] = _generate_branches(rng, occupied)
+		var cand_branches: Array[Dictionary] = _generate_branches(rng, occupied, used_macro)
 
 		if best_main_path.is_empty() or cand_branches.size() > best_branches.size():
 			best_main_path = cand_main
+			best_main_macro = _main_macro_path.duplicate()
+			best_start_macro = _start_macro_cell
 			best_branches = cand_branches
 			best_occupied = occupied
 		if cand_branches.size() >= branch_count:
 			break
 
 	main_path = best_main_path
+	_main_macro_path = best_main_macro
+	_start_macro_cell = best_start_macro
 	branches = best_branches
+	_barricade_seed = rng.randi()
 	placed_obstacles = _generate_obstacles(rng, best_occupied) if fill_obstacles else []
 
+	_rebuild_barricades()
 	_rebuild_astar_graph()
+	_rebuild_wall_colliders()
 	_rebuild_tilemaps()
 	_sync_exit_door()
 	_redraw_obstacles()
+	_redraw_barricades()
 	_sync_branch_pickups()
 
 
@@ -270,11 +290,23 @@ func get_playable_rect() -> Rect2i:
 	return Rect2i(border_tiles, border_tiles + top_wall_rows, playable_columns, playable_rows)
 
 
-## Updates which branch tips still hold uncollected upgrades (branch_index -> UpgradeItemData).
-func set_upgrade_visual_state(available_branch_items: Dictionary) -> void:
+## Updates which branch tips hold uncollected upgrades (branch_index -> UpgradeItemData)
+## and which branches are active (open) for the current puzzle run.
+## Inactive branches have their 2-cell entrances blocked off with junk barricades.
+func set_upgrade_visual_state(available_branch_items: Dictionary, active_branch_indices: Array[int] = []) -> void:
 	_has_upgrade_visual_state = true
 	_available_branch_items = available_branch_items.duplicate()
-	_rebuild_path_layers()
+	_active_branch_set.clear()
+	if not active_branch_indices.is_empty():
+		for b_idx: int in active_branch_indices:
+			_active_branch_set[b_idx] = true
+	else:
+		for key_variant: Variant in available_branch_items.keys():
+			_active_branch_set[int(key_variant)] = true
+	_rebuild_barricades()
+	_rebuild_astar_graph()
+	_rebuild_wall_colliders()
+	_redraw_barricades()
 	_sync_branch_pickups()
 
 
@@ -292,6 +324,44 @@ func id_to_cell(point_id: int) -> Vector2i:
 func cell_to_world(cell: Vector2i) -> Vector2:
 	var half_cell: float = float(cell_size) * 0.5
 	return grid_offset + Vector2(float(cell.x * cell_size) + half_cell, float(cell.y * cell_size) + half_cell)
+
+
+## Converts a world-space position to its containing logical grid cell coordinate.
+func world_to_cell(world_pos: Vector2) -> Vector2i:
+	var active_size: float = maxf(1.0, float(cell_size))
+	var local_pos: Vector2 = world_pos - grid_offset
+	return Vector2i(
+		int(floor(local_pos.x / active_size)),
+		int(floor(local_pos.y / active_size))
+	)
+
+
+## Returns the world-space center of a 2x2 macro-cell block.
+func macro_to_world_center(macro_cell: Vector2i) -> Vector2:
+	var playable: Rect2i = get_playable_rect()
+	var x0: int = playable.position.x + macro_cell.x * 3
+	var y0: int = playable.position.y + macro_cell.y * 3
+	return grid_offset + Vector2(float(x0 + 1) * float(cell_size), float(y0 + 1) * float(cell_size))
+
+
+## Returns the starting world-space center of the player's 2x2 starting alcove.
+func get_start_world_position() -> Vector2:
+	if _main_macro_path.is_empty():
+		return cell_to_world(get_start_player_cell())
+	return macro_to_world_center(_start_macro_cell)
+
+
+## Returns the world-space center of the given branch's 2x2 dead-end tip block.
+func get_branch_tip_world_position(branch_index: int) -> Vector2:
+	if branch_index < 0 or branch_index >= branches.size():
+		return Vector2.ZERO
+	var branch: Dictionary = branches[branch_index]
+	if branch.has("tip_macro"):
+		return macro_to_world_center(branch["tip_macro"] as Vector2i)
+	var branch_cells: Array[Vector2i] = branch["cells"]
+	if not branch_cells.is_empty():
+		return cell_to_world(branch_cells[branch_cells.size() - 1])
+	return Vector2.ZERO
 
 
 ## Returns true if the given cell exists on the puzzle path graph.
@@ -338,13 +408,6 @@ func get_start_player_cell() -> Vector2i:
 	return main_path[0]
 
 
-## Returns the starting cell for the upgrade box (1 cell ahead of the player).
-func get_start_box_cell() -> Vector2i:
-	if main_path.size() < 2:
-		return get_start_player_cell() + Vector2i.UP
-	return main_path[1]
-
-
 ## Returns the top-center door cell at the end of the main path.
 func get_door_cell() -> Vector2i:
 	if main_path.is_empty():
@@ -372,32 +435,13 @@ func get_main_path_index(cell: Vector2i) -> int:
 	return main_path.find(cell)
 
 
-## Returns the branch index if cell is the dead-end tip of a branch, or -1 otherwise.
+## Returns the branch index if cell is inside the dead-end 2x2 tip of a branch, or -1 otherwise.
 func get_branch_at_tip(cell: Vector2i) -> int:
 	for i: int in range(branches.size()):
-		var branch_cells: Array[Vector2i] = branches[i]["cells"]
-		if not branch_cells.is_empty() and branch_cells[branch_cells.size() - 1] == cell:
+		var tip_cells: Array[Vector2i] = branches[i].get("tip_cells", []) as Array[Vector2i]
+		if tip_cells.has(cell):
 			return i
 	return -1
-
-
-## Returns the next cell closer to the start behind player_cell (excluding box_cell),
-## or Vector2i(-1, -1) if no backtrack tile exists behind the player.
-func get_backtrack_cell_behind(player_cell: Vector2i, box_cell: Vector2i) -> Vector2i:
-	var start_cell: Vector2i = get_start_player_cell()
-	if player_cell == start_cell:
-		return Vector2i(-1, -1)
-
-	var path_to_start: Array[Vector2i] = find_cell_path(player_cell, start_cell)
-	if path_to_start.size() >= 2 and path_to_start[1] != box_cell:
-		return path_to_start[1]
-
-	# Fallback to any connected neighbor other than box_cell.
-	var neighbors: Array[Vector2i] = get_connected_neighbors(player_cell)
-	for neighbor: Vector2i in neighbors:
-		if neighbor != box_cell:
-			return neighbor
-	return Vector2i(-1, -1)
 
 
 ## Draws placed store obstacles filling non-path playable cells.
@@ -476,7 +520,7 @@ func _sync_branch_pickups() -> void:
 		var should_show: bool = false
 		if not branch_cells.is_empty():
 			if _has_upgrade_visual_state:
-				should_show = _is_branch_lit(b_idx)
+				should_show = _available_branch_items.get(b_idx, null) != null
 			else:
 				should_show = Engine.is_editor_hint() and b_idx == 0
 
@@ -488,9 +532,10 @@ func _sync_branch_pickups() -> void:
 					old_pickup.queue_free()
 			continue
 
-		var tip_cell: Vector2i = branch_cells[branch_cells.size() - 1]
+		var tip_cells: Array[Vector2i] = branches[b_idx].get("tip_cells", []) as Array[Vector2i]
+		var tip_cell: Vector2i = tip_cells[0] if not tip_cells.is_empty() else branch_cells[branch_cells.size() - 1]
 		var tip_item: UpgradeItemData = _available_branch_items.get(b_idx, null) as UpgradeItemData
-		var world_pos: Vector2 = cell_to_world(tip_cell)
+		var world_pos: Vector2 = get_branch_tip_world_position(b_idx)
 
 		if _branch_pickups.has(b_idx):
 			var current: UpgradePickup = _branch_pickups[b_idx] as UpgradePickup
@@ -510,61 +555,211 @@ func _sync_branch_pickups() -> void:
 		_branch_pickups[b_idx] = pickup
 
 
-func _is_branch_lit(branch_index: int) -> bool:
-	if branch_index < 0 or branch_index >= branches.size():
-		return false
+## Returns the set of branch indices that should remain open (unblocked) on the current puzzle.
+## Includes all active branches plus any ancestor branch leading to an open sub-branch.
+func _get_open_branches() -> Dictionary:
+	var open_set: Dictionary = {}
 	if not _has_upgrade_visual_state:
-		return branch_index == 0
-	return _available_branch_items.get(branch_index, null) != null
+		if not branches.is_empty():
+			open_set[0] = true
+	else:
+		for key_variant: Variant in _active_branch_set.keys():
+			var idx: int = int(key_variant)
+			if idx >= 0 and idx < branches.size():
+				open_set[idx] = true
 
-
-func _get_lit_path_cells() -> Dictionary:
-	var lit: Dictionary = {}
-	for cell: Vector2i in main_path:
-		lit[cell] = true
-	for b_idx: int in range(branches.size()):
-		if not _is_branch_lit(b_idx):
-			continue
-		var branch_cells: Array[Vector2i] = branches[b_idx]["cells"]
-		for cell: Vector2i in branch_cells:
-			lit[cell] = true
-		# If this lit branch is a sub-branch, also light the corridor leading to it along parent branches.
-		var parent_idx: int = int(branches[b_idx].get("parent_branch", -1))
-		var parent_cell_idx: int = int(branches[b_idx].get("parent_cell_index", -1))
+	# Ensure any parent branch leading to an open sub-branch stays open too.
+	for key_variant: Variant in open_set.keys().duplicate():
+		var parent_idx: int = int(branches[int(key_variant)].get("parent_branch", -1))
 		while parent_idx >= 0 and parent_idx < branches.size():
-			var p_cells: Array[Vector2i] = branches[parent_idx]["cells"]
-			var limit: int = mini(parent_cell_idx, p_cells.size() - 1)
-			for ci: int in range(limit + 1):
-				lit[p_cells[ci]] = true
-			parent_cell_idx = int(branches[parent_idx].get("parent_cell_index", -1))
+			open_set[parent_idx] = true
 			parent_idx = int(branches[parent_idx].get("parent_branch", -1))
-	return lit
+	return open_set
+
+
+func _ensure_barricade_drawer() -> void:
+	if _barricade_drawer != null and is_instance_valid(_barricade_drawer):
+		return
+	var existing: Node2D = get_node_or_null(^"BarricadeDrawer") as Node2D
+	if existing != null:
+		_barricade_drawer = existing
+	else:
+		var drawer: Node2D = Node2D.new()
+		drawer.name = "BarricadeDrawer"
+		drawer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(drawer)
+		_barricade_drawer = drawer
+	if not _barricade_drawer.draw.is_connected(_on_barricade_drawer_draw):
+		_barricade_drawer.draw.connect(_on_barricade_drawer_draw)
+
+
+func _on_barricade_drawer_draw() -> void:
+	if _barricade_drawer != null:
+		_draw_obstacle_list(_barricade_drawer, placed_barricades)
+
+
+func _redraw_barricades() -> void:
+	if _barricade_drawer != null and is_instance_valid(_barricade_drawer):
+		_barricade_drawer.queue_redraw()
+
+
+func _draw_obstacle_list(canvas: CanvasItem, entries: Array[Dictionary]) -> void:
+	if entries.is_empty() or cell_size <= 0:
+		return
+	var tile_f: float = float(cell_size)
+	for entry: Dictionary in entries:
+		var cell: Vector2i = entry["cell"]
+		var fp: Vector2i = entry["footprint"]
+		var tex: Texture2D = entry["texture"] as Texture2D
+		var region: Rect2 = entry["region"]
+		var flip_h: bool = bool(entry.get("flip_h", false))
+		if tex == null:
+			continue
+		var draw_pos: Vector2 = grid_offset + Vector2(float(cell.x) * tile_f, float(cell.y) * tile_f)
+		var draw_size: Vector2 = Vector2(float(fp.x) * tile_f, float(fp.y) * tile_f)
+		if flip_h:
+			canvas.draw_texture_rect_region(tex, Rect2(Vector2(draw_pos.x + draw_size.x, draw_pos.y), Vector2(-draw_size.x, draw_size.y)), region)
+		else:
+			canvas.draw_texture_rect_region(tex, Rect2(draw_pos, draw_size), region)
+
+
+## Places random store objects or combinations of objects from _get_obstacle_tiers() across
+## the entrance of every inactive branch so both entrance cells are completely blocked,
+## staying strictly inside the blocked branch's 3x2 / 2x3 entrance zone.
+func _rebuild_barricades() -> void:
+	placed_barricades.clear()
+	var open_branches: Dictionary = _get_open_branches()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = _barricade_seed
+
+	var all_defs: Array[Dictionary] = []
+	for tier: Array in _get_obstacle_tiers():
+		for def_variant: Variant in tier:
+			all_defs.append(def_variant as Dictionary)
+
+	for b_idx: int in range(branches.size()):
+		if open_branches.has(b_idx):
+			continue
+		var branch: Dictionary = branches[b_idx]
+		var entrance: Array[Vector2i] = branch.get("entrance_cells", []) as Array[Vector2i]
+		var macro_cells: Array[Vector2i] = branch.get("macro_cells", []) as Array[Vector2i]
+		if entrance.size() < 2 or macro_cells.is_empty():
+			continue
+
+		# Build the 6-cell entrance zone strictly inside this blocked branch (2 bridge + first 2x2 macro block).
+		var avail_cells: Dictionary = {}
+		for c: Vector2i in entrance:
+			avail_cells[c] = true
+		for c: Vector2i in _macro_to_cells(macro_cells[0]):
+			avail_cells[c] = true
+
+		# Keep placing random fitting objects until both entrance cells are covered.
+		for target_cell: Vector2i in entrance:
+			if not avail_cells.has(target_cell):
+				continue
+			var candidates: Array[Dictionary] = []
+			for def: Dictionary in all_defs:
+				var rel_cells: Array[Vector2i] = _get_obstacle_relative_cells(def)
+				# Try every placement of this object whose relative cell covers target_cell.
+				for rel: Vector2i in rel_cells:
+					var origin: Vector2i = target_cell - rel
+					if _can_place_obstacle(origin, rel_cells, avail_cells):
+						candidates.append({
+							"origin": origin,
+							"def": def,
+							"rel_cells": rel_cells,
+						})
+			if candidates.is_empty():
+				continue
+			var pick: Dictionary = candidates[rng.randi_range(0, candidates.size() - 1)]
+			var origin: Vector2i = pick["origin"]
+			var def: Dictionary = pick["def"]
+			var rel_cells: Array[Vector2i] = pick["rel_cells"]
+			_mark_obstacle_cells(origin, rel_cells, avail_cells)
+			placed_barricades.append({
+				"cell": origin,
+				"footprint": def["footprint"],
+				"flip_h": bool(def.get("flip_h", false)),
+				"texture": def["texture"],
+				"region": def["region"],
+			})
 
 
 func _rebuild_astar_graph() -> void:
 	astar.clear()
 
-	for i: int in range(main_path.size()):
-		var cell: Vector2i = main_path[i]
+	var open_branches: Dictionary = _get_open_branches()
+	var walkable: Dictionary = {}
+	for cell: Vector2i in main_path:
+		walkable[cell] = true
+	for b_idx: int in range(branches.size()):
+		if not open_branches.has(b_idx):
+			continue
+		var branch_cells: Array[Vector2i] = branches[b_idx]["cells"]
+		for cell: Vector2i in branch_cells:
+			walkable[cell] = true
+
+	for cell_variant: Variant in walkable.keys():
+		var cell: Vector2i = cell_variant as Vector2i
 		var point_id: int = cell_to_id(cell)
 		astar.add_point(point_id, Vector2(cell))
-		if i > 0:
-			var prev_id: int = cell_to_id(main_path[i - 1])
-			astar.connect_points(prev_id, point_id, true)
 
-	for branch: Dictionary in branches:
-		var prev_id: int = cell_to_id(branch["junction_cell"])
-		var branch_cells: Array[Vector2i] = branch["cells"]
-		for cell: Vector2i in branch_cells:
-			var point_id: int = cell_to_id(cell)
-			if not astar.has_point(point_id):
-				astar.add_point(point_id, Vector2(cell))
-			astar.connect_points(prev_id, point_id, true)
-			prev_id = point_id
+	for cell_variant: Variant in walkable.keys():
+		var cell: Vector2i = cell_variant as Vector2i
+		var point_id: int = cell_to_id(cell)
+		for dir: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var neighbor: Vector2i = cell + dir
+			if walkable.has(neighbor):
+				astar.connect_points(point_id, cell_to_id(neighbor), true)
+
+
+func _ensure_wall_colliders_body() -> void:
+	if _wall_colliders_body != null and is_instance_valid(_wall_colliders_body):
+		return
+	var existing: StaticBody2D = get_node_or_null(^"WallColliders") as StaticBody2D
+	if existing != null:
+		_wall_colliders_body = existing
+		return
+	var body: StaticBody2D = StaticBody2D.new()
+	body.name = "WallColliders"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	add_child(body)
+	_wall_colliders_body = body
+
+
+func _rebuild_wall_colliders() -> void:
+	_ensure_wall_colliders_body()
+	if _wall_colliders_body == null or cell_size <= 0:
+		return
+
+	for child: Node in _wall_colliders_body.get_children():
+		child.queue_free()
+
+	var tile_f: float = float(cell_size)
+	for row: int in range(grid_rows):
+		var col: int = 0
+		while col < grid_columns:
+			if is_path_cell(Vector2i(col, row)):
+				col += 1
+				continue
+			var run_start: int = col
+			while col < grid_columns and not is_path_cell(Vector2i(col, row)):
+				col += 1
+			var run_len: int = col - run_start
+			var shape_node: CollisionShape2D = CollisionShape2D.new()
+			var rect: RectangleShape2D = RectangleShape2D.new()
+			rect.size = Vector2(float(run_len) * tile_f, tile_f)
+			shape_node.shape = rect
+			shape_node.position = grid_offset + Vector2(
+				(float(run_start) + float(run_len) * 0.5) * tile_f,
+				(float(row) + 0.5) * tile_f
+			)
+			_wall_colliders_body.add_child(shape_node)
 
 
 func _sync_tilemap_transforms() -> void:
-	var layers: Array[TileMapLayer] = [floor_layer, path_layer, dim_path_layer]
+	var layers: Array[TileMapLayer] = [floor_layer, path_layer]
 	for layer: TileMapLayer in layers:
 		if layer == null:
 			continue
@@ -606,29 +801,21 @@ func _resolve_path_source_id(tile_set: TileSet) -> int:
 	return -1
 
 
-## Builds a 16-entry lookup table mapping 4-bit cardinal connection masks (N=1, E=2, S=4, W=8)
-## to atlas coordinates by reading the TileSetAtlasSource's terrain peering bits (preferring 0 corner bits
-## so 1-tile-wide corridors keep crisp inner corners on any 3x3 minimal autotile sheet).
-func _build_cardinal_atlas_lookup(tile_set: TileSet, source_id: int) -> Array[Vector2i]:
-	var lookup: Array[Vector2i] = PATH_CARDINAL_MASK_TO_ATLAS.duplicate()
+## Builds a lookup dictionary mapping 8-bit 3x3 minimal terrain masks
+## (N=1, E=2, S=4, W=8, NE=16, SE=32, SW=64, NW=128) to atlas coordinates.
+func _build_autotile_lookup(tile_set: TileSet, source_id: int) -> Dictionary:
+	var lookup: Dictionary = {}
 	if tile_set == null or not tile_set.has_source(source_id):
 		return lookup
 	var atlas: TileSetAtlasSource = tile_set.get_source(source_id) as TileSetAtlasSource
 	if atlas == null:
 		return lookup
 
-	var best_corners: Array[int] = []
-	best_corners.resize(16)
-	for i: int in range(16):
-		best_corners[i] = 999
-
-	var found_any_terrain: bool = false
 	for idx: int in range(atlas.get_tiles_count()):
 		var coord: Vector2i = atlas.get_tile_id(idx)
 		var data: TileData = atlas.get_tile_data(coord, 0)
 		if data == null or data.terrain_set < 0 or data.terrain < 0:
 			continue
-		found_any_terrain = true
 		var t: int = data.terrain
 		var mask: int = 0
 		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_SIDE) == t:
@@ -639,46 +826,39 @@ func _build_cardinal_atlas_lookup(tile_set: TileSet, source_id: int) -> Array[Ve
 			mask |= 4
 		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_LEFT_SIDE) == t:
 			mask |= 8
-
-		var corners: int = 0
-		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER) == t:
-			corners += 1
 		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_RIGHT_CORNER) == t:
-			corners += 1
-		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER) == t:
-			corners += 1
+			mask |= 16
 		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_BOTTOM_RIGHT_CORNER) == t:
-			corners += 1
-
-		if corners < best_corners[mask]:
-			best_corners[mask] = corners
+			mask |= 32
+		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_BOTTOM_LEFT_CORNER) == t:
+			mask |= 64
+		if data.get_terrain_peering_bit(TileSet.CELL_NEIGHBOR_TOP_LEFT_CORNER) == t:
+			mask |= 128
+		if not lookup.has(mask):
 			lookup[mask] = coord
 
-	return lookup if found_any_terrain else PATH_CARDINAL_MASK_TO_ATLAS.duplicate()
+	return lookup
+
+
+func _resolve_autotile_coord(lookup: Dictionary, full_mask: int) -> Vector2i:
+	if lookup.has(full_mask):
+		return lookup[full_mask] as Vector2i
+	var cardinal: int = full_mask & 15
+	if lookup.has(cardinal):
+		return lookup[cardinal] as Vector2i
+	return PATH_CARDINAL_MASK_TO_ATLAS[cardinal]
 
 
 func _rebuild_path_layers() -> void:
 	if path_layer == null:
 		return
 	path_layer.clear()
-	if dim_path_layer != null:
-		dim_path_layer.clear()
 
 	var lit_source_id: int = _resolve_path_source_id(path_layer.tile_set)
 	if lit_source_id == -1:
 		return
-	var lit_lookup: Array[Vector2i] = _build_cardinal_atlas_lookup(path_layer.tile_set, lit_source_id)
+	var lit_lookup: Dictionary = _build_autotile_lookup(path_layer.tile_set, lit_source_id)
 
-	var dim_source_id: int = -1
-	var dim_lookup: Array[Vector2i] = lit_lookup
-	if dim_path_layer != null and dim_path_layer.tile_set != null:
-		dim_source_id = _resolve_path_source_id(dim_path_layer.tile_set)
-		if dim_path_layer.tile_set == path_layer.tile_set and dim_source_id == lit_source_id:
-			dim_lookup = lit_lookup
-		elif dim_source_id != -1:
-			dim_lookup = _build_cardinal_atlas_lookup(dim_path_layer.tile_set, dim_source_id)
-
-	var lit_cells: Dictionary = _get_lit_path_cells()
 	var door_cell: Vector2i = get_door_cell()
 	var seen: Dictionary = {}
 	var all_path_cells: Array[Vector2i] = []
@@ -694,230 +874,272 @@ func _rebuild_path_layers() -> void:
 				all_path_cells.append(cell)
 
 	for cell: Vector2i in all_path_cells:
+		var n: bool = cell == door_cell or seen.has(cell + Vector2i.UP)
+		var e: bool = seen.has(cell + Vector2i.RIGHT)
+		var s: bool = seen.has(cell + Vector2i.DOWN)
+		var w: bool = seen.has(cell + Vector2i.LEFT)
 		var mask: int = 0
-		if cell == door_cell or are_cells_connected(cell, cell + Vector2i.UP):
+		if n:
 			mask |= 1
-		if are_cells_connected(cell, cell + Vector2i.RIGHT):
+		if e:
 			mask |= 2
-		if are_cells_connected(cell, cell + Vector2i.DOWN):
+		if s:
 			mask |= 4
-		if are_cells_connected(cell, cell + Vector2i.LEFT):
+		if w:
 			mask |= 8
-		if lit_cells.has(cell) or dim_path_layer == null or dim_source_id == -1:
-			path_layer.set_cell(cell, lit_source_id, lit_lookup[mask])
-		else:
-			dim_path_layer.set_cell(cell, dim_source_id, dim_lookup[mask])
+		if n and e and seen.has(cell + Vector2i(1, -1)):
+			mask |= 16
+		if s and e and seen.has(cell + Vector2i(1, 1)):
+			mask |= 32
+		if s and w and seen.has(cell + Vector2i(-1, 1)):
+			mask |= 64
+		if n and w and seen.has(cell + Vector2i(-1, -1)):
+			mask |= 128
+
+		path_layer.set_cell(cell, lit_source_id, _resolve_autotile_coord(lit_lookup, mask))
 
 
-func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Vector2i]:
+func _get_macro_grid_size() -> Vector2i:
 	var playable: Rect2i = get_playable_rect()
+	var mc: int = maxi(2, floori(float(playable.size.x + 1) / 3.0))
+	var mr: int = maxi(2, floori(float(playable.size.y + 1) / 3.0))
+	return Vector2i(mc, mr)
+
+
+func _macro_to_cells(macro_cell: Vector2i) -> Array[Vector2i]:
+	var playable: Rect2i = get_playable_rect()
+	var x0: int = playable.position.x + macro_cell.x * 3
+	var y0: int = playable.position.y + macro_cell.y * 3
+	return [
+		Vector2i(x0, y0),
+		Vector2i(x0 + 1, y0),
+		Vector2i(x0, y0 + 1),
+		Vector2i(x0 + 1, y0 + 1),
+	]
+
+
+func _bridge_macro_cells(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var playable: Rect2i = get_playable_rect()
+	if b.x == a.x + 1:
+		var x: int = playable.position.x + a.x * 3 + 2
+		var y0: int = playable.position.y + a.y * 3
+		return [Vector2i(x, y0), Vector2i(x, y0 + 1)]
+	if b.x == a.x - 1:
+		var x: int = playable.position.x + b.x * 3 + 2
+		var y0: int = playable.position.y + a.y * 3
+		return [Vector2i(x, y0), Vector2i(x, y0 + 1)]
+	if b.y == a.y + 1:
+		var x0: int = playable.position.x + a.x * 3
+		var y: int = playable.position.y + a.y * 3 + 2
+		return [Vector2i(x0, y), Vector2i(x0 + 1, y)]
+	if b.y == a.y - 1:
+		var x0: int = playable.position.x + a.x * 3
+		var y: int = playable.position.y + b.y * 3 + 2
+		return [Vector2i(x0, y), Vector2i(x0 + 1, y)]
+	return []
+
+
+func _append_unique_cells(dest: Array[Vector2i], cells: Array[Vector2i], occupied: Dictionary) -> void:
+	for c: Vector2i in cells:
+		if not occupied.has(c):
+			occupied[c] = true
+			dest.append(c)
+
+
+func _generate_main_path(rng: RandomNumberGenerator, occupied: Dictionary, used_macro: Dictionary) -> Array[Vector2i]:
+	var playable: Rect2i = get_playable_rect()
+	var macro_size: Vector2i = _get_macro_grid_size()
+	var mc_count: int = macro_size.x
+	var mr_count: int = macro_size.y
 	var center_col: int = playable.position.x + floori(float(playable.size.x) * 0.5)
 	var top_row: int = playable.position.y
-	var bottom_row: int = playable.end.y - 1
 	var door_cell: Vector2i = Vector2i(center_col, top_row - 1)
-	var pre_door_cell: Vector2i = Vector2i(center_col, top_row)
 
-	# Pick any starting column along the bottom excluding the far-left and far-right corners.
-	var min_start_col: int = playable.position.x + 1
-	var max_start_col: int = playable.end.x - 2
-	var start_col: int = center_col
-	if min_start_col <= max_start_col:
-		start_col = rng.randi_range(min_start_col, max_start_col)
+	var mid_left: int = floori(float(mc_count - 1) * 0.5)
+	var mid_right: int = mini(mc_count - 1, mid_left + 1)
 
-	var start_cell: Vector2i = Vector2i(start_col, bottom_row)
-	var box_start_cell: Vector2i = start_cell + Vector2i.UP
+	# Start on a random bottom macro-column and wind upward to the top-center pair (mid_left, mid_right).
+	var start_mc: int = rng.randi_range(0, mc_count - 1)
+	_start_macro_cell = Vector2i(start_mc, mr_count - 1)
+	var macro_path: Array[Vector2i] = [_start_macro_cell]
+	var current: Vector2i = _start_macro_cell
 
-	var clearance: int = clampi(min_clearance_cells, 1, 3)
-	var min_step: int = clearance + 1
-	var min_x: int = playable.position.x + clearance
-	var max_x: int = playable.end.x - 1 - clearance
-	if min_x > max_x:
-		min_x = playable.position.x
-		max_x = playable.end.x - 1
-
-	# Choose switchback horizontal lane rows going upward from box_start_cell toward top_row,
-	# spaced by at least min_step so parallel aisles keep >= clearance empty rows between them.
-	var lane_rows: Array[int] = []
-	var first_lane_y: int = maxi(top_row, box_start_cell.y - rng.randi_range(1, 2))
-	lane_rows.append(first_lane_y)
-	var prev_y: int = first_lane_y
-	while prev_y - min_step >= top_row:
-		var max_step: int = min_step + 1
-		if lane_rows.size() == 1 and prev_y - max_step - min_step < top_row:
-			max_step = min_step
-		var chosen_y: int = maxi(top_row, prev_y - rng.randi_range(min_step, max_step))
-		lane_rows.append(chosen_y)
-		prev_y = chosen_y
-
-	# Decide initial horizontal sweep direction based on start_col so the first turn spans wide.
-	var go_right: bool
-	if start_col < center_col:
-		go_right = true
-	elif start_col > center_col:
-		go_right = false
-	else:
-		go_right = rng.randi_range(0, 1) == 0
-
-	var left_turn_max: int = maxi(min_x, center_col - min_step)
-	var right_turn_min: int = mini(max_x, center_col + min_step)
-
-	var path: Array[Vector2i] = [start_cell, box_start_cell]
-	var current: Vector2i = box_start_cell
-
-	for i: int in range(lane_rows.size()):
-		var lane_y: int = lane_rows[i]
-		# Step vertically up to this switchback lane.
-		var vertical_end: Vector2i = Vector2i(current.x, lane_y)
-		_append_straight_segment(path, current, vertical_end)
-		current = vertical_end
-
-		var is_last_lane: bool = (i == lane_rows.size() - 1)
-		var target_x: int
-		if is_last_lane:
-			target_x = center_col
-		elif go_right:
-			target_x = rng.randi_range(right_turn_min, max_x)
-			go_right = false
+	# Walk upward row by row, making 1-2 horizontal switchbacks while leaving room for up to 4 branches.
+	var go_right: bool = start_mc <= mid_left if start_mc != mid_left else (rng.randi_range(0, 1) == 0)
+	for row_idx: int in range(mr_count - 1, 0, -1):
+		var target_mc: int = current.x
+		if row_idx == mr_count - 1:
+			# Optional short horizontal step on the bottom row.
+			if rng.randi_range(0, 1) == 0:
+				target_mc = clampi(current.x + (1 if go_right else -1), 0, mc_count - 1)
+				go_right = not go_right
+		elif row_idx == mr_count - 2:
+			# Primary mid-level switchback sweep.
+			var step_dist: int = rng.randi_range(1, 2)
+			target_mc = clampi(current.x + (step_dist if go_right else -step_dist), 0, mc_count - 1)
+			go_right = not go_right
 		else:
-			target_x = rng.randi_range(min_x, left_turn_max)
-			go_right = true
+			# Upper approach: align toward mid_left or mid_right.
+			target_mc = mid_left if absi(current.x - mid_left) <= absi(current.x - mid_right) else mid_right
 
-		var horizontal_end: Vector2i = Vector2i(target_x, lane_y)
-		_append_straight_segment(path, current, horizontal_end)
-		current = horizontal_end
+		while current.x != target_mc:
+			current = Vector2i(current.x + signi(target_mc - current.x), current.y)
+			macro_path.append(current)
+		# Step up 1 macro-row.
+		current = Vector2i(current.x, current.y - 1)
+		macro_path.append(current)
 
-	# Final vertical ascent straight into pre_door_cell and the top-center door.
-	_append_straight_segment(path, current, pre_door_cell)
-	_append_straight_segment(path, pre_door_cell, door_cell)
+	# Ensure top row spans both mid_left and mid_right so center_col (between them) is open under ExitDoor.
+	var first_top_target: int = mid_left if absi(current.x - mid_left) <= absi(current.x - mid_right) else mid_right
+	var second_top_target: int = mid_right if first_top_target == mid_left else mid_left
+	while current.x != first_top_target:
+		current = Vector2i(current.x + signi(first_top_target - current.x), 0)
+		macro_path.append(current)
+	while current.x != second_top_target:
+		current = Vector2i(current.x + signi(second_top_target - current.x), 0)
+		macro_path.append(current)
 
-	for cell: Vector2i in path:
-		occupied[cell] = true
+	_main_macro_path = macro_path
+	for m: Vector2i in macro_path:
+		used_macro[m] = true
+
+	var path: Array[Vector2i] = []
+	for i: int in range(macro_path.size()):
+		if i > 0:
+			_append_unique_cells(path, _bridge_macro_cells(macro_path[i - 1], macro_path[i]), occupied)
+		_append_unique_cells(path, _macro_to_cells(macro_path[i]), occupied)
+
+	# Connect the top-center ExitDoor directly to the top 2-wide corridor.
+	_append_unique_cells(path, [Vector2i(center_col, top_row), door_cell], occupied)
 	return path
 
 
-func _append_straight_segment(path: Array[Vector2i], from_cell: Vector2i, to_cell: Vector2i) -> void:
-	if path.is_empty():
-		path.append(from_cell)
-	elif path[path.size() - 1] != from_cell:
-		path.append(from_cell)
-
-	var current: Vector2i = from_cell
-	while current != to_cell:
-		var step: Vector2i = Vector2i(signi(to_cell.x - current.x), signi(to_cell.y - current.y))
-		current += step
-		path.append(current)
-
-
-func _generate_branches(rng: RandomNumberGenerator, occupied: Dictionary) -> Array[Dictionary]:
+func _generate_branches(rng: RandomNumberGenerator, occupied: Dictionary, used_macro: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	if branch_count <= 0 or main_path.size() < 6:
+	if branch_count <= 0 or _main_macro_path.is_empty():
 		return result
 
-	var used_junctions: Array[int] = []
+	var macro_size: Vector2i = _get_macro_grid_size()
 
-	# Pass 1: Well-spaced branches off the main path at full target length.
-	_try_add_main_path_branches(rng, occupied, result, used_junctions, 3, min_branch_length, max_branch_length)
-	# Pass 2: Closer spacing and shorter branches off the main path.
+	# Pass 1: Grow 2-wide dead-end branches off the main macro path.
+	_try_add_macro_branches_from_main(rng, occupied, used_macro, result, macro_size)
+	# Pass 2: Fallback sub-branches sprouting off existing branches' non-tip macro cells.
 	if result.size() < branch_count:
-		_try_add_main_path_branches(rng, occupied, result, used_junctions, 2, mini(2, min_branch_length), max_branch_length)
-	# Pass 3: Sub-branches sprouting off existing branches' interior cells (never off a branch tip).
-	if result.size() < branch_count:
-		_try_add_sub_branches(rng, occupied, result, mini(2, min_branch_length), max_branch_length)
-	# Pass 4: Final fallback allowing spacing 1 and length >= 1 on main path or sub-branches.
-	if result.size() < branch_count:
-		_try_add_main_path_branches(rng, occupied, result, used_junctions, 1, 1, max_branch_length)
-	if result.size() < branch_count:
-		_try_add_sub_branches(rng, occupied, result, 1, max_branch_length)
+		_try_add_macro_sub_branches(rng, occupied, used_macro, result, macro_size)
 
 	return result
 
 
-func _try_add_main_path_branches(
+func _try_add_macro_branches_from_main(
 	rng: RandomNumberGenerator,
 	occupied: Dictionary,
+	used_macro: Dictionary,
 	result: Array[Dictionary],
-	used_junctions: Array[int],
-	min_spacing: int,
-	min_len: int,
-	max_len: int
+	macro_size: Vector2i
 ) -> void:
-	var candidate_indices: Array[int] = []
-	for i: int in range(2, main_path.size() - 2):
-		if used_junctions.has(i):
-			continue
-		candidate_indices.append(i)
-
-	_shuffle_int_array(candidate_indices, rng)
-
-	for idx: int in candidate_indices:
-		if result.size() >= branch_count:
-			break
-
-		var too_close: bool = false
-		for used_idx: int in used_junctions:
-			if absi(used_idx - idx) < min_spacing:
-				too_close = true
-				break
-		if too_close:
-			continue
-
-		var junction_cell: Vector2i = main_path[idx]
-		var target_len: int = rng.randi_range(min_len, maxi(min_len, max_len))
-		var branch_cells: Array[Vector2i] = _try_grow_branch(junction_cell, target_len, rng, occupied)
-		if branch_cells.size() >= min_len:
-			for c: Vector2i in branch_cells:
-				occupied[c] = true
-			used_junctions.append(idx)
-			result.append({
-				"junction_index": idx,
-				"junction_cell": junction_cell,
-				"parent_branch": -1,
-				"parent_cell_index": -1,
-				"cells": branch_cells,
-			})
-
-
-func _try_add_sub_branches(
-	rng: RandomNumberGenerator,
-	occupied: Dictionary,
-	result: Array[Dictionary],
-	min_len: int,
-	max_len: int
-) -> void:
-	var candidates: Array[Dictionary] = []
-	for b_idx: int in range(result.size()):
-		var b_cells: Array[Vector2i] = result[b_idx]["cells"]
-		# Exclude the last cell (tip) so the parent branch keeps its own distinct dead-end tip.
-		for c_idx: int in range(b_cells.size() - 1):
-			candidates.append({
-				"parent_branch": b_idx,
-				"parent_cell_index": c_idx,
-				"junction_index": int(result[b_idx]["junction_index"]),
-				"junction_cell": b_cells[c_idx],
-			})
-
+	var candidates: Array[Vector2i] = _main_macro_path.duplicate()
+	# Shuffle candidate macro junctions along the main path.
 	for i: int in range(candidates.size() - 1, 0, -1):
 		var j: int = rng.randi_range(0, i)
-		var tmp: Dictionary = candidates[i]
+		var tmp: Vector2i = candidates[i]
 		candidates[i] = candidates[j]
 		candidates[j] = tmp
 
-	for cand: Dictionary in candidates:
+	for junction: Vector2i in candidates:
 		if result.size() >= branch_count:
 			break
-		var junction_cell: Vector2i = cand["junction_cell"]
-		var target_len: int = rng.randi_range(min_len, maxi(min_len, max_len))
-		var branch_cells: Array[Vector2i] = _try_grow_branch(junction_cell, target_len, rng, occupied)
-		if branch_cells.size() >= min_len:
-			for c: Vector2i in branch_cells:
-				occupied[c] = true
+		var target_steps: int = rng.randi_range(1, 2)
+		var grown_macros: Array[Vector2i] = _try_grow_macro_branch(junction, target_steps, rng, used_macro, macro_size)
+		if grown_macros.is_empty():
+			continue
+		var branch_cells: Array[Vector2i] = []
+		var prev_m: Vector2i = junction
+		for m: Vector2i in grown_macros:
+			used_macro[m] = true
+			_append_unique_cells(branch_cells, _bridge_macro_cells(prev_m, m), occupied)
+			_append_unique_cells(branch_cells, _macro_to_cells(m), occupied)
+			prev_m = m
+		var tip_m: Vector2i = grown_macros[grown_macros.size() - 1]
+		result.append({
+			"junction_macro": junction,
+			"parent_branch": -1,
+			"parent_cell_index": -1,
+			"macro_cells": grown_macros,
+			"entrance_cells": _bridge_macro_cells(junction, grown_macros[0]),
+			"tip_macro": tip_m,
+			"tip_cells": _macro_to_cells(tip_m),
+			"cells": branch_cells,
+		})
+
+
+func _try_add_macro_sub_branches(
+	rng: RandomNumberGenerator,
+	occupied: Dictionary,
+	used_macro: Dictionary,
+	result: Array[Dictionary],
+	macro_size: Vector2i
+) -> void:
+	for b_idx: int in range(result.size()):
+		if result.size() >= branch_count:
+			break
+		var parent_macros: Array[Vector2i] = result[b_idx].get("macro_cells", []) as Array[Vector2i]
+		# Sprout off any non-tip macro cell of an existing branch.
+		for m_idx: int in range(parent_macros.size() - 1):
+			if result.size() >= branch_count:
+				break
+			var junction: Vector2i = parent_macros[m_idx]
+			var grown_macros: Array[Vector2i] = _try_grow_macro_branch(junction, 1, rng, used_macro, macro_size)
+			if grown_macros.is_empty():
+				continue
+			var branch_cells: Array[Vector2i] = []
+			var prev_m: Vector2i = junction
+			for m: Vector2i in grown_macros:
+				used_macro[m] = true
+				_append_unique_cells(branch_cells, _bridge_macro_cells(prev_m, m), occupied)
+				_append_unique_cells(branch_cells, _macro_to_cells(m), occupied)
+				prev_m = m
+			var tip_m: Vector2i = grown_macros[grown_macros.size() - 1]
+			var p_cells: Array[Vector2i] = result[b_idx]["cells"]
 			result.append({
-				"junction_index": int(cand["junction_index"]),
-				"junction_cell": junction_cell,
-				"parent_branch": int(cand["parent_branch"]),
-				"parent_cell_index": int(cand["parent_cell_index"]),
+				"junction_macro": junction,
+				"parent_branch": b_idx,
+				"parent_cell_index": mini((m_idx + 1) * 6 - 1, p_cells.size() - 1),
+				"macro_cells": grown_macros,
+				"entrance_cells": _bridge_macro_cells(junction, grown_macros[0]),
+				"tip_macro": tip_m,
+				"tip_cells": _macro_to_cells(tip_m),
 				"cells": branch_cells,
 			})
+
+
+func _try_grow_macro_branch(
+	junction: Vector2i,
+	target_steps: int,
+	rng: RandomNumberGenerator,
+	used_macro: Dictionary,
+	macro_size: Vector2i
+) -> Array[Vector2i]:
+	var temp_used: Dictionary = used_macro.duplicate()
+	var grown: Array[Vector2i] = []
+	var current: Vector2i = junction
+
+	for _step: int in range(target_steps):
+		var dirs: Array[Vector2i] = []
+		for d: Vector2i in CARDINAL_DIRECTIONS:
+			var next_m: Vector2i = current + d
+			if next_m.x < 0 or next_m.x >= macro_size.x or next_m.y < 0 or next_m.y >= macro_size.y:
+				continue
+			if temp_used.has(next_m):
+				continue
+			dirs.append(d)
+		if dirs.is_empty():
+			break
+		var chosen: Vector2i = dirs[rng.randi_range(0, dirs.size() - 1)]
+		current += chosen
+		grown.append(current)
+		temp_used[current] = true
+
+	return grown
 
 
 func _shuffle_int_array(arr: Array[int], rng: RandomNumberGenerator) -> void:
@@ -926,37 +1148,6 @@ func _shuffle_int_array(arr: Array[int], rng: RandomNumberGenerator) -> void:
 		var tmp: int = arr[i]
 		arr[i] = arr[j]
 		arr[j] = tmp
-
-
-func _try_grow_branch(
-	junction_cell: Vector2i,
-	target_len: int,
-	rng: RandomNumberGenerator,
-	occupied: Dictionary
-) -> Array[Vector2i]:
-	var temp_occupied: Dictionary = occupied.duplicate()
-	var branch_cells: Array[Vector2i] = []
-	var current: Vector2i = junction_cell
-
-	for _step: int in range(target_len):
-		var dirs: Array[Vector2i] = []
-		for d: Vector2i in CARDINAL_DIRECTIONS:
-			var next_cell: Vector2i = current + d
-			if not _is_interior_cell(next_cell) or temp_occupied.has(next_cell):
-				continue
-			# Only allow cells that touch the current cell and no other path cell.
-			if _count_occupied_neighbors(next_cell, temp_occupied) == 1:
-				dirs.append(d)
-
-		if dirs.is_empty():
-			break
-
-		var chosen: Vector2i = dirs[rng.randi_range(0, dirs.size() - 1)]
-		current += chosen
-		branch_cells.append(current)
-		temp_occupied[current] = true
-
-	return branch_cells
 
 
 func _get_obstacle_tiers() -> Array[Array]:

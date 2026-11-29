@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://t8xwfkyw6hmm"]
 
 [ext_resource type="Script" uid="uid://dywhaac217t27" path="res://Entities/Defense/defense_player.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://catecrkggbv7r" path="res://Art/employee_idle_down.png" id="2_rg3k1"]
-[ext_resource type="Texture2D" uid="uid://r2aaa8m5fnow" path="res://Art/employee_idle_left.png" id="3_8k344"]
-[ext_resource type="Texture2D" uid="uid://xo0basrgccx" path="res://Art/employee_idle_up.png" id="4_l006b"]
-[ext_resource type="Texture2D" uid="uid://h5nhvhlmeruq" path="res://Art/employee_walk_down.png" id="5_e0pmk"]
-[ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/employee_walk_left.png" id="6_8k344"]
-[ext_resource type="Texture2D" uid="uid://c6algrchm56l" path="res://Art/employee_walk_up.png" id="7_l006b"]
+[ext_resource type="Texture2D" uid="uid://catecrkggbv7r" path="res://Art/Player/employee_idle_down.png" id="2_rg3k1"]
+[ext_resource type="Texture2D" uid="uid://r2aaa8m5fnow" path="res://Art/Player/employee_idle_left.png" id="3_8k344"]
+[ext_resource type="Texture2D" uid="uid://xo0basrgccx" path="res://Art/Player/employee_idle_up.png" id="4_l006b"]
+[ext_resource type="Texture2D" uid="uid://h5nhvhlmeruq" path="res://Art/Player/employee_walk_down.png" id="5_e0pmk"]
+[ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/Player/employee_walk_left.png" id="6_8k344"]
+[ext_resource type="Texture2D" uid="uid://c6algrchm56l" path="res://Art/Player/employee_walk_up.png" id="7_l006b"]
 [ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="8_health"]
-[ext_resource type="Script" path="res://Components/world_canvas_layer.gd" id="9_world_canvas"]
+[ext_resource type="Script" uid="uid://rjjg5ukabxxp" path="res://Components/world_canvas_layer.gd" id="9_world_canvas"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
 radius = 8.0

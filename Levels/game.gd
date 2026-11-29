@@ -17,7 +17,15 @@ func _ready() -> void:
 		var vp: Viewport = get_viewport()
 		if vp != null and not vp.size_changed.is_connected(_apply_layout_from_config):
 			vp.size_changed.connect(_apply_layout_from_config)
+		if not GameEvents.puzzle_player_hit.is_connected(_on_puzzle_player_hit):
+			GameEvents.puzzle_player_hit.connect(_on_puzzle_player_hit)
 	_apply_layout_from_config()
+
+
+## Invoked when a PuzzleZombie collides with PuzzlePlayer (zombie is already killed on contact).
+## Hook for handling shared lives / game-over conditions from the top-level Game coordinator.
+func _on_puzzle_player_hit() -> void:
+	pass
 
 
 func _apply_layout_from_config() -> void:
