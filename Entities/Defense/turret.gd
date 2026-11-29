@@ -1,3 +1,4 @@
+@tool
 class_name Turret
 extends Node2D
 ## Placeable defense turret composed of two separate Sprite2D nodes (BaseSprite + rotating TopSprite)
@@ -9,14 +10,17 @@ signal projectile_fired(projectile_scene: PackedScene, projectile_data: Projecti
 ## Emitted when an upgrade item is equipped onto this turret.
 signal upgraded(upgrade: UpgradeItemData)
 
-const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Defense/turret_projectile.tscn")
+const IDLE_RESET_DELAY: float = 0.5
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
-@export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres")
-## Maximum angular error (in degrees) between the turret barrel and the target before firing.
-@export_range(1.0, 30.0, 1.0) var aim_tolerance_degrees: float = 5.0
-## Rotation offset in degrees for the turret top art (90 = up-facing art, 0 = right-facing art).
-@export_range(-180.0, 180.0, 90.0) var top_facing_offset_degrees: float = 90.0
+@export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres"):
+	set(value):
+		_disconnect_editor_signals(turret_data)
+		turret_data = value
+		if Engine.is_editor_hint():
+			_connect_editor_signals(turret_data)
+		if is_node_ready():
+			apply_turret_data(turret_data)
 
 @onready var base_sprite: Sprite2D = $BaseSprite
 @onready var top_sprite: Sprite2D = $TopSprite
@@ -36,6 +40,7 @@ var _top_sprite_pos: Vector2 = Vector2.ZERO
 var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
+var _idle_time: float = 0.0
 
 
 func _ready() -> void:
@@ -43,7 +48,12 @@ func _ready() -> void:
 		_base_sprite_pos = base_sprite.position
 	if top_sprite != null:
 		_top_sprite_pos = top_sprite.position
-	attack_component.fire_requested.connect(_on_fire_requested)
+	if Engine.is_editor_hint():
+		_connect_editor_signals(turret_data)
+		apply_turret_data(turret_data)
+		set_physics_process(false)
+		return
+	attack_component.projectile_fired.connect(_on_projectile_fired)
 	_ensure_unique_runtime_data()
 	apply_turret_data(turret_data)
 	_apply_elevation()
@@ -53,7 +63,7 @@ func _ready() -> void:
 ## Enables or disables ghost preview mode (disables targeting/firing for placement previews).
 func set_preview_mode(enabled: bool) -> void:
 	_is_preview = enabled
-	set_physics_process(not _is_preview)
+	set_physics_process(not _is_preview and not Engine.is_editor_hint())
 	if _is_preview:
 		if top_sprite != null:
 			top_sprite.rotation = 0.0
@@ -63,32 +73,55 @@ func set_preview_mode(enabled: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
 	_advance_sprite_animations(delta)
 	attack_component.tick_cooldown(delta)
 
 	var origin: Vector2 = top_sprite.global_position
 	_current_target = attack_component.find_nearest_target(origin)
 
-	if _current_target != null and is_instance_valid(_current_target):
+	if _current_target != null and is_instance_valid(_current_target) and turret_data != null:
+		_idle_time = 0.0
 		var target_pos: Vector2 = _current_target.global_position
 		if _current_target.has_method(&"get_target_position"):
 			target_pos = _current_target.call(&"get_target_position")
-		var desired_angle: float = (target_pos - origin).angle() + deg_to_rad(top_facing_offset_degrees)
+		var facing_offset_rad: float = deg_to_rad(turret_data.top_facing_offset_degrees)
+		var desired_angle: float = (target_pos - origin).angle() + facing_offset_rad
 		top_sprite.rotation = rotate_toward(top_sprite.rotation, desired_angle, _rotation_speed * delta)
 
-		if absf(angle_difference(top_sprite.rotation, desired_angle)) <= deg_to_rad(aim_tolerance_degrees):
-			attack_component.try_fire(_current_target)
+		if absf(angle_difference(top_sprite.rotation, desired_angle)) <= deg_to_rad(turret_data.aim_tolerance_degrees):
+			var fallback_dir: Vector2 = Vector2.RIGHT.rotated(top_sprite.rotation - facing_offset_rad)
+			attack_component.try_fire(_current_target, muzzle.global_position, fallback_dir)
+	else:
+		_idle_time += delta
+		if _idle_time >= IDLE_RESET_DELAY:
+			top_sprite.rotation = rotate_toward(top_sprite.rotation, 0.0, _rotation_speed * delta)
 
 
 ## Applies a new or upgraded TurretData resource, updating visuals, fire rate, range, and projectile.
 func apply_turret_data(data: TurretData) -> void:
-	if data == null:
+	if turret_data != data:
+		turret_data = data
 		return
-	turret_data = data
+	if data == null:
+		if base_sprite != null:
+			base_sprite.texture = null
+			base_sprite.offset = Vector2.ZERO
+			base_sprite.hframes = 1
+			base_sprite.vframes = 1
+			base_sprite.frame = 0
+		if top_sprite != null:
+			top_sprite.texture = null
+			top_sprite.offset = Vector2.ZERO
+			top_sprite.hframes = 1
+			top_sprite.vframes = 1
+			top_sprite.frame = 0
+		return
 	_rotation_speed = data.rotation_speed
 
-	if attack_component != null:
-		attack_component.configure_from_data(data)
+	if attack_component != null and not Engine.is_editor_hint():
+		attack_component.turret_data = data
 
 	var upgrade_tint: Color = _compute_upgrade_blend_color(data)
 	var has_upgrades: bool = not data.applied_upgrade_colors.is_empty()
@@ -99,6 +132,8 @@ func apply_turret_data(data: TurretData) -> void:
 		if bv != null and bv.texture != null:
 			bv.apply_to_sprite(base_sprite)
 		else:
+			base_sprite.texture = null
+			base_sprite.offset = Vector2.ZERO
 			base_sprite.hframes = 1
 			base_sprite.vframes = 1
 			base_sprite.frame = 0
@@ -115,6 +150,8 @@ func apply_turret_data(data: TurretData) -> void:
 		if tv != null and tv.texture != null:
 			tv.apply_to_sprite(top_sprite)
 		else:
+			top_sprite.texture = null
+			top_sprite.offset = Vector2.ZERO
 			top_sprite.hframes = 1
 			top_sprite.vframes = 1
 			top_sprite.frame = 0
@@ -124,6 +161,35 @@ func apply_turret_data(data: TurretData) -> void:
 			_top_elapsed = 0.0
 		if tv != null:
 			top_sprite.frame = tv.get_frame_at_time(_top_elapsed)
+
+
+func _connect_editor_signals(data: TurretData) -> void:
+	if data == null:
+		return
+	if not data.changed.is_connected(_on_editor_turret_data_changed):
+		data.changed.connect(_on_editor_turret_data_changed)
+	if data.base_visuals != null and not data.base_visuals.changed.is_connected(_on_editor_turret_data_changed):
+		data.base_visuals.changed.connect(_on_editor_turret_data_changed)
+	if data.top_visuals != null and not data.top_visuals.changed.is_connected(_on_editor_turret_data_changed):
+		data.top_visuals.changed.connect(_on_editor_turret_data_changed)
+
+
+func _disconnect_editor_signals(data: TurretData) -> void:
+	if data == null:
+		return
+	if data.changed.is_connected(_on_editor_turret_data_changed):
+		data.changed.disconnect(_on_editor_turret_data_changed)
+	if data.base_visuals != null and data.base_visuals.changed.is_connected(_on_editor_turret_data_changed):
+		data.base_visuals.changed.disconnect(_on_editor_turret_data_changed)
+	if data.top_visuals != null and data.top_visuals.changed.is_connected(_on_editor_turret_data_changed):
+		data.top_visuals.changed.disconnect(_on_editor_turret_data_changed)
+
+
+func _on_editor_turret_data_changed() -> void:
+	if not Engine.is_editor_hint() or not is_node_ready():
+		return
+	_connect_editor_signals(turret_data)
+	apply_turret_data(turret_data)
 
 
 func _advance_sprite_animations(delta: float) -> void:
@@ -187,6 +253,7 @@ func apply_upgrade(upgrade: UpgradeItemData) -> bool:
 			turret_data.base_visuals = replacement.base_visuals.clone()
 		if replacement.top_visuals != null:
 			turret_data.top_visuals = replacement.top_visuals.clone()
+		turret_data.top_facing_offset_degrees = replacement.top_facing_offset_degrees
 		if replacement.projectile_scene != null:
 			turret_data.projectile_scene = replacement.projectile_scene
 
@@ -284,31 +351,5 @@ func _draw() -> void:
 		draw_circle(center, 1.6, col)
 
 
-func _on_fire_requested(target: Node2D, proj_data: ProjectileData) -> void:
-	if target == null or not is_instance_valid(target):
-		return
-	var target_pos: Vector2 = target.global_position
-	if target.has_method(&"get_target_position"):
-		target_pos = target.call(&"get_target_position")
-
-	var spawn_pos: Vector2 = muzzle.global_position
-	var fire_dir: Vector2 = (target_pos - spawn_pos).normalized()
-	if fire_dir.is_zero_approx():
-		fire_dir = Vector2.RIGHT.rotated(top_sprite.rotation - deg_to_rad(top_facing_offset_degrees))
-
-	var scene_to_spawn: PackedScene = DEFAULT_PROJECTILE_SCENE
-	if turret_data != null and turret_data.projectile_scene != null:
-		scene_to_spawn = turret_data.projectile_scene
-
-	var count: int = turret_data.bullets_per_shot if turret_data != null else 1
-	var spread_rad: float = deg_to_rad(turret_data.spread_angle_degrees) if turret_data != null else deg_to_rad(12.0)
-
-	if count <= 1:
-		projectile_fired.emit(scene_to_spawn, proj_data, spawn_pos, fire_dir)
-		return
-
-	var half_span: float = float(count - 1) * 0.5
-	for i: int in range(count):
-		var angle_offset: float = (float(i) - half_span) * spread_rad
-		var volley_dir: Vector2 = fire_dir.rotated(angle_offset)
-		projectile_fired.emit(scene_to_spawn, proj_data, spawn_pos, volley_dir)
+func _on_projectile_fired(projectile_scene: PackedScene, proj_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2) -> void:
+	projectile_fired.emit(projectile_scene, proj_data, muzzle_pos, direction)

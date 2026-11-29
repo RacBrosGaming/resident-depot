@@ -1,28 +1,18 @@
 class_name TurretAttackComponent
 extends Node
-## Reusable turret combat component that tracks fire cooldown and acquires the nearest zombie in range.
-## Emits fire_requested upward when ready to shoot (Signal UP, Call DOWN).
+## Reusable turret combat component driven directly by a TurretData resource.
+## Handles nearest-zombie targeting, fire cooldown, volley spread calculation, and projectile emission.
+## Emits projectile_fired upward when firing (Signal UP, Call DOWN).
 
-## Emitted when the cooldown completes and a valid target is in range.
-signal fire_requested(target: Node2D, projectile_data: ProjectileData)
+## Emitted for each projectile in a fired volley so the parent/level can spawn it.
+signal projectile_fired(projectile_scene: PackedScene, projectile_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2)
 
-## Seconds between shots.
-@export_range(0.05, 10.0, 0.05) var fire_cooldown: float = 0.75
-## Maximum targeting distance in pixels.
-@export_range(48.0, 640.0, 8.0) var detection_range: float = 200.0
-## Projectile definition to fire.
-@export var projectile_data: ProjectileData
+const DEFAULT_PROJECTILE_SCENE: PackedScene = preload("res://Entities/Defense/turret_projectile.tscn")
+
+## Live runtime TurretData reference owned by the parent turret.
+var turret_data: TurretData = null
 
 var _cooldown_remaining: float = 0.0
-
-
-## Applies combat settings from a TurretData resource.
-func configure_from_data(data: TurretData) -> void:
-	if data == null:
-		return
-	fire_cooldown = data.fire_cooldown
-	detection_range = data.detection_range
-	projectile_data = data.projectile_data
 
 
 ## Advances only the fire cooldown timer (useful for manual/input-triggered firing).
@@ -31,29 +21,53 @@ func tick_cooldown(delta: float) -> void:
 		_cooldown_remaining = maxf(0.0, _cooldown_remaining - delta)
 
 
-## Attempts to fire immediately if off cooldown and target is valid. Returns true if fired.
-func try_fire(target: Node2D) -> bool:
-	if target == null or not is_instance_valid(target):
+## Attempts to fire a volley from muzzle_pos toward target if off cooldown. Returns true if fired.
+func try_fire(target: Node2D, muzzle_pos: Vector2, fallback_dir: Vector2 = Vector2.RIGHT) -> bool:
+	if turret_data == null or target == null or not is_instance_valid(target):
 		return false
 	if _cooldown_remaining > 0.0:
 		return false
 
-	_cooldown_remaining = fire_cooldown
-	fire_requested.emit(target, projectile_data)
+	_cooldown_remaining = turret_data.fire_cooldown
+
+	var target_pos: Vector2 = target.global_position
+	if target.has_method(&"get_target_position"):
+		target_pos = target.call(&"get_target_position")
+
+	var fire_dir: Vector2 = (target_pos - muzzle_pos).normalized()
+	if fire_dir.is_zero_approx():
+		fire_dir = fallback_dir.normalized() if not fallback_dir.is_zero_approx() else Vector2.RIGHT
+
+	var scene_to_spawn: PackedScene = turret_data.projectile_scene if turret_data.projectile_scene != null else DEFAULT_PROJECTILE_SCENE
+	var proj_data: ProjectileData = turret_data.projectile_data
+	var count: int = turret_data.bullets_per_shot
+	var spread_rad: float = deg_to_rad(turret_data.spread_angle_degrees)
+
+	if count <= 1:
+		projectile_fired.emit(scene_to_spawn, proj_data, muzzle_pos, fire_dir)
+		return true
+
+	var half_span: float = float(count - 1) * 0.5
+	for i: int in range(count):
+		var angle_offset: float = (float(i) - half_span) * spread_rad
+		var volley_dir: Vector2 = fire_dir.rotated(angle_offset)
+		projectile_fired.emit(scene_to_spawn, proj_data, muzzle_pos, volley_dir)
 	return true
 
 
-## Advances the fire cooldown and emits fire_requested if a valid target is provided.
-func tick_attack(delta: float, target: Node2D) -> void:
+## Advances the fire cooldown and fires a volley if a valid target is provided.
+func tick_attack(delta: float, target: Node2D, muzzle_pos: Vector2, fallback_dir: Vector2 = Vector2.RIGHT) -> void:
 	tick_cooldown(delta)
-	try_fire(target)
+	try_fire(target, muzzle_pos, fallback_dir)
 
 
-## Finds the nearest node in the "zombies" group within detection_range of origin.
+## Finds the nearest node in the "zombies" group within turret_data.detection_range of origin.
 func find_nearest_target(origin: Vector2) -> Node2D:
+	if turret_data == null:
+		return null
 	var zombies: Array[Node] = get_tree().get_nodes_in_group(&"zombies")
 	var best_target: Node2D = null
-	var best_dist_sq: float = detection_range * detection_range
+	var best_dist_sq: float = turret_data.detection_range * turret_data.detection_range
 
 	for node: Node in zombies:
 		var candidate: Node2D = node as Node2D

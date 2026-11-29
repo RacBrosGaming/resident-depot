@@ -14,7 +14,7 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 ## Shared Visual Resource (`SpriteVisualData`)
 
-- `Resources/sprite_visual_data.gd` (`SpriteVisualData extends Resource`) — reusable sprite sheet & looping animation sub-resource (`texture`, `tint`, `hframes`, `vframes`, `frame`, `animate`, `animation_fps`) with helpers `clone()`, `apply_to_sprite()`, `draw_on_canvas()`, `is_animated()`, and `get_frame_at_time()`.
+- `Resources/sprite_visual_data.gd` (`SpriteVisualData extends Resource`) — reusable sprite sheet & looping animation sub-resource (`texture`, `tint`, `offset`, `hframes`, `vframes`, `frame`, `animate`, `animation_fps`) with helpers `clone()`, `apply_to_sprite()`, `draw_on_canvas()`, `is_animated()`, and `get_frame_at_time()`.
 - Used across `UpgradeItemData.ground_visuals`, `UpgradeTrapData.trap_visuals`, `TurretData.base_visuals`, `TurretData.top_visuals`, and `ProjectileData.visuals`.
 
 ## Typed Upgrade Resource Hierarchy (`Resources/`)

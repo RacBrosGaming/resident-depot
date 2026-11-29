@@ -13,6 +13,8 @@ extends UpgradeItemData
 @export_range(48.0, 640.0, 8.0) var detection_range: float = 200.0
 ## Rotation speed of the turret top in radians per second.
 @export_range(1.0, 40.0, 0.5) var rotation_speed: float = 14.0
+## Maximum angular error (in degrees) between the turret barrel and the target before firing.
+@export_range(1.0, 30.0, 1.0) var aim_tolerance_degrees: float = 5.0
 ## Number of projectiles fired per shot (1 = single shot, >1 = spread volley).
 @export_range(1, 12, 1) var bullets_per_shot: int = 1
 ## Angular spread in degrees between adjacent projectiles in a multi-bullet volley.
@@ -24,9 +26,17 @@ extends UpgradeItemData
 
 @export_group("Turret Visuals")
 ## Sprite sheet / animation visuals for the stationary turret base Sprite2D.
-@export var base_visuals: SpriteVisualData
+@export var base_visuals: SpriteVisualData:
+	set(value):
+		base_visuals = value
+		emit_changed()
 ## Sprite sheet / animation visuals for the rotating turret top Sprite2D.
-@export var top_visuals: SpriteVisualData
+@export var top_visuals: SpriteVisualData:
+	set(value):
+		top_visuals = value
+		emit_changed()
+## Rotation offset in degrees for the turret top art (90 = up-facing art, 0 = right-facing art).
+@export_range(-180.0, 180.0, 90.0) var top_facing_offset_degrees: float = 90.0
 
 ## Runtime visual pip colors for additive upgrades equipped on this turret.
 var applied_upgrade_colors: Array[Color] = []
@@ -36,6 +46,9 @@ func _init() -> void:
 	item_name = "Basic Turret"
 	short_tag = "TUR"
 	accent_color = Color(0.55, 0.85, 1.0, 1.0)
+	if top_visuals == null:
+		top_visuals = SpriteVisualData.new()
+		top_visuals.offset = Vector2(0.0, -2.0)
 
 
 ## Creates a deep runtime copy including nested ProjectileData and stacked modifiers.

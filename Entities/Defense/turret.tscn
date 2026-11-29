@@ -1,23 +1,23 @@
 [gd_scene format=3 uid="uid://dv1rp2eacgsn8"]
 
 [ext_resource type="Script" uid="uid://bo1if37gpto0a" path="res://Entities/Defense/turret.gd" id="1_nllni"]
-[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="2_3ca4f"]
+[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="3_3ca4f"]
 [ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="3_ssp4v"]
-[ext_resource type="PackedScene" path="res://Components/focus_highlight_component.tscn" id="4_focus"]
+[ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="4_focus"]
 
 [node name="Turret" type="Node2D" unique_id=1592218699]
 script = ExtResource("1_nllni")
+turret_data = null
 
 [node name="FocusHighlightComponent" parent="." unique_id=539792846 instance=ExtResource("4_focus")]
 
 [node name="BaseSprite" type="Sprite2D" parent="." unique_id=634659706]
-texture = ExtResource("2_3ca4f")
+texture = ExtResource("3_3ca4f")
 hframes = 5
 frame = 1
 
 [node name="TopSprite" type="Sprite2D" parent="." unique_id=2026130913]
-position = Vector2(0, -2)
-texture = ExtResource("2_3ca4f")
+texture = ExtResource("3_3ca4f")
 hframes = 5
 
 [node name="Muzzle" type="Marker2D" parent="TopSprite" unique_id=2088805206]

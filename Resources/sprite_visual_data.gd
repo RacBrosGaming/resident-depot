@@ -6,15 +6,35 @@ extends Resource
 ## so sprite sheet fields are defined and edited in one place.
 
 ## Sprite texture or sprite sheet to display.
-@export var texture: Texture2D
+@export var texture: Texture2D:
+	set(value):
+		texture = value
+		emit_changed()
 ## Color tint applied to the sprite.
-@export var tint: Color = Color.WHITE
+@export var tint: Color = Color.WHITE:
+	set(value):
+		tint = value
+		emit_changed()
+## Pixel offset applied to the Sprite2D (or canvas draw position).
+@export var offset: Vector2 = Vector2.ZERO:
+	set(value):
+		offset = value
+		emit_changed()
 ## Number of horizontal frames in the sprite sheet.
-@export_range(1, 64, 1) var hframes: int = 1
+@export_range(1, 64, 1) var hframes: int = 1:
+	set(value):
+		hframes = value
+		emit_changed()
 ## Number of vertical frames in the sprite sheet.
-@export_range(1, 64, 1) var vframes: int = 1
+@export_range(1, 64, 1) var vframes: int = 1:
+	set(value):
+		vframes = value
+		emit_changed()
 ## Frame index to display (or starting frame when animate is enabled).
-@export_range(0, 255, 1) var frame: int = 0
+@export_range(0, 255, 1) var frame: int = 0:
+	set(value):
+		frame = value
+		emit_changed()
 ## When enabled, loops through all frames (hframes * vframes) at animation_fps.
 @export var animate: bool = false
 ## Playback speed in frames per second when animate is enabled.
@@ -52,6 +72,7 @@ func apply_to_sprite(sprite: Sprite2D) -> bool:
 		return false
 	sprite.texture = texture
 	sprite.modulate = tint
+	sprite.offset = offset
 	sprite.hframes = maxi(1, hframes)
 	sprite.vframes = maxi(1, vframes)
 	sprite.frame = clampi(frame, 0, get_total_frames() - 1)
@@ -72,5 +93,6 @@ func draw_on_canvas(canvas: CanvasItem, center: Vector2, scale_factor: float, el
 	var row: int = floori(float(frame_idx) / float(h))
 	var region: Rect2 = Rect2(Vector2(float(col) * frame_size.x, float(row) * frame_size.y), frame_size)
 	var draw_size: Vector2 = frame_size * scale_factor
-	canvas.draw_texture_rect_region(texture, Rect2(center - draw_size * 0.5, draw_size), region, tint)
+	var draw_center: Vector2 = center + offset * scale_factor
+	canvas.draw_texture_rect_region(texture, Rect2(draw_center - draw_size * 0.5, draw_size), region, tint)
 	return true
