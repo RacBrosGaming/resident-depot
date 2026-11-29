@@ -38,8 +38,6 @@ point_count = 12
 y_sort_enabled = true
 script = ExtResource("1_script")
 
-[node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
-
 [node name="WorldEntities" type="Node2D" parent="." unique_id=165151765]
 y_sort_enabled = true
 
@@ -58,12 +56,10 @@ curve = SubResource("Curve2D_vbnpa")
 y_sort_enabled = true
 curve = SubResource("Curve2D_fhmcl")
 
-[node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
-z_index = 2
-y_sort_enabled = true
+[node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
-[node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
-position = Vector2(156, 204)
+[node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
+y_sort_enabled = true
 
 [node name="LeftUpgradeZone" parent="PlatformEntities" unique_id=152090715 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(0, 288)
@@ -72,6 +68,9 @@ starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_dgrwu"), ExtR
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(210, 288)
 starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_axcur"), ExtResource("12_aqu2h")])
+
+[node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
+position = Vector2(156, 204)
 
 [node name="Turrets" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true

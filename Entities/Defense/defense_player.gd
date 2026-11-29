@@ -249,6 +249,7 @@ func _start_jump(landing_pos: Vector2) -> void:
 		_land_tween.kill()
 
 	_is_jumping = true
+	z_index = 1
 	_jump_start = global_position
 	_jump_end = landing_pos
 	_jump_elapsed = 0.0
@@ -303,6 +304,7 @@ func _finish_jump() -> void:
 
 
 func _apply_grounded_visuals() -> void:
+	z_index = 0
 	if sprite != null:
 		sprite.position = _base_sprite_pos
 		sprite.scale = Vector2.ONE

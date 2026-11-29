@@ -80,6 +80,7 @@ var top_wall_rows: int:
 @onready var zombie_path_layer: TileMapLayer = $ZombiePathLayer
 @onready var entry_doors_container: Node2D = $EntryDoors
 @onready var top_platform_layer: TileMapLayer = $TopPlatformLayer
+@onready var platform_ledge_layer: TileMapLayer = $PlatformLedgeLayer
 @onready var exit_door: DefenseDoor = $ExitDoor
 
 ## Auto-calculated grid width in cells to fit half of the project viewport (no side borders).
@@ -645,8 +646,12 @@ func _sync_tilemap_transforms() -> void:
 	var plat_scale: float = float(cell_size) / maxf(1.0, plat_tile_px)
 	top_platform_layer.position = grid_offset
 	top_platform_layer.scale = Vector2(plat_scale, plat_scale)
-	if top_platform_layer.tile_set != null:
-		top_platform_layer.y_sort_origin = 0
+	if platform_ledge_layer != null:
+		platform_ledge_layer.position = grid_offset
+		platform_ledge_layer.scale = Vector2(plat_scale, plat_scale)
+		# Sort south-ledge platform tiles at their top edge (row * cell_size) so they occlude
+		# sunken zombies/traps directly above them without ever clipping entities standing on them.
+		platform_ledge_layer.y_sort_origin = -int(roundf(plat_tile_px * 0.5))
 
 
 func _rebuild_tilemaps() -> void:
@@ -656,6 +661,8 @@ func _rebuild_tilemaps() -> void:
 	_sync_tilemap_transforms()
 	zombie_path_layer.clear()
 	top_platform_layer.clear()
+	if platform_ledge_layer != null:
+		platform_ledge_layer.clear()
 
 	# 1. Populate ZombiePathLayer using Terrain Set 0 (3x3 minimal autotile).
 	if zombie_path_layer.tile_set != null and path_terrain_set >= 0 and path_terrain_set < zombie_path_layer.tile_set.get_terrain_sets_count():
@@ -691,6 +698,21 @@ func _rebuild_tilemaps() -> void:
 				if is_buildable_cell(cell):
 					platform_cells.append(cell)
 		top_platform_layer.set_cells_terrain_connect(platform_cells, platform_terrain_set, platform_terrain_id, false)
+
+		# Copy only south-ledge tiles (platform cells directly below a sunken path cell) to the
+		# Y-sorted PlatformLedgeLayer so zombies' feet tuck behind lower platforms while turrets,
+		# players, and crates on platforms are never occluded by floor tiles below them.
+		if platform_ledge_layer != null:
+			for cell: Vector2i in platform_cells:
+				if is_path_cell(cell + Vector2i.UP):
+					var src_id: int = top_platform_layer.get_cell_source_id(cell)
+					if src_id != -1:
+						platform_ledge_layer.set_cell(
+							cell,
+							src_id,
+							top_platform_layer.get_cell_atlas_coords(cell),
+							top_platform_layer.get_cell_alternative_tile(cell)
+						)
 
 
 func _rebuild_entry_doors() -> void:
