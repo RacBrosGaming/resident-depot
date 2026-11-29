@@ -2,7 +2,7 @@
 class_name UpgradeItemData
 extends Resource
 ## Base data resource for any deliverable/carryable upgrade item.
-## Subclassed into TurretData, UpgradeModifierData, UpgradeTrapData, and UpgradePlayerData
+## Subclassed into TurretData, UpgradeTrapData, and UpgradePlayerData
 ## so each upgrade resource only exposes the Inspector fields relevant to its type.
 
 @export_group("Identity")

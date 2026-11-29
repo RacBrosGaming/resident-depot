@@ -100,6 +100,30 @@ func get_pickup_at(cell: Vector2i) -> UpgradePickup:
 	return _staged_pickups.get(cell, null) as UpgradePickup
 
 
+## Returns true if this zone has at least one candidate footprint where source_item can fit (with or without eviction).
+func can_fit_item(source_item: UpgradeItemData, blocked_cells: Dictionary = {}) -> bool:
+	if source_item == null or _defense_grid == null:
+		return false
+	var zone_cells: Array[Vector2i] = get_zone_cells()
+	if zone_cells.is_empty():
+		return false
+	return not _get_candidate_origins(zone_cells, source_item.get_footprint_size(), blocked_cells).is_empty()
+
+
+## Returns true if this zone has an open footprint for source_item without evicting any existing pickups.
+func has_free_space_for(source_item: UpgradeItemData, blocked_cells: Dictionary = {}) -> bool:
+	if source_item == null or _defense_grid == null:
+		return false
+	var zone_cells: Array[Vector2i] = get_zone_cells()
+	if zone_cells.is_empty():
+		return false
+	var fp: Vector2i = source_item.get_footprint_size()
+	var candidates: Array[Vector2i] = _get_candidate_origins(zone_cells, fp, blocked_cells)
+	if candidates.is_empty():
+		return false
+	return _find_free_origin(candidates, fp) != Vector2i(-1, -1)
+
+
 ## Spawns starting_upgrades into this zone once at runtime. Returns the number of pickups spawned.
 func spawn_starting_upgrades(blocked_cells: Dictionary = {}) -> int:
 	if Engine.is_editor_hint() or _starting_upgrades_spawned or starting_upgrades.is_empty():

@@ -10,27 +10,21 @@
 [ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Turrets/turret_default.tres" id="6_bgg2u"]
 [ext_resource type="Resource" uid="uid://dnwo6kj8po0lu" path="res://Resources/Upgrades/Traps/upgrade_spike_trap.tres" id="10_4f2e8"]
 [ext_resource type="Resource" uid="uid://bi6ox2eabvaeg" path="res://Resources/Turrets/turret_flamethrower.tres" id="11_dgrwu"]
-[ext_resource type="Resource" uid="uid://cks112sxoiyc7" path="res://Resources/Upgrades/Player/upgrade_health_increase.tres" id="11_qtamm"]
-[ext_resource type="Resource" uid="uid://cy13qj0fd8i0l" path="res://Resources/Upgrades/Player/upgrade_speed_boost.tres" id="14_d3xrw"]
-[ext_resource type="Resource" uid="uid://6l1q5mwik7xd" path="res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres" id="15_fh8jl"]
-[ext_resource type="Resource" uid="uid://dkmxuaf8i4vj3" path="res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres" id="16_uar7m"]
-[ext_resource type="Resource" uid="uid://bddb2ilofvalu" path="res://Resources/Upgrades/Player/upgrade_health_recovery.tres" id="17_ljpo7"]
-[ext_resource type="Resource" uid="uid://bdhuwh2cinm4e" path="res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres" id="18_g0lwe"]
 [ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="19_camera"]
 
-[sub_resource type="Curve2D" id="Curve2D_4f2e8"]
+[sub_resource type="Curve2D" id="Curve2D_6pa7y"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 60, 60, 0, 0, 0, 0, 60, 96, 0, 0, 0, 0, 60, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 12
 
-[sub_resource type="Curve2D" id="Curve2D_qtamm"]
+[sub_resource type="Curve2D" id="Curve2D_4blyf"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 156, 60, 0, 0, 0, 0, 156, 96, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 10
 
-[sub_resource type="Curve2D" id="Curve2D_dgrwu"]
+[sub_resource type="Curve2D" id="Curve2D_axcur"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 252, 60, 0, 0, 0, 0, 252, 96, 0, 0, 0, 0, 252, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
@@ -50,15 +44,15 @@ y_sort_enabled = true
 
 [node name="TopLeftPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1214858524]
 y_sort_enabled = true
-curve = SubResource("Curve2D_4f2e8")
+curve = SubResource("Curve2D_6pa7y")
 
 [node name="TopPath" type="Path2D" parent="WorldEntities/Paths" unique_id=2058727704]
 y_sort_enabled = true
-curve = SubResource("Curve2D_qtamm")
+curve = SubResource("Curve2D_4blyf")
 
 [node name="TopRightPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1112039234]
 y_sort_enabled = true
-curve = SubResource("Curve2D_dgrwu")
+curve = SubResource("Curve2D_axcur")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
 z_index = 2
@@ -73,7 +67,7 @@ starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_dgrwu"), ExtR
 
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(207, 288)
-starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_qtamm"), ExtResource("14_d3xrw"), ExtResource("15_fh8jl"), ExtResource("16_uar7m"), ExtResource("17_ljpo7"), ExtResource("18_g0lwe")])
+starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_dgrwu"), ExtResource("6_bgg2u"), ExtResource("6_7elo2"), ExtResource("5_7elo2")])
 
 [node name="Turrets" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true

@@ -3,20 +3,18 @@ class_name DefenseLevel
 extends Node2D
 ## Independently runnable left-side tower defense area.
 ## Coordinates DefenseGrid (dynamic 3-entry path + raised buildable platforms), Path2D lanes,
-## Zombie spawning, puzzle-delivered upgrade boxes in the bottom 2 staging rows,
-## single-item player carry, additive turret upgrades, path traps, barricades, and player consumables.
+## Zombie spawning, puzzle-delivered upgrade boxes in the bottom staging bays,
+## single-item player carry, Lv1-Lv5 identical turret merging, path traps, barricades, and instant player consumables.
 
 ## Emitted when a zombie reaches the bottom-center exit.
 signal zombie_escaped()
 ## Emitted when the player places a new turret on a buildable cell.
 signal turret_placed(cell: Vector2i, turret: Turret)
-## Emitted when the player picks up a placed turret into their single-item inventory.
-signal turret_picked_up(cell: Vector2i, turret_data: TurretData)
-## Emitted when an upgrade item (modifier or turret swap) is equipped onto a placed turret.
+## Emitted when an identical turret copy is merged onto a placed turret to level it up.
 signal turret_upgraded(cell: Vector2i, turret: Turret, upgrade: UpgradeItemData)
 ## Emitted when a spike trap or entrance barricade is placed on the grid.
 signal trap_placed(cell: Vector2i, trap: DefenseTrap)
-## Emitted when a delivered upgrade box is spawned in the bottom staging area.
+## Emitted when a delivered upgrade box is spawned in a bottom staging zone.
 signal upgrade_delivered_spawned(cell: Vector2i, item: UpgradeItemData)
 ## Emitted whenever the player's single carried item slot changes (item or null when empty).
 signal carried_item_changed(item: UpgradeItemData)
@@ -32,9 +30,9 @@ signal carried_item_changed(item: UpgradeItemData)
 ## Pool of deliverable upgrade items rolled whenever the puzzle side delivers upgrades.
 @export var upgrade_pool: Array[UpgradeItemData] = [
 	preload("res://Resources/Turrets/turret_default.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Turrets/turret_sawblade.tres"),
+	preload("res://Resources/Turrets/turret_vauum.tres"),
+	preload("res://Resources/Turrets/turret_flamethrower.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),
@@ -76,7 +74,7 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 ]
 
 const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
-const PREVIEW_SWAP_MODULATE: Color = Color(0.55, 0.9, 1.0, 0.65)
+const PREVIEW_UPGRADE_MODULATE: Color = Color(0.55, 0.9, 1.0, 0.65)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 
 @onready var defense_grid: DefenseGrid = $DefenseGrid
@@ -106,6 +104,7 @@ var _preview_turret_data: TurretData = null
 var _trap_preview: DefenseTrap = null
 var _preview_trap_item: UpgradeItemData = null
 var _focused_node: Node = null
+var _next_evict_zone_index: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -183,29 +182,27 @@ func clear_carried_item() -> void:
 	_set_carried_item(null)
 
 
-## Splits delivered UpgradeItemData into Left (TurretData + UpgradeTrapData) and Right
-## (UpgradeModifierData + UpgradePlayerData) upgrade zones. When a zone is full, it evicts
-## its oldest upgrade rather than overflowing. Returns the number of boxes spawned.
+## Delivers UpgradeItemData items from the puzzle side:
+## - UpgradePlayerData consumables trigger immediately on DefensePlayer.
+## - TurretData and UpgradeTrapData spawn in whichever staging zone has free space (evicting oldest FIFO only when all zones are full).
+## Returns the number of delivered items handled (applied or spawned).
 func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
 	if items.is_empty():
 		return 0
 
-	var left_items: Array[UpgradeItemData] = []
-	var right_items: Array[UpgradeItemData] = []
+	var delivered_count: int = 0
 	for item: UpgradeItemData in items:
 		if item == null:
 			continue
-		if _is_left_zone_item(item):
-			left_items.append(item)
-		else:
-			right_items.append(item)
+		if item is UpgradePlayerData:
+			if defense_player != null and defense_player.apply_consumable_upgrade(item as UpgradePlayerData):
+				delivered_count += 1
+			continue
 
-	var spawned: int = 0
-	if left_upgrade_zone != null and not left_items.is_empty():
-		spawned += left_upgrade_zone.spawn_items(left_items, _placed_turrets)
-	if right_upgrade_zone != null and not right_items.is_empty():
-		spawned += right_upgrade_zone.spawn_items(right_items, _placed_turrets)
-	return spawned
+		var target_zone: UpgradeZone = _pick_zone_for_item(item)
+		if target_zone != null and target_zone.spawn_item(item, _placed_turrets) != null:
+			delivered_count += 1
+	return delivered_count
 
 
 ## Spawns `count` random eligible upgrade boxes from `upgrade_pool` into unoccupied staging cells
@@ -342,8 +339,23 @@ func _sync_upgrade_zones(scale_factor: float) -> void:
 		defense_grid.set_staging_cells(staging_cells)
 
 
-func _is_left_zone_item(item: UpgradeItemData) -> bool:
-	return item is TurretData or item is UpgradeTrapData
+func _pick_zone_for_item(item: UpgradeItemData) -> UpgradeZone:
+	if _upgrade_zones.is_empty() or item == null:
+		return null
+
+	for zone: UpgradeZone in _upgrade_zones:
+		if zone != null and zone.has_free_space_for(item, _placed_turrets):
+			return zone
+
+	var zone_count: int = _upgrade_zones.size()
+	for offset: int in range(zone_count):
+		var idx: int = (_next_evict_zone_index + offset) % zone_count
+		var zone: UpgradeZone = _upgrade_zones[idx]
+		if zone != null and zone.can_fit_item(item, _placed_turrets):
+			_next_evict_zone_index = (idx + 1) % zone_count
+			return zone
+
+	return null
 
 
 func _on_zone_upgrade_spawned(cell: Vector2i, item: UpgradeItemData) -> void:
@@ -404,9 +416,11 @@ func _resolve_zone_for_pickup(pickup: UpgradePickup) -> UpgradeZone:
 	for zone: UpgradeZone in _upgrade_zones:
 		if zone != null and zone.has_cell(cell):
 			return zone
-	if pickup.upgrade_data != null and _is_left_zone_item(pickup.upgrade_data):
-		return left_upgrade_zone
-	return right_upgrade_zone if right_upgrade_zone != null else left_upgrade_zone
+	if pickup.upgrade_data != null:
+		var chosen: UpgradeZone = _pick_zone_for_item(pickup.upgrade_data)
+		if chosen != null:
+			return chosen
+	return left_upgrade_zone if left_upgrade_zone != null else right_upgrade_zone
 
 
 func _has_staged_pickup_at(cell: Vector2i) -> bool:
@@ -494,7 +508,7 @@ func _update_placement_previews() -> void:
 
 	var scale_factor: float = get_entity_scale_factor()
 
-	# Turret placement / turret-swap preview.
+	# Turret placement / identical-copy upgrade preview.
 	if carried_item is TurretData and _placement_preview != null:
 		var t_data: TurretData = carried_item as TurretData
 		if _trap_preview != null:
@@ -511,8 +525,8 @@ func _update_placement_previews() -> void:
 		_placement_preview.scale = Vector2(scale_factor, scale_factor)
 		_placement_preview.set_platform_elevation(0.0)
 		_placement_preview.global_position = eval["world_pos"]
-		if mode == "swap":
-			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
+		if mode == "upgrade":
+			_placement_preview.modulate = PREVIEW_UPGRADE_MODULATE
 			_set_focused_node(eval["existing"] as Turret, t_data.accent_color)
 		elif mode == "place":
 			_placement_preview.modulate = PREVIEW_VALID_MODULATE
@@ -525,15 +539,6 @@ func _update_placement_previews() -> void:
 
 	if _placement_preview != null:
 		_placement_preview.visible = false
-
-	# Turret modifier focus highlight on the nearest placed turret in range.
-	if carried_item is UpgradeModifierData:
-		if _trap_preview != null:
-			_trap_preview.visible = false
-		var focus_cell: Vector2i = _find_nearby_cell_in_dict(defense_player.global_position, _placed_turrets)
-		var focus_turret: Turret = _placed_turrets.get(focus_cell, null) as Turret
-		_set_focused_node(focus_turret, carried_item.accent_color)
-		return
 
 	_set_focused_node(null)
 
@@ -569,9 +574,7 @@ func _handle_use_carried_item(world_pos: Vector2) -> void:
 		return
 
 	if carried_item is TurretData:
-		_handle_place_or_swap_turret(world_pos, carried_item as TurretData)
-	elif carried_item is UpgradeModifierData:
-		_handle_equip_turret_modifier(world_pos, carried_item as UpgradeModifierData)
+		_handle_place_or_upgrade_turret(world_pos, carried_item as TurretData)
 	elif carried_item is UpgradeTrapData:
 		_handle_place_trap(world_pos, carried_item as UpgradeTrapData)
 	elif carried_item is UpgradePlayerData:
@@ -579,31 +582,26 @@ func _handle_use_carried_item(world_pos: Vector2) -> void:
 			_set_carried_item(null)
 
 
-func _handle_place_or_swap_turret(world_pos: Vector2, t_data: TurretData) -> void:
+func _handle_place_or_upgrade_turret(world_pos: Vector2, t_data: TurretData) -> void:
 	if turret_scene == null or t_data == null:
 		return
 
 	var eval: Dictionary = _evaluate_turret_placement(world_pos, t_data)
 	var mode: String = eval["mode"]
-	if mode != "place" and mode != "swap":
+	if mode != "place" and mode != "upgrade":
 		return
 
 	var origin: Vector2i = eval["origin"]
 	var fp_cells: Array[Vector2i] = eval["cells"]
 	var target_world_pos: Vector2 = eval["world_pos"]
 
-	# Placing a turret upgrade onto an existing turret swaps its visuals & projectile sprite
-	# (and expands 1x1 -> 2x2 when the surrounding cells are free) while preserving stacked modifiers.
-	if mode == "swap":
+	# Placing an identical turret copy onto an existing turret below max level upgrades it by +1 level.
+	if mode == "upgrade":
 		var existing: Turret = eval["existing"] as Turret
 		if existing != null and is_instance_valid(existing):
 			if existing.apply_upgrade(t_data):
-				_unregister_turret_cells(existing)
-				existing.grid_cell = origin
-				existing.global_position = target_world_pos
-				_register_turret_cells(existing, fp_cells)
 				_set_carried_item(null)
-				turret_upgraded.emit(origin, existing, t_data)
+				turret_upgraded.emit(existing.grid_cell, existing, t_data)
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
@@ -634,13 +632,14 @@ func _evaluate_turret_placement(world_pos: Vector2, t_data: TurretData) -> Dicti
 		world_pos,
 		fp,
 		func(cand: Vector2i) -> bool:
-			var check: Dictionary = _classify_turret_origin(cand, fp)
-			return check["mode"] == "place" or check["mode"] == "swap"
+			var check: Dictionary = _classify_turret_origin(cand, t_data)
+			return check["mode"] == "place" or check["mode"] == "upgrade"
 	)
-	return _classify_turret_origin(best_origin, fp)
+	return _classify_turret_origin(best_origin, t_data)
 
 
-func _classify_turret_origin(origin: Vector2i, fp: Vector2i) -> Dictionary:
+func _classify_turret_origin(origin: Vector2i, t_data: TurretData) -> Dictionary:
+	var fp: Vector2i = t_data.get_footprint_size()
 	var fp_cells: Array[Vector2i] = defense_grid.get_footprint_cells(origin, fp)
 	var world_center: Vector2 = defense_grid.footprint_to_world(origin, fp)
 
@@ -665,22 +664,24 @@ func _classify_turret_origin(origin: Vector2i, fp: Vector2i) -> Dictionary:
 
 	if overlapping.size() == 1 and all_turret_buildable:
 		var existing: Turret = overlapping[0]
-		var existing_cells: Array[Vector2i] = existing.occupied_cells
-		if existing_cells.is_empty():
-			existing_cells = [existing.grid_cell]
-		var fully_contained: bool = true
-		for ec: Vector2i in existing_cells:
-			if not fp_cells.has(ec):
-				fully_contained = false
-				break
-		if fully_contained:
-			return {
-				"mode": "swap",
-				"origin": origin,
-				"cells": fp_cells,
-				"world_pos": world_center,
-				"existing": existing,
-			}
+		if existing.can_merge_with(t_data):
+			var existing_cells: Array[Vector2i] = existing.occupied_cells
+			if existing_cells.is_empty():
+				existing_cells = [existing.grid_cell]
+			var exact_footprint: bool = (existing_cells.size() == fp_cells.size())
+			if exact_footprint:
+				for ec: Vector2i in existing_cells:
+					if not fp_cells.has(ec):
+						exact_footprint = false
+						break
+			if exact_footprint:
+				return {
+					"mode": "upgrade",
+					"origin": existing.grid_cell,
+					"cells": fp_cells,
+					"world_pos": world_center,
+					"existing": existing,
+				}
 
 	return {
 		"mode": "blocked",
@@ -695,32 +696,6 @@ func _register_turret_cells(turret: Turret, cells: Array[Vector2i]) -> void:
 	turret.occupied_cells = cells.duplicate()
 	for cell: Vector2i in cells:
 		_placed_turrets[cell] = turret
-
-
-func _unregister_turret_cells(turret: Turret) -> void:
-	if turret == null:
-		return
-	var cells: Array[Vector2i] = turret.occupied_cells
-	if cells.is_empty():
-		cells = [turret.grid_cell]
-	for cell: Vector2i in cells:
-		if _placed_turrets.get(cell, null) == turret:
-			_placed_turrets.erase(cell)
-	turret.occupied_cells.clear()
-
-
-func _handle_equip_turret_modifier(world_pos: Vector2, mod_item: UpgradeModifierData) -> void:
-	var target_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _placed_turrets)
-	if target_cell == Vector2i(-1, -1):
-		return
-
-	var turret: Turret = _placed_turrets[target_cell] as Turret
-	if turret == null or not is_instance_valid(turret):
-		return
-
-	if turret.apply_upgrade(mod_item):
-		_set_carried_item(null)
-		turret_upgraded.emit(target_cell, turret, mod_item)
 
 
 func _handle_place_trap(world_pos: Vector2, trap_item: UpgradeTrapData) -> void:
@@ -748,7 +723,7 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 	if has_carried_item():
 		return
 
-	# Priority 1: Pick up a delivered upgrade box from either upgrade zone.
+	# Pick up a delivered upgrade box from either upgrade zone.
 	var nearby: Dictionary = _find_nearby_pickup(world_pos)
 	var pickup_zone: UpgradeZone = nearby["zone"] as UpgradeZone
 	var pickup_cell: Vector2i = nearby["cell"]
@@ -759,44 +734,6 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 				defense_player.apply_consumable_upgrade(item_data as UpgradePlayerData)
 			else:
 				_set_carried_item(item_data)
-		return
-
-	# Priority 2: Pick up a placed turret to reposition it.
-	var turret_cell: Vector2i = _find_nearby_cell_in_dict(world_pos, _placed_turrets)
-	if turret_cell == Vector2i(-1, -1):
-		return
-
-	var turret: Turret = _placed_turrets[turret_cell] as Turret
-	var anchor_cell: Vector2i = turret.grid_cell if turret != null and is_instance_valid(turret) else turret_cell
-	_unregister_turret_cells(turret)
-	if _placed_turrets.get(turret_cell, null) == turret:
-		_placed_turrets.erase(turret_cell)
-	if turret != null and is_instance_valid(turret):
-		var saved_data: TurretData = turret.turret_data
-		turret.queue_free()
-		if saved_data != null:
-			_set_carried_item(saved_data)
-		turret_picked_up.emit(anchor_cell, saved_data)
-
-
-func _find_nearby_cell_in_dict(world_pos: Vector2, dict: Dictionary) -> Vector2i:
-	if dict.is_empty():
-		return Vector2i(-1, -1)
-
-	var direct_cell: Vector2i = defense_grid.world_to_cell(world_pos)
-	if dict.has(direct_cell):
-		return direct_cell
-
-	var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
-	var best_dist_sq: float = eff_radius * eff_radius
-	var found_cell: Vector2i = Vector2i(-1, -1)
-	for cell_variant: Variant in dict.keys():
-		var cell: Vector2i = cell_variant
-		var dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(cell))
-		if dist_sq <= best_dist_sq:
-			best_dist_sq = dist_sq
-			found_cell = cell
-	return found_cell
 
 
 func _find_target_trap_cell(world_pos: Vector2, placement_type: UpgradeTrapData.PlacementType) -> Vector2i:

@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dgog0pt6emg5t"]
 
-[ext_resource type="Script" path="res://Entities/Defense/turret_beam.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dl8y6w8maoy8m" path="res://Entities/Defense/turret_beam.gd" id="1_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
 size = Vector2(72, 20)
 
-[node name="TurretBeam" type="Area2D"]
+[node name="TurretBeam" type="Area2D" unique_id=1946549757]
 visible = false
 collision_layer = 0
 collision_mask = 2
@@ -13,14 +13,14 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_script")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1205016084]
 centered = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=277885477]
 position = Vector2(36, 0)
 shape = SubResource("RectangleShape2D_beam")
 
-[node name="FallbackLine" type="Line2D" parent="."]
+[node name="FallbackLine" type="Line2D" parent="." unique_id=170361611]
 visible = false
 points = PackedVector2Array(0, 0, 72, 0)
 width = 20.0

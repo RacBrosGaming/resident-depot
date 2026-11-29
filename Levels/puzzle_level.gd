@@ -45,9 +45,8 @@ signal puzzle_player_hit()
 @export var upgrade_pool: Array[UpgradeItemData] = [
 	preload("res://Resources/Turrets/turret_default.tres"),
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
+	preload("res://Resources/Turrets/turret_vauum.tres"),
+	preload("res://Resources/Turrets/turret_flamethrower.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),

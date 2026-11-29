@@ -7,8 +7,6 @@ extends Area2D
 
 const MAX_BEAM_LENGTH: float = 320.0
 const MAX_BEAM_WIDTH: float = 96.0
-const EXTRA_BULLET_WIDTH_BONUS: float = 6.0
-const SPEED_TO_LENGTH_FACTOR: float = 0.15
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
@@ -29,16 +27,15 @@ func _ready() -> void:
 	monitoring = false
 
 
-## Configures the beam geometry and visuals from ProjectileData plus stacked turret upgrades.
-func configure(data: ProjectileData, extra_bullets: int = 0, base_speed: float = 190.0) -> void:
+## Configures the beam geometry and visuals from ProjectileData.
+func configure(data: ProjectileData) -> void:
 	projectile_data = data
 	if projectile_data == null:
 		set_active(false)
 		return
 
-	var speed_bonus: float = maxf(0.0, projectile_data.speed - base_speed)
-	_effective_length = clampf(projectile_data.beam_length + speed_bonus * SPEED_TO_LENGTH_FACTOR, 16.0, MAX_BEAM_LENGTH)
-	_effective_width = clampf(projectile_data.beam_width + float(maxi(0, extra_bullets)) * EXTRA_BULLET_WIDTH_BONUS, 4.0, MAX_BEAM_WIDTH)
+	_effective_length = clampf(projectile_data.beam_length, 16.0, MAX_BEAM_LENGTH)
+	_effective_width = clampf(projectile_data.beam_width, 4.0, MAX_BEAM_WIDTH)
 
 	_sync_hitbox()
 	_sync_visuals()

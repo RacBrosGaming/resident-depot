@@ -2,15 +2,16 @@
 class_name Turret
 extends Node2D
 ## Placeable defense turret composed of two separate Sprite2D nodes (BaseSprite + rotating TopSprite)
-## and a TurretAttackComponent. Supports additive upgrades (faster bullets, more bullets, DoT effects)
-## as well as turret swaps that replace visuals and projectile sprite while preserving stacked upgrades.
+## and a TurretAttackComponent. Supports leveling from Lv1 to Lv5 by merging identical turret copies,
+## scaling base damage linearly by level and activating per-level TurretLevelData perks.
 
 ## Emitted when the turret fires a projectile so DefenseLevel spawns it in the projectile layer.
 signal projectile_fired(projectile_scene: PackedScene, projectile_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2)
-## Emitted when an upgrade item is equipped onto this turret.
+## Emitted when an identical turret copy is merged onto this turret to level it up.
 signal upgraded(upgrade: UpgradeItemData)
 
 const IDLE_RESET_DELAY: float = 0.5
+const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
 @export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres"):
@@ -33,7 +34,10 @@ const IDLE_RESET_DELAY: float = 0.5
 var grid_cell: Vector2i = Vector2i(-1, -1)
 ## All logical grid cells occupied by this turret's footprint.
 var occupied_cells: Array[Vector2i] = []
+## Current turret level (1..TurretData.MAX_LEVEL).
+var level: int = TurretData.MIN_LEVEL
 
+var _base_turret_data: TurretData = null
 var _platform_elevation: float = 0.0
 var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
@@ -44,7 +48,6 @@ var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
 var _idle_time: float = 0.0
-var _base_projectile_speed: float = 190.0
 
 
 func _ready() -> void:
@@ -58,9 +61,7 @@ func _ready() -> void:
 		set_physics_process(false)
 		return
 	attack_component.projectile_fired.connect(_on_projectile_fired)
-	_ensure_unique_runtime_data()
-	if turret_data != null and turret_data.projectile_data != null:
-		_base_projectile_speed = turret_data.projectile_data.speed
+	_initialize_runtime_data()
 	apply_turret_data(turret_data)
 	_apply_elevation()
 	set_physics_process(not _is_preview)
@@ -78,6 +79,20 @@ func set_preview_mode(enabled: bool) -> void:
 		if turret_beam != null:
 			turret_beam.set_active(false)
 	queue_redraw()
+
+
+## Returns true if this turret has reached TurretData.MAX_LEVEL.
+func is_max_level() -> bool:
+	return level >= TurretData.MAX_LEVEL
+
+
+## Returns true if incoming is an identical turret archetype and this turret can level up.
+func can_merge_with(incoming: TurretData) -> bool:
+	if _is_preview or incoming == null or turret_data == null:
+		return false
+	if is_max_level():
+		return false
+	return turret_data.is_same_turret_type(incoming)
 
 
 func _physics_process(delta: float) -> void:
@@ -134,7 +149,7 @@ func _physics_process(delta: float) -> void:
 			top_sprite.rotation = rotate_toward(top_sprite.rotation, 0.0, _rotation_speed * delta)
 
 
-## Applies a new or upgraded TurretData resource, updating visuals, fire rate, range, and projectile.
+## Applies a TurretData resource, updating visuals, fire rate, range, and projectile/beam config.
 func apply_turret_data(data: TurretData) -> void:
 	if turret_data != data:
 		turret_data = data
@@ -171,12 +186,9 @@ func apply_turret_data(data: TurretData) -> void:
 	if turret_beam != null:
 		if not Engine.is_editor_hint() and not _is_preview and _is_beam_turret():
 			turret_beam.rotation = -deg_to_rad(data.top_facing_offset_degrees)
-			turret_beam.configure(data.projectile_data, maxi(0, data.bullets_per_shot - 1), _base_projectile_speed)
+			turret_beam.configure(data.projectile_data)
 		else:
 			turret_beam.set_active(false)
-
-	var upgrade_tint: Color = _compute_upgrade_blend_color(data)
-	var has_upgrades: bool = not data.applied_upgrade_colors.is_empty()
 
 	if base_sprite != null:
 		var bv: SpriteVisualData = data.base_visuals
@@ -189,8 +201,7 @@ func apply_turret_data(data: TurretData) -> void:
 			base_sprite.hframes = 1
 			base_sprite.vframes = 1
 			base_sprite.frame = 0
-		var base_tint: Color = bv.tint if bv != null else Color.WHITE
-		base_sprite.modulate = base_tint.lerp(upgrade_tint, 0.22) if has_upgrades else base_tint
+		base_sprite.modulate = bv.tint if bv != null else Color.WHITE
 		if bv == null or not bv.is_animated() or base_changed:
 			_base_elapsed = 0.0
 		if bv != null:
@@ -207,8 +218,7 @@ func apply_turret_data(data: TurretData) -> void:
 			top_sprite.hframes = 1
 			top_sprite.vframes = 1
 			top_sprite.frame = 0
-		var top_tint: Color = tv.tint if tv != null else Color.WHITE
-		top_sprite.modulate = top_tint.lerp(upgrade_tint, 0.35) if has_upgrades else top_tint
+		top_sprite.modulate = tv.tint if tv != null else Color.WHITE
 		if tv == null or not tv.is_animated() or top_changed:
 			_top_elapsed = 0.0
 		if tv != null:
@@ -268,82 +278,27 @@ func _advance_sprite_animations(delta: float) -> void:
 		top_sprite.frame = turret_data.top_visuals.get_frame_at_time(_top_elapsed)
 
 
-## Equips an UpgradeItemData onto this placed turret.
-## - UpgradeModifierData: additively stacks fire rate, bullet speed, multishot, damage, AoE, and DoTs.
-## - TurretData: swaps the turret visuals and projectile sprite/scene while preserving all additive upgrades.
+## Merges an identical TurretData copy onto this turret, incrementing its level up to TurretData.MAX_LEVEL.
 func apply_upgrade(upgrade: UpgradeItemData) -> bool:
-	if upgrade == null:
+	if not (upgrade is TurretData):
 		return false
-	_ensure_unique_runtime_data()
-	if turret_data == null:
+	var incoming: TurretData = upgrade as TurretData
+	if not can_merge_with(incoming):
+		return false
+	if _base_turret_data == null:
+		_initialize_runtime_data()
+	if _base_turret_data == null:
 		return false
 
-	if upgrade is UpgradeModifierData:
-		var mod: UpgradeModifierData = upgrade as UpgradeModifierData
-		turret_data.fire_cooldown = maxf(0.08, turret_data.fire_cooldown * mod.fire_cooldown_multiplier)
-		turret_data.bullets_per_shot = mini(12, turret_data.bullets_per_shot + mod.extra_bullets)
-
-		if turret_data.projectile_data == null:
-			turret_data.projectile_data = ProjectileData.new()
-		var proj: ProjectileData = turret_data.projectile_data
-		proj.speed = minf(1200.0, proj.speed + mod.projectile_speed_bonus)
-		proj.damage += mod.bonus_damage
-		proj.splash_radius = minf(256.0, proj.splash_radius + mod.splash_radius_bonus)
-		proj.splash_damage += mod.splash_damage_bonus
-
-		turret_data.applied_upgrade_colors.append(mod.accent_color)
-		apply_turret_data(turret_data)
-		_play_upgrade_pop()
-		queue_redraw()
-		upgraded.emit(mod)
-		return true
-
-	if upgrade is TurretData:
-		var replacement: TurretData = upgrade as TurretData
-		turret_data.item_name = replacement.item_name
-		turret_data.short_tag = replacement.short_tag
-		turret_data.tier = replacement.tier
-		turret_data.accent_color = replacement.accent_color
-		turret_data.footprint_size = replacement.get_footprint_size()
-		turret_data.ground_visuals = replacement.ground_visuals.clone() if replacement.ground_visuals != null else null
-		if replacement.base_visuals != null:
-			turret_data.base_visuals = replacement.base_visuals.clone()
-		if replacement.top_visuals != null:
-			turret_data.top_visuals = replacement.top_visuals.clone()
-		turret_data.top_facing_offset_degrees = replacement.top_facing_offset_degrees
-		turret_data.muzzle_offset = replacement.muzzle_offset
-		turret_data.rotate_top = replacement.rotate_top
-		turret_data.rotation_speed = replacement.rotation_speed
-		if replacement.projectile_scene != null:
-			turret_data.projectile_scene = replacement.projectile_scene
-
-		if replacement.projectile_data != null:
-			_base_projectile_speed = replacement.projectile_data.speed
-			if turret_data.projectile_data == null:
-				turret_data.projectile_data = replacement.projectile_data.clone_data()
-			else:
-				var target_proj: ProjectileData = turret_data.projectile_data
-				var src_proj: ProjectileData = replacement.projectile_data
-				target_proj.delivery_mode = src_proj.delivery_mode
-				target_proj.beam_length = src_proj.beam_length
-				target_proj.beam_width = src_proj.beam_width
-				target_proj.beam_loop_start_frame = src_proj.beam_loop_start_frame
-				target_proj.dot_damage_per_tick = src_proj.dot_damage_per_tick
-				target_proj.dot_tick_interval = src_proj.dot_tick_interval
-				target_proj.dot_duration = src_proj.dot_duration
-				if src_proj.visuals != null:
-					target_proj.visuals = src_proj.visuals.clone()
-
-		apply_turret_data(turret_data)
-		_play_upgrade_pop()
-		queue_redraw()
-		upgraded.emit(replacement)
-		return true
-
-	return false
+	level = mini(TurretData.MAX_LEVEL, level + 1)
+	turret_data = _base_turret_data.build_for_level(level)
+	_play_upgrade_pop()
+	queue_redraw()
+	upgraded.emit(incoming)
+	return true
 
 
-## Highlights or unhighlights this turret when it is the active target for equipping a carried upgrade.
+## Highlights or unhighlights this turret when it is the active target for merging a carried copy.
 func set_upgrade_focus(focused: bool, focus_color: Color = Color.WHITE) -> void:
 	if _is_preview or focus_highlight == null:
 		return
@@ -356,28 +311,13 @@ func set_platform_elevation(elevation: float) -> void:
 	_apply_elevation()
 
 
-func _compute_upgrade_blend_color(data: TurretData) -> Color:
-	if data == null or data.applied_upgrade_colors.is_empty():
-		return Color.WHITE
-	var r: float = 0.0
-	var g: float = 0.0
-	var b: float = 0.0
-	for col: Color in data.applied_upgrade_colors:
-		r += col.r
-		g += col.g
-		b += col.b
-	var inv: float = 1.0 / float(data.applied_upgrade_colors.size())
-	return Color(r * inv, g * inv, b * inv, 1.0)
-
-
-func _ensure_unique_runtime_data() -> void:
+func _initialize_runtime_data() -> void:
 	if _is_preview or turret_data == null:
 		return
-	var t_copy: TurretData = turret_data.duplicate(false) as TurretData
-	t_copy.applied_upgrade_colors = turret_data.applied_upgrade_colors.duplicate()
-	if turret_data.projectile_data != null:
-		t_copy.projectile_data = turret_data.projectile_data.clone_data()
-	turret_data = t_copy
+	_base_turret_data = turret_data.clone_item() as TurretData
+	_base_turret_data.level = TurretData.MIN_LEVEL
+	level = clampi(turret_data.level, TurretData.MIN_LEVEL, TurretData.MAX_LEVEL)
+	turret_data = _base_turret_data.build_for_level(level)
 
 
 func _apply_elevation() -> void:
@@ -403,22 +343,19 @@ func _play_upgrade_pop() -> void:
 
 
 func _draw() -> void:
-	if _is_preview:
+	if _is_preview or turret_data == null or level <= TurretData.MIN_LEVEL:
 		return
 
-	if turret_data == null or turret_data.applied_upgrade_colors.is_empty():
-		return
-	var colors: Array[Color] = turret_data.applied_upgrade_colors
-	var pip_count: int = mini(colors.size(), 6)
+	var pip_count: int = clampi(level, TurretData.MIN_LEVEL, TurretData.MAX_LEVEL)
+	var pip_color: Color = MAX_LEVEL_PIP_COLOR if is_max_level() else turret_data.accent_color
 	var spacing: float = 4.5
 	var start_x: float = -float(pip_count - 1) * spacing * 0.5
 	var fp_y: float = float(turret_data.get_footprint_size().y)
 	var pip_y: float = 12.0 * fp_y + 4.0
 	for i: int in range(pip_count):
-		var col: Color = colors[colors.size() - pip_count + i]
 		var center: Vector2 = Vector2(start_x + float(i) * spacing, pip_y)
 		draw_circle(center, 2.2, Color(0.05, 0.06, 0.08, 0.9))
-		draw_circle(center, 1.6, col)
+		draw_circle(center, 1.6, pip_color)
 
 
 func _is_beam_turret() -> bool:
