@@ -7,6 +7,8 @@ extends Node2D
 
 ## Emitted when the turret fires a projectile or zap arc so DefenseLevel spawns it in the projectile layer.
 signal projectile_fired(projectile_scene: PackedScene, projectile_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2)
+## Emitted when the turret is broken/dismantled by the defense player so DefenseLevel cleans up cells and grants rewards.
+signal turret_broken(turret: Turret)
 
 const IDLE_RESET_DELAY: float = 0.5
 const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
@@ -42,6 +44,7 @@ var _base_turret_data: TurretData = null
 var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
 var _is_preview: bool = false
+var _is_broken: bool = false
 var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
@@ -85,6 +88,29 @@ func set_preview_mode(enabled: bool) -> void:
 ## Returns true if this turret has reached TurretData.MAX_LEVEL.
 func is_max_level() -> bool:
 	return level >= TurretData.MAX_LEVEL
+
+
+## Returns true if this turret occupies a large multi-cell footprint (e.g. 2x2).
+func is_large_turret() -> bool:
+	if turret_data == null:
+		return false
+	var fp: Vector2i = turret_data.get_footprint_size()
+	return fp.x * fp.y > 1
+
+
+## Breaks/dismantles this turret, stopping active beams/SFX, emitting turret_broken, and freeing the node.
+func break_turret() -> void:
+	if _is_preview or _is_broken:
+		return
+	_is_broken = true
+	set_physics_process(false)
+	_set_beam_active(false)
+	if fire_audio_player != null:
+		fire_audio_player.stop_immediately(turret_data)
+	if focus_highlight != null:
+		focus_highlight.set_focused(false)
+	turret_broken.emit(self)
+	queue_free()
 
 
 ## Returns true if incoming is an identical turret archetype and this turret can level up.

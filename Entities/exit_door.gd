@@ -85,16 +85,28 @@ func apply_health_upgrade(upgrade: UpgradePlayerData) -> bool:
 	if upgrade.max_health_bonus <= 0 and upgrade.heal_amount <= 0:
 		return false
 
-	var reason: StringName = &"heal"
 	if upgrade.max_health_bonus > 0:
 		var heal_bonus: int = maxi(upgrade.max_health_bonus, upgrade.heal_amount)
-		health_component.increase_max_health(upgrade.max_health_bonus, heal_bonus)
-		reason = &"max_health"
-	else:
-		health_component.heal(upgrade.heal_amount, true)
-		reason = &"heal"
+		return increase_max_health(upgrade.max_health_bonus, heal_bonus)
+	return heal_door(upgrade.heal_amount)
 
-	_broadcast_or_apply_health(reason)
+
+## Heals the door by amount (reviving it if destroyed) and syncs both sides.
+func heal_door(amount: int) -> bool:
+	if amount <= 0 or health_component == null:
+		return false
+	health_component.heal(amount, true)
+	_broadcast_or_apply_health(&"heal")
+	return true
+
+
+## Increases the door's max health by amount (also healing by heal_amount, defaulting to amount) and syncs both sides.
+func increase_max_health(amount: int, heal_amount: int = -1) -> bool:
+	if amount <= 0 or health_component == null:
+		return false
+	var effective_heal: int = amount if heal_amount < 0 else maxi(0, heal_amount)
+	health_component.increase_max_health(amount, effective_heal)
+	_broadcast_or_apply_health(&"max_health")
 	return true
 
 

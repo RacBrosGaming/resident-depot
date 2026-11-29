@@ -53,6 +53,7 @@ monitorable = false
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_detector")
 
-[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="."]
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="." unique_id=1820682723]
 stream = ExtResource("3_glass_door")
+volume_db = -1.0
 bus = &"SFX"

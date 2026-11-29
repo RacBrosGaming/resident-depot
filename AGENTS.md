@@ -42,6 +42,7 @@ Read the relevant doc before modifying a subsystem, and **keep the matching `Doc
 - **Signal UP, Call DOWN:** Within a scene tree, child nodes/components emit signals upward and parents call methods downward.
 - **Prefer Composition over Inheritance:** Compose reusable child components (`HealthComponent`, `GridMovementComponent`, etc.) rather than deep inheritance trees.
 - **Prefer Built-In Inspector Properties:** Use native Godot node properties (`modulate`, `texture_filter`, `z_index`, `visible`, etc.) directly on scene nodes rather than adding duplicate `@export` variables in scripts that overwrite Inspector edits.
+- **Prefer Built-In Scene Nodes Over Code-Constructed Nodes:** Author persistent child nodes of all types (`Area2D` + `CollisionShape2D`, `Timer`, `AudioStreamPlayer2D`, `Control`/UI, `GPUParticles2D`/`CPUParticles2D`, `Marker2D`, `RayCast2D`, etc.) directly in `.tscn` scenes rather than constructing them with `.new()` or reimplementing their behavior in GDScript, and instantiate `.tscn` `PackedScene`s rather than assembling nodes via `.new()` for dynamically spawned objects, so everything remains visible and editable in the Godot editor.
 
 ---
 

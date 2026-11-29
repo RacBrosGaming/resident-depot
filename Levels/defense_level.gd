@@ -16,6 +16,8 @@ signal wave_cleared(wave_number: int)
 signal turret_placed(cell: Vector2i, turret: Turret)
 ## Emitted when an identical turret copy is merged onto a placed turret to level it up.
 signal turret_upgraded(cell: Vector2i, turret: Turret, upgrade: UpgradeItemData)
+## Emitted when a placed turret is broken by the defense player in Break Mode.
+signal turret_broken(cell: Vector2i, turret_data: TurretData, level: int, is_large: bool)
 ## Emitted when a spike trap or entrance barricade is placed on the grid.
 signal trap_placed(cell: Vector2i, trap: DefenseTrap)
 ## Emitted when a delivered upgrade box is spawned in a bottom staging zone.
@@ -80,6 +82,7 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 const PREVIEW_VALID_MODULATE: Color = Color(0.78, 1.0, 0.88, 0.5)
 const PREVIEW_UPGRADE_MODULATE: Color = Color(0.55, 0.9, 1.0, 0.65)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
+const BREAK_FOCUS_COLOR: Color = Color(1.0, 0.28, 0.28, 1.0)
 
 @onready var defense_grid: DefenseGrid = $DefenseGrid
 @onready var world_entities: Node2D = $WorldEntities
@@ -144,6 +147,7 @@ func _ready() -> void:
 	_spawn_zone_starting_upgrades()
 	_set_carried_item(null)
 	defense_player.interact_requested.connect(_on_player_interact_requested)
+	defense_player.break_action_requested.connect(_on_player_break_action_requested)
 	if not GameEvents.upgrades_delivered.is_connected(_on_upgrades_delivered):
 		GameEvents.upgrades_delivered.connect(_on_upgrades_delivered)
 
@@ -556,6 +560,13 @@ func _update_placement_previews() -> void:
 			_placement_preview.visible = false
 		if _trap_preview != null:
 			_trap_preview.visible = false
+		if defense_player.is_break_mode():
+			var target_turret: Turret = _find_nearby_turret(defense_player.global_position)
+			if target_turret != null and is_instance_valid(target_turret):
+				_set_focused_node(target_turret, BREAK_FOCUS_COLOR)
+			else:
+				_set_focused_node(null)
+			return
 		var nearby: Dictionary = _find_nearby_pickup(defense_player.global_position)
 		var pickup_zone: UpgradeZone = nearby["zone"] as UpgradeZone
 		var pickup_cell: Vector2i = nearby["cell"]
@@ -671,6 +682,7 @@ func _handle_place_or_upgrade_turret(world_pos: Vector2, t_data: TurretData) -> 
 	turret.global_position = target_world_pos
 	turret.turret_data = t_data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
+	turret.turret_broken.connect(_on_turret_broken)
 	turrets_container.add_child(turret)
 
 	_register_turret_cells(turret, fp_cells)
@@ -839,6 +851,92 @@ func _find_target_trap_cell(world_pos: Vector2, placement_type: UpgradeTrapData.
 
 func _on_trap_broken(cell: Vector2i) -> void:
 	_placed_traps.erase(cell)
+
+
+func _find_nearby_turret(world_pos: Vector2) -> Turret:
+	if defense_grid == null or _placed_turrets.is_empty():
+		return null
+	var eff_radius: float = turret_pickup_radius * get_entity_scale_factor()
+	var best_dist_sq: float = eff_radius * eff_radius
+	var best_turret: Turret = null
+	var checked: Dictionary = {}
+
+	for cell_key: Variant in _placed_turrets.keys():
+		var turret: Turret = _placed_turrets[cell_key] as Turret
+		if turret == null or not is_instance_valid(turret):
+			continue
+		var t_id: int = turret.get_instance_id()
+		if checked.has(t_id):
+			continue
+		checked[t_id] = true
+
+		var min_turret_dist_sq: float = INF
+		if turret.occupied_cells.is_empty():
+			min_turret_dist_sq = world_pos.distance_squared_to(turret.global_position)
+		else:
+			for occ_cell: Vector2i in turret.occupied_cells:
+				var cell_dist_sq: float = world_pos.distance_squared_to(defense_grid.cell_to_world(occ_cell))
+				if cell_dist_sq < min_turret_dist_sq:
+					min_turret_dist_sq = cell_dist_sq
+
+		if min_turret_dist_sq <= best_dist_sq:
+			best_dist_sq = min_turret_dist_sq
+			best_turret = turret
+
+	return best_turret
+
+
+func _on_player_break_action_requested(world_pos: Vector2, from_attack_key: bool) -> void:
+	if defense_player == null:
+		return
+	var target_turret: Turret = _find_nearby_turret(world_pos)
+	if target_turret != null and is_instance_valid(target_turret):
+		if defense_player.perform_hammer_swing(false, target_turret.global_position):
+			defense_player.exit_break_mode(true)
+			target_turret.break_turret()
+		return
+
+	if from_attack_key:
+		defense_player.perform_hammer_swing(true)
+	defense_player.exit_break_mode(true)
+
+
+func _on_turret_broken(turret: Turret) -> void:
+	if turret == null:
+		return
+
+	var cells_to_clear: Array[Vector2i] = turret.occupied_cells.duplicate()
+	if cells_to_clear.is_empty() and turret.grid_cell != Vector2i(-1, -1):
+		cells_to_clear.append(turret.grid_cell)
+	for cell: Vector2i in cells_to_clear:
+		if _placed_turrets.get(cell) == turret:
+			_placed_turrets.erase(cell)
+
+	if _focused_node == turret:
+		_set_focused_node(null)
+
+	var is_large: bool = turret.is_large_turret()
+	_apply_turret_break_reward(turret.level, is_large)
+	turret_broken.emit(turret.grid_cell, turret.turret_data, turret.level, is_large)
+
+
+func _apply_turret_break_reward(turret_level: int, is_large: bool) -> void:
+	if defense_grid == null or turret_level <= TurretData.MIN_LEVEL:
+		return
+	var exit_door: ExitDoor = defense_grid.get_exit_door() as ExitDoor
+	if exit_door == null:
+		return
+
+	var mult: int = 2 if is_large else 1
+	match turret_level:
+		2:
+			exit_door.heal_door(1 * mult)
+		3:
+			exit_door.heal_door(2 * mult)
+		4:
+			exit_door.heal_door(3 * mult)
+		5:
+			exit_door.increase_max_health(2 * mult)
 
 
 func _on_turret_projectile_fired(
