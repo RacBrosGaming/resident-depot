@@ -3,7 +3,7 @@
 [ext_resource type="Resource" uid="uid://cy6nm8ti78h3k" path="res://Resources/Upgrades/default_box.tres" id="1_hhfr7"]
 [ext_resource type="Script" uid="uid://cadyiqn1bjbmj" path="res://Resources/upgrade_trap_data.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_slu6e"]
-[ext_resource type="Texture2D" uid="uid://dlauixd66j4t7" path="res://Art/barricade_ small.png" id="4_hhfr7"]
+[ext_resource type="Texture2D" uid="uid://dlauixd66j4t7" path="res://Art/barricade_small.png" id="4_hhfr7"]
 
 [sub_resource type="Resource" id="Resource_1axu8"]
 script = ExtResource("2_slu6e")

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cd0c5twypbcw7"]
 
 [ext_resource type="Script" uid="uid://ceiypfh4sngsw" path="res://Entities/Defense/defense_trap.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://dlauixd66j4t7" path="res://Art/barricade_ small.png" id="2_d5k6l"]
+[ext_resource type="Texture2D" uid="uid://cpdud72vtlig1" path="res://Art/cone.png" id="2_d5k6l"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trap"]
 

@@ -105,7 +105,7 @@ func _on_area_entered(area: Area2D) -> void:
 		return
 	_triggered_zombie_ids[z_id] = true
 
-	zombie.take_damage(9999)
+	zombie.take_damage(1)
 	remaining_kills -= 1
 	queue_redraw()
 
