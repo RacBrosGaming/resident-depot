@@ -61,7 +61,7 @@ curve = SubResource("Curve2D_4blyf")
 
 [node name="PlacementOverlay" type="Node2D" parent="."]
 visible = false
-z_index = -1
+y_sort_enabled = true
 z_as_relative = false
 script = ExtResource("21_placement_overlay")
 
