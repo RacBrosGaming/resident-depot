@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://h5nhvhlmeruq" path="res://Art/Player/employee_walk_down.png" id="5_e0pmk"]
 [ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/Player/employee_walk_left.png" id="6_8k344"]
 [ext_resource type="Texture2D" uid="uid://c6algrchm56l" path="res://Art/Player/employee_walk_up.png" id="7_l006b"]
-[ext_resource type="Script" uid="uid://rjjg5ukabxxp" path="res://Components/world_canvas_layer.gd" id="9_world_canvas"]
+[ext_resource type="Script" path="res://Components/world_ui.gd" id="9_world_ui"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
 radius = 8.0
@@ -247,9 +247,9 @@ sprite_frames = SubResource("SpriteFrames_defense_player")
 animation = &"idle_down"
 autoplay = "idle_down"
 
-[node name="UILayer" type="CanvasLayer" parent="."]
-layer = 12
-script = ExtResource("9_world_canvas")
+[node name="UILayer" type="Node2D" parent="."]
+scale = Vector2(0.33333334, 0.33333334)
+script = ExtResource("9_world_ui")
 
 [node name="CarriedTagLabel" type="Label" parent="UILayer"]
 texture_filter = 2

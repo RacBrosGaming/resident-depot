@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://i7myq5q8n4wx" path="res://Entities/upgrade_pickup.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_dvuxa"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="3_focus"]
-[ext_resource type="Script" uid="uid://rjjg5ukabxxp" path="res://Components/world_canvas_layer.gd" id="4_world_canvas"]
+[ext_resource type="Script" path="res://Components/world_ui.gd" id="4_world_ui"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
 content_margin_left = 4.0
@@ -28,13 +28,9 @@ texture = ExtResource("2_dvuxa")
 hframes = 8
 frame = 2
 
-[node name="UILayer" type="CanvasLayer" parent="." unique_id=607254959]
-process_priority = 100
-layer = 10
+[node name="UILayer" type="Node2D" parent="." unique_id=607254959]
 scale = Vector2(0.33333334, 0.33333334)
-transform = Transform2D(0.33333334, 0, 0, 0.33333334, 0, 0)
-follow_viewport_enabled = true
-script = ExtResource("4_world_canvas")
+script = ExtResource("4_world_ui")
 
 [node name="TagLabel" type="Label" parent="UILayer" unique_id=2075302981]
 texture_filter = 2

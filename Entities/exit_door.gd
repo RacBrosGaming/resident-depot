@@ -277,8 +277,9 @@ func _spawn_floating_text(text: String, color: Color) -> void:
 	if text.is_empty() or not is_inside_tree():
 		return
 
-	var ui_layer: WorldCanvasLayer = WorldCanvasLayer.new()
-	ui_layer.layer = 20
+	var ui_node: WorldUI = WorldUI.new()
+	ui_node.z_as_relative = false
+	ui_node.z_index = 20
 
 	var ui_ref_scale: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
 	var label: Label = Label.new()
@@ -294,14 +295,14 @@ func _spawn_floating_text(text: String, color: Color) -> void:
 	label.offset_bottom = -34.0 * ui_ref_scale + 12.0
 	label.add_theme_font_size_override(&"font_size", 18)
 	label.add_theme_color_override(&"font_color", color)
-	ui_layer.add_child(label)
-	add_child(ui_layer)
+	ui_node.add_child(label)
+	add_child(ui_node)
 
 	var tween: Tween = create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(label, "position:y", label.position.y - 20.0 * ui_ref_scale, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate:a", 0.0, 0.45).set_delay(0.4)
-	tween.chain().tween_callback(ui_layer.queue_free)
+	tween.chain().tween_callback(ui_node.queue_free)
 
 
 func _draw() -> void:
