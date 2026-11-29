@@ -6,9 +6,10 @@ extends Node
 
 @export var background_music_loop: AudioStream = preload("res://Music/theme_loop.ogg")
 
-@onready var left_viewport_container: SubViewportContainer = $SplitScreenRoot/LeftViewportContainer
-@onready var right_viewport_container: SubViewportContainer = $SplitScreenRoot/RightViewportContainer
-@onready var center_separator: Control = $SplitScreenRoot/CenterSeparator
+@onready var split_screen_container: AspectRatioContainer = $SplitScreenContainer
+@onready var left_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/LeftViewportContainer
+@onready var right_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/RightViewportContainer
+@onready var center_separator: Control = $SplitScreenContainer/SplitScreenRoot/CenterSeparator
 @onready var background_music: AudioStreamPlayer = $BackgroundMusic
 
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 			vp.size_changed.connect(_apply_layout_from_config)
 		if not GameEvents.puzzle_player_hit.is_connected(_on_puzzle_player_hit):
 			GameEvents.puzzle_player_hit.connect(_on_puzzle_player_hit)
+		if not GameEvents.puzzle_player_died.is_connected(_on_puzzle_player_died):
+			GameEvents.puzzle_player_died.connect(_on_puzzle_player_died)
 		_start_background_music()
 	_apply_layout_from_config()
 
@@ -58,10 +61,14 @@ func _start_background_music() -> void:
 
 
 ## Invoked when a PuzzleZombie collides with PuzzlePlayer (zombie is already killed on contact).
-## Emits GameEvents.game_over to end the run.
 func _on_puzzle_player_hit() -> void:
 	pass
-	# GameEvents.game_over.emit()
+
+
+## Invoked when PuzzlePlayer's health reaches zero.
+## Emits GameEvents.game_over to end the run.
+func _on_puzzle_player_died() -> void:
+	GameEvents.game_over.emit()
 
 
 func _apply_layout_from_config() -> void:
@@ -69,6 +76,10 @@ func _apply_layout_from_config() -> void:
 		return
 
 	var cfg: GridConfig = GridConfig.get_shared()
+	if split_screen_container != null:
+		var logical_full: Vector2i = cfg.get_logical_full_size()
+		split_screen_container.ratio = float(logical_full.x) / float(maxi(1, logical_full.y))
+
 	var scale_factor: float = float(maxi(1, cfg.viewport_pixel_scale))
 	if not Engine.is_editor_hint():
 		var vp: Viewport = get_viewport()
