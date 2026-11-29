@@ -5,9 +5,6 @@ extends Area2D
 ## with a Line2D fallback, scales length/width with upgrades, and ticks damage + DoTs on all
 ## overlapping zombies via ProjectileData.apply_hit_to_zombie().
 
-const MAX_BEAM_LENGTH: float = 320.0
-const MAX_BEAM_WIDTH: float = 96.0
-
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var fallback_line: Line2D = $FallbackLine
@@ -34,8 +31,8 @@ func configure(data: ProjectileData) -> void:
 		set_active(false)
 		return
 
-	_effective_length = clampf(projectile_data.beam_length, 16.0, MAX_BEAM_LENGTH)
-	_effective_width = clampf(projectile_data.beam_width, 4.0, MAX_BEAM_WIDTH)
+	_effective_length = projectile_data.get_clamped_length()
+	_effective_width = projectile_data.get_clamped_width()
 
 	_sync_hitbox()
 	_sync_visuals()
@@ -51,11 +48,6 @@ func set_active(active: bool) -> void:
 	if active:
 		_anim_elapsed = 0.0
 		_update_animation_frame()
-
-
-## Returns true while the beam is actively firing.
-func is_active() -> bool:
-	return _is_active
 
 
 ## Advances the beam sprite animation (plays ignite frames 0..loop_start-1 once, then loops).
@@ -110,13 +102,7 @@ func _sync_visuals() -> void:
 	if sprite != null:
 		sprite.visible = has_texture
 		if has_texture:
-			vis.apply_to_sprite(sprite)
-			sprite.centered = false
-			var tex_size: Vector2 = vis.texture.get_size()
-			var frame_w: float = maxf(1.0, tex_size.x / float(maxi(1, vis.hframes)))
-			var frame_h: float = maxf(1.0, tex_size.y / float(maxi(1, vis.vframes)))
-			sprite.offset = Vector2(0.0, -frame_h * 0.5) + vis.offset
-			sprite.scale = Vector2(_effective_length / frame_w, _effective_width / frame_h)
+			vis.apply_stretched_to_sprite(sprite, _effective_length, _effective_width)
 			_update_animation_frame()
 
 	if fallback_line != null:
@@ -131,16 +117,4 @@ func _sync_visuals() -> void:
 func _update_animation_frame() -> void:
 	if sprite == null or not sprite.visible or projectile_data == null or projectile_data.visuals == null:
 		return
-	var vis: SpriteVisualData = projectile_data.visuals
-	var total_frames: int = maxi(1, vis.hframes * vis.vframes)
-	if not vis.is_animated():
-		sprite.frame = clampi(vis.frame, 0, total_frames - 1)
-		return
-
-	var loop_start: int = clampi(projectile_data.beam_loop_start_frame, 0, total_frames - 1)
-	var raw_frame: int = int(floor(_anim_elapsed * maxf(0.1, vis.animation_fps)))
-	if raw_frame < loop_start:
-		sprite.frame = raw_frame
-	else:
-		var loop_len: int = maxi(1, total_frames - loop_start)
-		sprite.frame = loop_start + ((raw_frame - loop_start) % loop_len)
+	sprite.frame = projectile_data.visuals.get_frame_at_time(_anim_elapsed, projectile_data.beam_loop_start_frame)

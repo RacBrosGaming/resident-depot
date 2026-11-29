@@ -11,6 +11,15 @@ enum DeliveryMode {
 	ZAP,
 }
 
+const MIN_BEAM_LENGTH: float = 16.0
+const MIN_ZAP_LENGTH: float = 8.0
+const MAX_BEAM_LENGTH: float = 320.0
+const MIN_BEAM_WIDTH: float = 4.0
+const MAX_BEAM_WIDTH: float = 96.0
+const MAX_PROJECTILE_SPEED: float = 1200.0
+const MAX_PIERCE_COUNT: int = 64
+const MAX_SPLASH_RADIUS: float = 256.0
+
 @export_group("Core")
 ## Whether this attack spawns detached flying projectiles, a continuous muzzle beam, or brief multi-target zap arcs.
 @export var delivery_mode: DeliveryMode = DeliveryMode.PROJECTILE
@@ -30,6 +39,8 @@ enum DeliveryMode {
 @export_range(4.0, 96.0, 2.0) var beam_width: float = 20.0
 ## Frame index where the looping portion of an animated beam starts (frames before this play once on ignite).
 @export_range(0, 64, 1) var beam_loop_start_frame: int = 0
+
+@export_group("Zap")
 ## Minimum seconds a ZAP turret charges up before firing when targets enter range (0 = no mandatory windup).
 @export_range(0.0, 2.0, 0.05) var zap_min_charge_time: float = 0.25
 ## Maximum seconds a ZAP turret holds its burst while waiting for nearby zombies to enter range (0 = fire immediately).
@@ -72,6 +83,41 @@ func clone_data() -> ProjectileData:
 	if visuals != null:
 		copy.visuals = visuals.clone()
 	return copy
+
+
+## Returns beam_length clamped to valid bounds for this delivery mode.
+func get_clamped_length() -> float:
+	var min_len: float = MIN_ZAP_LENGTH if delivery_mode == DeliveryMode.ZAP else MIN_BEAM_LENGTH
+	return clampf(beam_length, min_len, MAX_BEAM_LENGTH)
+
+
+## Returns beam_width clamped to valid bounds.
+func get_clamped_width() -> float:
+	return clampf(beam_width, MIN_BEAM_WIDTH, MAX_BEAM_WIDTH)
+
+
+## Scales this runtime copy's combat stats for a turret level and accumulated TurretLevelData perks.
+func apply_level_scaling(
+	target_level: int,
+	damage_mult: float,
+	speed_bonus: float,
+	pierce_bonus: int,
+	splash_radius_bonus: float,
+	splash_damage_bonus: int,
+	beam_length_bonus: float,
+	beam_width_bonus: float
+) -> void:
+	if damage > 0:
+		damage = maxi(1, roundi(float(damage * target_level) * damage_mult))
+	if dot_damage_per_tick > 0:
+		dot_damage_per_tick = maxi(1, roundi(float(dot_damage_per_tick * target_level) * damage_mult))
+	speed = minf(MAX_PROJECTILE_SPEED, speed + speed_bonus)
+	pierce_count = clampi(pierce_count + pierce_bonus, 1, MAX_PIERCE_COUNT)
+	splash_radius = minf(MAX_SPLASH_RADIUS, splash_radius + splash_radius_bonus)
+	if splash_damage_bonus > 0:
+		splash_damage += splash_damage_bonus
+	beam_length = clampf(beam_length + beam_length_bonus, MIN_BEAM_LENGTH, MAX_BEAM_LENGTH)
+	beam_width = clampf(beam_width + beam_width_bonus, MIN_BEAM_WIDTH, MAX_BEAM_WIDTH)
 
 
 ## Applies direct damage, status effects (DoT, slow, stun, knockback), and optional splash AoE to a struck zombie.

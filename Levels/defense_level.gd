@@ -515,7 +515,6 @@ func _create_placement_previews() -> void:
 		preview.name = "TurretPlacementPreview"
 		preview.scale = Vector2(scale_factor, scale_factor)
 		preview.set_preview_mode(true)
-		preview.set_platform_elevation(0.0)
 		preview.visible = false
 		turrets_container.add_child(preview)
 		_placement_preview = preview
@@ -583,7 +582,6 @@ func _update_placement_previews() -> void:
 			_preview_turret_data = t_data
 			_placement_preview.apply_turret_data(t_data)
 		_placement_preview.scale = Vector2(scale_factor, scale_factor)
-		_placement_preview.set_platform_elevation(0.0)
 		_placement_preview.global_position = eval["world_pos"]
 		if mode == "upgrade":
 			_placement_preview.modulate = PREVIEW_UPGRADE_MODULATE
@@ -669,7 +667,6 @@ func _handle_place_or_upgrade_turret(world_pos: Vector2, t_data: TurretData) -> 
 	turret.grid_cell = origin
 	turret.scale = Vector2(scale_factor, scale_factor)
 	turret.global_position = target_world_pos
-	turret.set_platform_elevation(0.0)
 	turret.turret_data = t_data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
 	turrets_container.add_child(turret)

@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="4_focus"]
 [ext_resource type="PackedScene" path="res://Entities/Defense/turret_beam.tscn" id="5_beam"]
 [ext_resource type="Texture2D" uid="uid://213uxhf0k4jf" path="res://Art/Turrets/turrets_large.png" id="4_svlh4"]
+[ext_resource type="Script" path="res://Components/turret_audio_player.gd" id="6_audio"]
 
 [node name="Turret" type="Node2D" unique_id=1592218699]
 script = ExtResource("1_nllni")
@@ -33,3 +34,4 @@ position = Vector2(0, -12)
 [node name="FireAudioPlayer" type="AudioStreamPlayer2D" parent="."]
 max_polyphony = 12
 bus = &"SFX"
+script = ExtResource("6_audio")

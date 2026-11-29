@@ -1,21 +1,16 @@
 @tool
 class_name Turret
 extends Node2D
-## Placeable defense turret composed of two separate Sprite2D nodes (BaseSprite + rotating TopSprite)
-## and a TurretAttackComponent. Supports leveling from Lv1 to Lv5 by merging identical turret copies,
-## scaling base damage linearly by level and activating per-level TurretLevelData perks.
+## Placeable defense turret composed of BaseSprite, optionally rotating TopSprite (with Muzzle + TurretBeam),
+## TurretAttackComponent (targeting, cooldown, projectile/beam/zap combat), FocusHighlightComponent, and
+## TurretAudioPlayer. Supports Lv1-Lv5 merging by placing identical turret copies.
 
-## Emitted when the turret fires a projectile so DefenseLevel spawns it in the projectile layer.
+## Emitted when the turret fires a projectile or zap arc so DefenseLevel spawns it in the projectile layer.
 signal projectile_fired(projectile_scene: PackedScene, projectile_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2)
-## Emitted when an identical turret copy is merged onto this turret to level it up.
-signal upgraded(upgrade: UpgradeItemData)
 
 const IDLE_RESET_DELAY: float = 0.5
 const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
-const ZAP_SCENE: PackedScene = preload("res://Entities/Defense/turret_zap.tscn")
-const ZAP_EXIT_SAFETY_MARGIN: float = 5.0
 const ZAP_CHARGE_TINT: Color = Color(0.65, 1.35, 1.5, 1.0)
-const BEAM_FADE_OUT_SILENT_DB: float = -40.0
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
 @export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres"):
@@ -33,7 +28,7 @@ const BEAM_FADE_OUT_SILENT_DB: float = -40.0
 @onready var turret_beam: TurretBeam = $TopSprite/Muzzle/TurretBeam
 @onready var attack_component: TurretAttackComponent = $TurretAttackComponent
 @onready var focus_highlight: FocusHighlightComponent = $FocusHighlightComponent
-@onready var fire_audio_player: AudioStreamPlayer2D = $FireAudioPlayer
+@onready var fire_audio_player: TurretAudioPlayer = $FireAudioPlayer
 
 ## Logical top-left anchor grid cell where this turret is currently placed.
 var grid_cell: Vector2i = Vector2i(-1, -1)
@@ -43,39 +38,25 @@ var occupied_cells: Array[Vector2i] = []
 var level: int = TurretData.MIN_LEVEL
 
 var _base_turret_data: TurretData = null
-var _platform_elevation: float = 0.0
 var _rotation_speed: float = 0.0
 var _current_target: Node2D = null
 var _is_preview: bool = false
-var _base_sprite_pos: Vector2 = Vector2.ZERO
-var _top_sprite_pos: Vector2 = Vector2.ZERO
 var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
 var _idle_time: float = 0.0
-var _zap_hold_elapsed: float = 0.0
-var _is_zap_charging: bool = false
-var _prev_zap_distances: Dictionary = {}
-var _is_beam_audio_active: bool = false
-var _beam_fade_tween: Tween = null
 
 
 func _ready() -> void:
-	if base_sprite != null:
-		_base_sprite_pos = base_sprite.position
-	if top_sprite != null:
-		_top_sprite_pos = top_sprite.position
 	if Engine.is_editor_hint():
 		_connect_editor_signals(turret_data)
 		apply_turret_data(turret_data)
 		set_physics_process(false)
 		return
 	attack_component.projectile_fired.connect(_on_projectile_fired)
-	if fire_audio_player != null and not fire_audio_player.finished.is_connected(_on_fire_audio_finished):
-		fire_audio_player.finished.connect(_on_fire_audio_finished)
+	attack_component.zap_charge_changed.connect(_on_zap_charge_changed)
 	_initialize_runtime_data()
 	apply_turret_data(turret_data)
-	_apply_elevation()
 	set_physics_process(not _is_preview)
 
 
@@ -90,8 +71,10 @@ func set_preview_mode(enabled: bool) -> void:
 			focus_highlight.set_focused(false)
 		if turret_beam != null:
 			turret_beam.set_active(false)
-		_stop_beam_audio_immediately()
-		_reset_zap_charge()
+		if fire_audio_player != null:
+			fire_audio_player.stop_immediately(turret_data)
+		if attack_component != null:
+			attack_component.reset_state()
 	queue_redraw()
 
 
@@ -116,17 +99,18 @@ func _physics_process(delta: float) -> void:
 	attack_component.tick_cooldown(delta)
 
 	var origin: Vector2 = top_sprite.global_position
-	if _is_zap_turret():
-		_process_zap_turret(delta, origin)
+	if attack_component.is_zap_mode():
+		_set_beam_active(false)
+		if turret_data != null and not turret_data.rotate_top:
+			top_sprite.rotation = 0.0
+		attack_component.process_zap(delta, origin, _get_cage_radius())
 		return
 
 	_current_target = attack_component.find_nearest_target(origin)
 
 	if _current_target != null and is_instance_valid(_current_target) and turret_data != null:
 		_idle_time = 0.0
-		var target_pos: Vector2 = _current_target.global_position
-		if _current_target.has_method(&"get_target_position"):
-			target_pos = _current_target.call(&"get_target_position")
+		var target_pos: Vector2 = TurretAttackComponent.get_target_position(_current_target)
 
 		var is_aimed: bool = true
 		var aim_dir: Vector2 = Vector2.UP
@@ -142,29 +126,22 @@ func _physics_process(delta: float) -> void:
 			if aim_dir.is_zero_approx():
 				aim_dir = Vector2.UP
 
-		if _is_beam_turret():
+		if attack_component.is_beam_mode():
 			if turret_beam != null:
 				if turret_data.rotate_top:
 					turret_beam.rotation = -deg_to_rad(turret_data.top_facing_offset_degrees)
 				else:
 					turret_beam.global_rotation = aim_dir.angle()
-				turret_beam.set_active(is_aimed)
-				_set_beam_audio_active(is_aimed)
+				_set_beam_active(is_aimed)
 				if is_aimed:
 					turret_beam.advance_visuals(delta)
-					if attack_component.is_ready_to_fire():
-						turret_beam.apply_tick_damage()
-						attack_component.consume_cooldown()
+					attack_component.try_tick_beam(turret_beam)
 		else:
-			if turret_beam != null:
-				turret_beam.set_active(false)
-			_set_beam_audio_active(false)
+			_set_beam_active(false)
 			if is_aimed:
 				attack_component.try_fire(_current_target, muzzle.global_position, aim_dir)
 	else:
-		if turret_beam != null:
-			turret_beam.set_active(false)
-		_set_beam_audio_active(false)
+		_set_beam_active(false)
 		_idle_time += delta
 		if _idle_time >= IDLE_RESET_DELAY and (turret_data == null or turret_data.rotate_top):
 			var idle_angle: float = snappedf(top_sprite.rotation, PI * 0.5)
@@ -176,29 +153,21 @@ func apply_turret_data(data: TurretData) -> void:
 	if turret_data != data:
 		turret_data = data
 		return
+	if attack_component != null:
+		attack_component.reset_state()
 	if data == null:
-		_reset_zap_charge()
-		if base_sprite != null:
-			base_sprite.texture = null
-			base_sprite.offset = Vector2.ZERO
-			base_sprite.hframes = 1
-			base_sprite.vframes = 1
-			base_sprite.frame = 0
-		if top_sprite != null:
-			top_sprite.texture = null
-			top_sprite.offset = Vector2.ZERO
-			top_sprite.hframes = 1
-			top_sprite.vframes = 1
-			top_sprite.frame = 0
+		SpriteVisualData.clear_sprite(base_sprite)
+		SpriteVisualData.clear_sprite(top_sprite)
 		if muzzle != null:
 			muzzle.position = Vector2(0.0, -12.0)
 		if turret_beam != null:
 			turret_beam.set_active(false)
-		_stop_beam_audio_immediately()
+		if fire_audio_player != null:
+			fire_audio_player.stop_immediately()
 		_sync_footprint_visuals(Vector2i.ONE)
 		queue_redraw()
 		return
-	_reset_zap_charge()
+
 	_rotation_speed = data.rotation_speed
 	if muzzle != null:
 		muzzle.position = data.muzzle_offset
@@ -209,48 +178,43 @@ func apply_turret_data(data: TurretData) -> void:
 	if attack_component != null and not Engine.is_editor_hint():
 		attack_component.turret_data = data
 	if turret_beam != null:
-		if not Engine.is_editor_hint() and not _is_preview and _is_beam_turret():
+		if not Engine.is_editor_hint() and not _is_preview and attack_component != null and attack_component.is_beam_mode():
 			turret_beam.rotation = -deg_to_rad(data.top_facing_offset_degrees)
 			turret_beam.configure(data.projectile_data)
 		else:
 			turret_beam.set_active(false)
-			_stop_beam_audio_immediately()
+			if fire_audio_player != null:
+				fire_audio_player.stop_immediately(data)
 
-	if base_sprite != null:
-		var bv: SpriteVisualData = data.base_visuals
-		var base_changed: bool = (bv != null and bv.texture != null and base_sprite.texture != bv.texture)
-		if bv != null and bv.texture != null:
-			bv.apply_to_sprite(base_sprite)
-		else:
-			base_sprite.texture = null
-			base_sprite.offset = Vector2.ZERO
-			base_sprite.hframes = 1
-			base_sprite.vframes = 1
-			base_sprite.frame = 0
-		base_sprite.modulate = bv.tint if bv != null else Color.WHITE
-		if bv == null or not bv.is_animated() or base_changed:
-			_base_elapsed = 0.0
-		if bv != null:
-			base_sprite.frame = bv.get_frame_at_time(_base_elapsed)
-
-	if top_sprite != null:
-		var tv: SpriteVisualData = data.top_visuals
-		var top_changed: bool = (tv != null and tv.texture != null and top_sprite.texture != tv.texture)
-		if tv != null and tv.texture != null:
-			tv.apply_to_sprite(top_sprite)
-		else:
-			top_sprite.texture = null
-			top_sprite.offset = Vector2.ZERO
-			top_sprite.hframes = 1
-			top_sprite.vframes = 1
-			top_sprite.frame = 0
-		top_sprite.modulate = tv.tint if tv != null else Color.WHITE
-		if tv == null or not tv.is_animated() or top_changed:
-			_top_elapsed = 0.0
-		if tv != null:
-			top_sprite.frame = tv.get_frame_at_time(_top_elapsed)
-
+	_base_elapsed = _apply_sprite_visual(base_sprite, data.base_visuals, _base_elapsed)
+	_top_elapsed = _apply_sprite_visual(top_sprite, data.top_visuals, _top_elapsed)
 	queue_redraw()
+
+
+func _apply_sprite_visual(sprite: Sprite2D, visual: SpriteVisualData, prev_elapsed: float) -> float:
+	if sprite == null:
+		return 0.0
+	var tex_changed: bool = (visual != null and visual.texture != null and sprite.texture != visual.texture)
+	if visual != null and visual.texture != null:
+		visual.apply_to_sprite(sprite)
+	else:
+		SpriteVisualData.clear_sprite(sprite, visual.tint if visual != null else Color.WHITE)
+	var next_elapsed: float = 0.0 if (visual == null or not visual.is_animated() or tex_changed) else prev_elapsed
+	if visual != null:
+		sprite.frame = visual.get_frame_at_time(next_elapsed)
+	return next_elapsed
+
+
+func _set_beam_active(active: bool) -> void:
+	if turret_beam != null:
+		turret_beam.set_active(active)
+	if fire_audio_player != null and not _is_preview:
+		fire_audio_player.set_beam_active(active, turret_data)
+
+
+func _get_cage_radius() -> float:
+	var fp: Vector2i = turret_data.get_footprint_size() if turret_data != null else Vector2i.ONE
+	return 12.0 * float(maxi(1, maxi(fp.x, fp.y))) * absf(global_scale.x)
 
 
 func _sync_footprint_visuals(footprint: Vector2i) -> void:
@@ -300,7 +264,7 @@ func _advance_sprite_animations(delta: float) -> void:
 		base_sprite.frame = turret_data.base_visuals.get_frame_at_time(_base_elapsed)
 
 	if top_sprite != null and turret_data.top_visuals != null and turret_data.top_visuals.is_animated():
-		var anim_speed_mult: float = 2.0 if _is_zap_charging else 1.0
+		var anim_speed_mult: float = 2.0 if (attack_component != null and attack_component.is_zap_charging()) else 1.0
 		_top_elapsed += delta * anim_speed_mult
 		top_sprite.frame = turret_data.top_visuals.get_frame_at_time(_top_elapsed)
 
@@ -321,21 +285,7 @@ func apply_upgrade(upgrade: UpgradeItemData) -> bool:
 	turret_data = _base_turret_data.build_for_level(level)
 	_play_upgrade_pop()
 	queue_redraw()
-	upgraded.emit(incoming)
 	return true
-
-
-## Highlights or unhighlights this turret when it is the active target for merging a carried copy.
-func set_upgrade_focus(focused: bool, focus_color: Color = Color.WHITE) -> void:
-	if _is_preview or focus_highlight == null:
-		return
-	focus_highlight.set_focused(focused, focus_color)
-
-
-## Sets the visual vertical offset so the turret sits squarely on top of the raised buildable platform.
-func set_platform_elevation(elevation: float) -> void:
-	_platform_elevation = elevation
-	_apply_elevation()
 
 
 func _initialize_runtime_data() -> void:
@@ -345,14 +295,6 @@ func _initialize_runtime_data() -> void:
 	_base_turret_data.level = TurretData.MIN_LEVEL
 	level = clampi(turret_data.level, TurretData.MIN_LEVEL, TurretData.MAX_LEVEL)
 	turret_data = _base_turret_data.build_for_level(level)
-
-
-func _apply_elevation() -> void:
-	var local_elev: float = _platform_elevation / maxf(0.01, scale.y)
-	if base_sprite != null:
-		base_sprite.position = _base_sprite_pos + Vector2(0.0, -local_elev)
-	if top_sprite != null:
-		top_sprite.position = _top_sprite_pos + Vector2(0.0, -local_elev)
 
 
 func _play_upgrade_pop() -> void:
@@ -385,195 +327,17 @@ func _draw() -> void:
 		draw_circle(center, 1.6, pip_color)
 
 
-func _is_beam_turret() -> bool:
-	return turret_data != null and turret_data.projectile_data != null and turret_data.projectile_data.delivery_mode == ProjectileData.DeliveryMode.BEAM
-
-
-func _is_zap_turret() -> bool:
-	return turret_data != null and turret_data.projectile_data != null and turret_data.projectile_data.delivery_mode == ProjectileData.DeliveryMode.ZAP
-
-
-func _process_zap_turret(delta: float, origin: Vector2) -> void:
-	if turret_beam != null:
-		turret_beam.set_active(false)
-	_set_beam_audio_active(false)
-	if turret_data != null and not turret_data.rotate_top:
-		top_sprite.rotation = 0.0
-	if turret_data == null or turret_data.projectile_data == null or not attack_component.is_ready_to_fire():
-		_reset_zap_charge()
-		return
-
-	var zap_targets: Array[Node2D] = attack_component.find_targets_in_range(origin)
-	if zap_targets.is_empty():
-		_reset_zap_charge()
-		return
-
-	var proj_data: ProjectileData = turret_data.projectile_data
-	var min_charge: float = maxf(0.0, proj_data.zap_min_charge_time)
-	var max_hold: float = maxf(min_charge, proj_data.zap_max_hold_delay)
-	var sense_margin: float = maxf(0.0, proj_data.zap_sense_margin)
-	if max_hold <= 0.0:
-		_fire_zap_burst(origin, zap_targets)
-		attack_component.consume_cooldown()
-		_reset_zap_charge()
-		return
-
-	var zap_range: float = turret_data.detection_range
-	var sense_targets: Array[Node2D] = attack_component.find_targets_in_range(origin, zap_range + sense_margin)
-	var next_distances: Dictionary = {}
-	var any_exiting: bool = false
-	var has_approaching: bool = false
-
-	for target: Node2D in sense_targets:
-		if target == null or not is_instance_valid(target):
-			continue
-		var target_pos: Vector2 = target.global_position
-		if target.has_method(&"get_target_position"):
-			target_pos = target.call(&"get_target_position")
-		var dist: float = origin.distance_to(target_pos)
-		var id: int = target.get_instance_id()
-		next_distances[id] = dist
-
-		var had_prev: bool = _prev_zap_distances.has(id)
-		var prev_dist: float = float(_prev_zap_distances[id]) if had_prev else dist
-		if dist <= zap_range:
-			if had_prev and dist >= zap_range - ZAP_EXIT_SAFETY_MARGIN and dist > prev_dist:
-				any_exiting = true
-		elif sense_margin > 0.0:
-			if not had_prev or dist <= prev_dist + 0.5:
-				has_approaching = true
-
-	var reached_min_charge: bool = _zap_hold_elapsed >= min_charge
-	if any_exiting or _zap_hold_elapsed >= max_hold or (reached_min_charge and not has_approaching):
-		_fire_zap_burst(origin, zap_targets)
-		attack_component.consume_cooldown()
-		_reset_zap_charge()
-		return
-
-	_is_zap_charging = true
-	_zap_hold_elapsed += delta
-	_prev_zap_distances = next_distances
-	_update_zap_charge_visual(max_hold)
-
-
-func _reset_zap_charge() -> void:
-	var was_charging: bool = _is_zap_charging
-	_is_zap_charging = false
-	_zap_hold_elapsed = 0.0
-	_prev_zap_distances.clear()
-	if was_charging and top_sprite != null:
-		var base_tint: Color = turret_data.top_visuals.tint if turret_data != null and turret_data.top_visuals != null else Color.WHITE
-		top_sprite.modulate = base_tint
-
-
-func _update_zap_charge_visual(max_hold: float) -> void:
+func _on_zap_charge_changed(is_charging: bool, charge_ratio: float) -> void:
 	if top_sprite == null:
 		return
 	var base_tint: Color = turret_data.top_visuals.tint if turret_data != null and turret_data.top_visuals != null else Color.WHITE
-	var charge_ratio: float = clampf(_zap_hold_elapsed / maxf(0.05, max_hold), 0.25, 1.0)
-	top_sprite.modulate = base_tint.lerp(ZAP_CHARGE_TINT, charge_ratio)
-
-
-func _fire_zap_burst(origin: Vector2, targets: Array[Node2D]) -> void:
-	if turret_data == null or turret_data.projectile_data == null:
-		return
-	var proj_data: ProjectileData = turret_data.projectile_data
-	var scene_to_spawn: PackedScene = turret_data.projectile_scene if turret_data.projectile_scene != null else ZAP_SCENE
-	var fp: Vector2i = turret_data.get_footprint_size()
-	var cage_radius: float = 12.0 * float(maxi(1, maxi(fp.x, fp.y))) * absf(global_scale.x)
-	var tree: SceneTree = get_tree()
-
-	for target: Node2D in targets:
-		if target == null or not is_instance_valid(target):
-			continue
-		var target_pos: Vector2 = target.global_position
-		if target.has_method(&"get_target_position"):
-			target_pos = target.call(&"get_target_position")
-		var dir: Vector2 = (target_pos - origin).normalized()
-		if dir.is_zero_approx():
-			dir = Vector2.RIGHT
-		var edge_pos: Vector2 = origin + dir * cage_radius
-		var zombie: Zombie = target as Zombie
-		if zombie != null and is_instance_valid(zombie):
-			proj_data.apply_hit_to_zombie(zombie, target_pos, tree)
-		_play_one_shot_fire_sfx()
-		projectile_fired.emit(scene_to_spawn, proj_data, edge_pos, dir)
+	if is_charging:
+		top_sprite.modulate = base_tint.lerp(ZAP_CHARGE_TINT, charge_ratio)
+	else:
+		top_sprite.modulate = base_tint
 
 
 func _on_projectile_fired(projectile_scene: PackedScene, proj_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2) -> void:
-	_play_one_shot_fire_sfx()
+	if fire_audio_player != null and not _is_preview:
+		fire_audio_player.play_one_shot(turret_data)
 	projectile_fired.emit(projectile_scene, proj_data, muzzle_pos, direction)
-
-
-func _play_one_shot_fire_sfx() -> void:
-	if Engine.is_editor_hint() or _is_preview or fire_audio_player == null or turret_data == null or turret_data.fire_sfx == null:
-		return
-	if _beam_fade_tween != null and _beam_fade_tween.is_valid():
-		_beam_fade_tween.kill()
-	fire_audio_player.stream = turret_data.fire_sfx
-	fire_audio_player.volume_db = turret_data.fire_sfx_volume_db
-	var jitter: float = turret_data.fire_sfx_pitch_variation
-	if jitter > 0.0:
-		fire_audio_player.pitch_scale = randf_range(maxf(0.1, 1.0 - jitter), 1.0 + jitter)
-	else:
-		fire_audio_player.pitch_scale = 1.0
-	fire_audio_player.play()
-
-
-func _set_beam_audio_active(active: bool) -> void:
-	if _is_beam_audio_active == active:
-		return
-	_is_beam_audio_active = active
-	if _beam_fade_tween != null and _beam_fade_tween.is_valid():
-		_beam_fade_tween.kill()
-		_beam_fade_tween = null
-
-	if fire_audio_player == null or Engine.is_editor_hint():
-		return
-
-	if active:
-		if _is_preview or turret_data == null or turret_data.fire_sfx == null:
-			_is_beam_audio_active = false
-			return
-		fire_audio_player.volume_db = turret_data.fire_sfx_volume_db
-		fire_audio_player.pitch_scale = 1.0
-		if fire_audio_player.stream != turret_data.fire_sfx:
-			fire_audio_player.stream = turret_data.fire_sfx
-		if not fire_audio_player.playing:
-			fire_audio_player.play()
-	else:
-		if not fire_audio_player.playing:
-			return
-		var fade_duration: float = turret_data.beam_fade_out_duration if turret_data != null else 0.25
-		var base_db: float = turret_data.fire_sfx_volume_db if turret_data != null else 0.0
-		if fade_duration <= 0.0:
-			fire_audio_player.stop()
-			fire_audio_player.volume_db = base_db
-			return
-		_beam_fade_tween = create_tween()
-		_beam_fade_tween.tween_property(fire_audio_player, ^"volume_db", BEAM_FADE_OUT_SILENT_DB, fade_duration)
-		_beam_fade_tween.tween_callback(_finish_beam_audio_fade_out.bind(base_db))
-
-
-func _finish_beam_audio_fade_out(restore_volume_db: float) -> void:
-	_beam_fade_tween = null
-	if _is_beam_audio_active or fire_audio_player == null:
-		return
-	fire_audio_player.stop()
-	fire_audio_player.volume_db = restore_volume_db
-
-
-func _stop_beam_audio_immediately() -> void:
-	_is_beam_audio_active = false
-	if _beam_fade_tween != null and _beam_fade_tween.is_valid():
-		_beam_fade_tween.kill()
-		_beam_fade_tween = null
-	if fire_audio_player != null:
-		fire_audio_player.stop()
-		if turret_data != null:
-			fire_audio_player.volume_db = turret_data.fire_sfx_volume_db
-
-
-func _on_fire_audio_finished() -> void:
-	if _is_beam_audio_active and _is_beam_turret() and not _is_preview and fire_audio_player != null and turret_data != null and turret_data.fire_sfx != null:
-		fire_audio_player.play()

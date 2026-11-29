@@ -56,7 +56,8 @@ func _apply_visuals() -> void:
 	_elapsed_time = 0.0
 	if projectile_data.visuals != null and projectile_data.visuals.apply_to_sprite(sprite):
 		return
-	sprite.modulate = projectile_data.visuals.tint if projectile_data.visuals != null else Color.WHITE
+	var fallback_tint: Color = projectile_data.visuals.tint if projectile_data.visuals != null else Color.WHITE
+	sprite.modulate = fallback_tint
 	sprite.hframes = 1
 	sprite.vframes = 1
 	sprite.frame = 0

@@ -68,11 +68,19 @@ func is_animated() -> bool:
 
 
 ## Returns the active frame index for the given elapsed time in seconds.
-func get_frame_at_time(elapsed_time: float) -> int:
+## When loop_start_frame > 0, frames 0..(loop_start_frame - 1) play once before looping the remainder.
+func get_frame_at_time(elapsed_time: float, loop_start_frame: int = 0) -> int:
 	var total: int = get_total_frames()
 	var start_frame: int = clampi(frame, 0, total - 1)
 	if not is_animated():
 		return start_frame
+	if loop_start_frame > 0:
+		var loop_start: int = clampi(loop_start_frame, 0, total - 1)
+		var raw_frame: int = int(floor(elapsed_time * maxf(0.1, animation_fps)))
+		if raw_frame < loop_start:
+			return raw_frame
+		var loop_len: int = maxi(1, total - loop_start)
+		return loop_start + ((raw_frame - loop_start) % loop_len)
 	var count: int = get_animation_frame_count()
 	var step: int = int(floor(elapsed_time * animation_fps)) % count
 	if animation_frame_count > 0:
@@ -94,20 +102,27 @@ func apply_to_sprite(sprite: Sprite2D) -> bool:
 	return true
 
 
-## Draws the active frame centered at `center` on a CanvasItem, scaled by `scale_factor`.
-## Returns true if a texture was drawn, or false if texture is null.
-func draw_on_canvas(canvas: CanvasItem, center: Vector2, scale_factor: float, elapsed_time: float = 0.0) -> bool:
-	if canvas == null or texture == null:
+## Applies this visual anchored at local (0, 0) and stretched along +X to (length, width) pixels.
+## Used by directional beam and zap visuals. Returns true if a texture was applied.
+func apply_stretched_to_sprite(sprite: Sprite2D, length: float, width: float) -> bool:
+	if not apply_to_sprite(sprite):
 		return false
-	var h: int = maxi(1, hframes)
-	var v: int = maxi(1, vframes)
-	var frame_idx: int = get_frame_at_time(elapsed_time)
+	sprite.centered = false
 	var tex_size: Vector2 = texture.get_size()
-	var frame_size: Vector2 = Vector2(tex_size.x / float(h), tex_size.y / float(v))
-	var col: int = frame_idx % h
-	var row: int = floori(float(frame_idx) / float(h))
-	var region: Rect2 = Rect2(Vector2(float(col) * frame_size.x, float(row) * frame_size.y), frame_size)
-	var draw_size: Vector2 = frame_size * scale_factor
-	var draw_center: Vector2 = center + offset * scale_factor
-	canvas.draw_texture_rect_region(texture, Rect2(draw_center - draw_size * 0.5, draw_size), region, tint)
+	var frame_w: float = maxf(1.0, tex_size.x / float(maxi(1, hframes)))
+	var frame_h: float = maxf(1.0, tex_size.y / float(maxi(1, vframes)))
+	sprite.offset = Vector2(0.0, -frame_h * 0.5) + offset
+	sprite.scale = Vector2(length / frame_w, width / frame_h)
 	return true
+
+
+## Resets a Sprite2D back to an empty, unframed default state.
+static func clear_sprite(sprite: Sprite2D, tint_color: Color = Color.WHITE) -> void:
+	if sprite == null:
+		return
+	sprite.texture = null
+	sprite.modulate = tint_color
+	sprite.offset = Vector2.ZERO
+	sprite.hframes = 1
+	sprite.vframes = 1
+	sprite.frame = 0

@@ -24,8 +24,6 @@ const MAX_LEVEL: int = 5
 @export_range(0.0, 45.0, 1.0) var spread_angle_degrees: float = 12.0
 ## Projectile definition fired by this turret.
 @export var projectile_data: ProjectileData
-## Optional custom projectile scene override (defaults to turret_projectile.tscn).
-@export var projectile_scene: PackedScene
 
 @export_group("Level Progression")
 ## Optional per-level perks unlocked cumulatively at Lv2 (index 0), Lv3 (index 1), Lv4 (index 2), and Lv5 (index 3).
@@ -154,17 +152,15 @@ func build_for_level(target_level: int) -> TurretData:
 	scaled.bullets_per_shot = mini(12, bullets_per_shot + extra_bullets)
 
 	if scaled.projectile_data != null:
-		var proj: ProjectileData = scaled.projectile_data
-		if proj.damage > 0:
-			proj.damage = maxi(1, roundi(float(proj.damage * clamped_level) * damage_mult))
-		if proj.dot_damage_per_tick > 0:
-			proj.dot_damage_per_tick = maxi(1, roundi(float(proj.dot_damage_per_tick * clamped_level) * damage_mult))
-		proj.speed = minf(1200.0, proj.speed + speed_bonus)
-		proj.pierce_count = clampi(proj.pierce_count + pierce_bonus, 1, 64)
-		proj.splash_radius = minf(256.0, proj.splash_radius + splash_radius_bonus)
-		if splash_damage_bonus > 0:
-			proj.splash_damage += splash_damage_bonus
-		proj.beam_length = clampf(proj.beam_length + beam_length_bonus, 16.0, 320.0)
-		proj.beam_width = clampf(proj.beam_width + beam_width_bonus, 4.0, 96.0)
+		scaled.projectile_data.apply_level_scaling(
+			clamped_level,
+			damage_mult,
+			speed_bonus,
+			pierce_bonus,
+			splash_radius_bonus,
+			splash_damage_bonus,
+			beam_length_bonus,
+			beam_width_bonus
+		)
 
 	return scaled
