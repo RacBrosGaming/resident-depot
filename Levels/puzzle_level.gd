@@ -43,8 +43,10 @@ signal puzzle_player_died()
 @export var scale_entities_to_cell_size: bool = true
 
 @export_group("Upgrade Spawning")
-## Pool of upgrades that can spawn on puzzle branch tips (grouped by UpgradeItemData.tier 1..5).
+## Pool of upgrades that can spawn on puzzle branch tips (grouped by UpgradeItemData.tier 0..5).
 @export var upgrade_pool: Array[UpgradeItemData] = [
+	preload("res://Resources/Upgrades/Junk/upgrade_broken_crate_small.tres"),
+	preload("res://Resources/Upgrades/Junk/upgrade_broken_crate_large.tres"),
 	preload("res://Resources/Turrets/turret_default.tres"),
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
 	preload("res://Resources/Turrets/turret_vacuum.tres"),
@@ -116,14 +118,14 @@ func _ensure_default_tier_odds() -> void:
 	if not tier_spawn_odds.is_empty():
 		return
 	tier_spawn_odds = [
-		TierOddsEntry.create(100.0, 0.0, 0.0, 0.0, 0.0),   # 0 waves cleared (Wave 1)
-		TierOddsEntry.create(75.0, 25.0, 0.0, 0.0, 0.0),   # 1 wave cleared  (Wave 2 - T2 Vacuum)
-		TierOddsEntry.create(50.0, 30.0, 20.0, 0.0, 0.0),  # 2 waves cleared (Wave 3 - T3 Flamethrower)
-		TierOddsEntry.create(35.0, 30.0, 35.0, 0.0, 0.0),  # 3 waves cleared (Wave 4)
-		TierOddsEntry.create(25.0, 25.0, 30.0, 20.0, 0.0), # 4 waves cleared (Wave 5 - T4 Pressure Washer)
-		TierOddsEntry.create(20.0, 20.0, 25.0, 35.0, 0.0), # 5 waves cleared (Wave 6)
-		TierOddsEntry.create(15.0, 15.0, 25.0, 30.0, 15.0),# 6 waves cleared (Wave 7 - T5 Bug Zapper)
-		TierOddsEntry.create(10.0, 15.0, 20.0, 30.0, 25.0),# 7+ waves cleared (Wave 8+)
+		TierOddsEntry.create(0.0, 100.0, 0.0, 0.0, 0.0, 0.0),   # 0 waves cleared (Wave 1 - clean opener)
+		TierOddsEntry.create(10.0, 65.0, 25.0, 0.0, 0.0, 0.0),  # 1 wave cleared  (Wave 2 - T2 Vacuum)
+		TierOddsEntry.create(15.0, 40.0, 25.0, 20.0, 0.0, 0.0), # 2 waves cleared (Wave 3 - T3 Flamethrower)
+		TierOddsEntry.create(15.0, 30.0, 25.0, 30.0, 0.0, 0.0), # 3 waves cleared (Wave 4)
+		TierOddsEntry.create(20.0, 20.0, 20.0, 25.0, 15.0, 0.0),# 4 waves cleared (Wave 5 - T4 Pressure Washer)
+		TierOddsEntry.create(20.0, 15.0, 15.0, 20.0, 30.0, 0.0),# 5 waves cleared (Wave 6)
+		TierOddsEntry.create(25.0, 10.0, 15.0, 20.0, 20.0, 10.0),# 6 waves cleared (Wave 7 - T5 Bug Zapper)
+		TierOddsEntry.create(25.0, 10.0, 10.0, 15.0, 20.0, 20.0),# 7+ waves cleared (Wave 8+)
 	]
 
 
@@ -231,6 +233,13 @@ func _is_branch_available(branch_index: int) -> bool:
 	return not _pending_branches.has(branch_index)
 
 
+func _is_branch_collectible(branch_index: int) -> bool:
+	if not _is_branch_available(branch_index):
+		return false
+	var item: UpgradeItemData = _branch_upgrades.get(branch_index, null) as UpgradeItemData
+	return item != null and item.can_pickup
+
+
 const ROLLED_TURRET_TIER_WEIGHT: float = 1.0
 
 
@@ -250,31 +259,40 @@ func _roll_branch_upgrades() -> void:
 		indices[j] = tmp
 
 	var odds: TierOddsEntry = get_current_tier_odds()
-	var weights: Array[float] = odds.get_weights().duplicate() if odds != null else [100.0, 0.0, 0.0, 0.0, 0.0]
+	var weights: Array[float] = odds.get_weights().duplicate() if odds != null else [0.0, 100.0, 0.0, 0.0, 0.0, 0.0]
 	var rolled_turret_ids: Dictionary = {}
 
 	var active_count: int = mini(get_current_active_branch_count(), total_branches)
 	for k: int in range(active_count):
-		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds(weights, rolled_turret_ids)
+		# Guarantee at least 1 real (Tier 1-5) upgrade per puzzle; T0 junk can only roll on extra branches.
+		var allow_tier_zero: bool = (k > 0)
+		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds(weights, rolled_turret_ids, allow_tier_zero)
 		if pick != null:
 			_branch_upgrades[indices[k]] = pick.clone_item()
 			if pick is TurretData:
 				var turret_pick: TurretData = pick as TurretData
 				rolled_turret_ids[turret_pick.get_turret_id()] = true
-				var tier_slot: int = clampi(pick.tier, 1, 5) - 1
-				weights[tier_slot] = minf(weights[tier_slot], ROLLED_TURRET_TIER_WEIGHT)
+				var tier_slot: int = clampi(pick.tier, 0, 5)
+				if tier_slot < weights.size():
+					weights[tier_slot] = minf(weights[tier_slot], ROLLED_TURRET_TIER_WEIGHT)
 
 
-func _roll_upgrade_by_tier_odds(weights: Array[float], excluded_turret_ids: Dictionary) -> UpgradeItemData:
+func _roll_upgrade_by_tier_odds(
+	weights: Array[float],
+	excluded_turret_ids: Dictionary,
+	allow_tier_zero: bool = true
+) -> UpgradeItemData:
 	var buckets: Dictionary = {}
 	var all_valid: Array[UpgradeItemData] = []
 	for item: UpgradeItemData in upgrade_pool:
 		if item == null:
 			continue
+		var t: int = clampi(item.tier, 0, 5)
+		if t == 0 and not allow_tier_zero:
+			continue
 		if item is TurretData and excluded_turret_ids.has((item as TurretData).get_turret_id()):
 			continue
 		all_valid.append(item)
-		var t: int = clampi(item.tier, 1, 5)
 		if not buckets.has(t):
 			buckets[t] = []
 		(buckets[t] as Array).append(item)
@@ -282,9 +300,10 @@ func _roll_upgrade_by_tier_odds(weights: Array[float], excluded_turret_ids: Dict
 	if all_valid.is_empty():
 		return null
 
+	var start_tier: int = 0 if allow_tier_zero else 1
 	var total_weight: float = 0.0
-	for tier_idx: int in range(1, 6):
-		var w: float = maxf(0.0, weights[tier_idx - 1])
+	for tier_idx: int in range(start_tier, 6):
+		var w: float = maxf(0.0, weights[tier_idx]) if tier_idx < weights.size() else 0.0
 		if w > 0.0 and buckets.has(tier_idx):
 			total_weight += w
 
@@ -293,8 +312,8 @@ func _roll_upgrade_by_tier_odds(weights: Array[float], excluded_turret_ids: Dict
 
 	var roll: float = _rng.randf() * total_weight
 	var cumulative: float = 0.0
-	for tier_idx: int in range(1, 6):
-		var w: float = maxf(0.0, weights[tier_idx - 1])
+	for tier_idx: int in range(start_tier, 6):
+		var w: float = maxf(0.0, weights[tier_idx]) if tier_idx < weights.size() else 0.0
 		if w <= 0.0 or not buckets.has(tier_idx):
 			continue
 		cumulative += w
@@ -309,7 +328,7 @@ func _collect_delivered_items() -> Array[UpgradeItemData]:
 	var delivered: Array[UpgradeItemData] = []
 	for b_idx: int in _pending_branches:
 		var item: UpgradeItemData = _branch_upgrades.get(b_idx, null) as UpgradeItemData
-		if item != null:
+		if item != null and item.can_pickup:
 			delivered.append(item)
 	return delivered
 
@@ -328,9 +347,9 @@ func _sync_grid_upgrade_visuals() -> void:
 
 ## Checks branch tip collection and ExitDoor delivery. Returns true if a new run started.
 func _handle_player_cell_events(player_cell: Vector2i) -> bool:
-	# 1. Check if the player entered an available upgrade spot (dead-end branch 2x2 tip).
+	# 1. Check if the player entered an available, pickable upgrade spot (dead-end branch 2x2 tip).
 	var tip_branch: int = puzzle_grid.get_branch_at_tip(player_cell)
-	if tip_branch != -1 and _is_branch_available(tip_branch):
+	if tip_branch != -1 and _is_branch_collectible(tip_branch):
 		_pending_branches.append(tip_branch)
 		current_upgrade_tier = get_total_upgrade_count()
 		if is_instance_valid(player):

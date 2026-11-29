@@ -224,7 +224,7 @@ func find_nearest_pickup(world_pos: Vector2, max_radius_px: float) -> Dictionary
 		return { "cell": Vector2i(-1, -1), "dist_sq": INF }
 
 	var direct_cell: Vector2i = _defense_grid.world_to_cell(world_pos)
-	if _staged_pickups.has(direct_cell):
+	if _staged_pickups.has(direct_cell) and _is_pickup_pickable(_staged_pickups[direct_cell] as UpgradePickup):
 		var direct_dist_sq: float = world_pos.distance_squared_to(_defense_grid.cell_to_world(direct_cell))
 		return { "cell": direct_cell, "dist_sq": direct_dist_sq }
 
@@ -232,11 +232,21 @@ func find_nearest_pickup(world_pos: Vector2, max_radius_px: float) -> Dictionary
 	var found_cell: Vector2i = Vector2i(-1, -1)
 	for cell_variant: Variant in _staged_pickups.keys():
 		var cell: Vector2i = cell_variant
+		if not _is_pickup_pickable(_staged_pickups[cell] as UpgradePickup):
+			continue
 		var dist_sq: float = world_pos.distance_squared_to(_defense_grid.cell_to_world(cell))
 		if dist_sq <= best_dist_sq:
 			best_dist_sq = dist_sq
 			found_cell = cell
 	return { "cell": found_cell, "dist_sq": best_dist_sq }
+
+
+func _is_pickup_pickable(pickup: UpgradePickup) -> bool:
+	if pickup == null or not is_instance_valid(pickup):
+		return false
+	if pickup.upgrade_data != null and not pickup.upgrade_data.can_pickup:
+		return false
+	return true
 
 
 ## Removes and frees the staged pickup at cell, returning its UpgradeItemData (or null).

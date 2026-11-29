@@ -10,8 +10,10 @@ extends Resource
 @export var item_name: String = "Upgrade"
 ## Short 2-4 character label drawn on delivery boxes, puzzle spots, and carried-item badges.
 @export var short_tag: String = "UPG"
-## Rarity/power tier of this upgrade (1 = basic, 5 = strongest). Controlled by PuzzleLevel tier spawn percentages.
-@export_range(1, 5, 1) var tier: int = 1
+## Rarity/power tier of this upgrade (0 = junk/dud, 1 = basic, 5 = strongest). Controlled by PuzzleLevel tier spawn percentages.
+@export_range(0, 5, 1) var tier: int = 1
+## Whether this item can be collected/picked up by the player (false for Tier 0 broken junk crates).
+@export var can_pickup: bool = true
 
 @export_group("Visuals")
 ## Accent color used for delivery boxes, puzzle badges, carried indicators, and turret upgrade pips.

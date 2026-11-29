@@ -213,7 +213,7 @@ func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
 
 	var delivered_count: int = 0
 	for item: UpgradeItemData in items:
-		if item == null:
+		if item == null or not item.can_pickup:
 			continue
 		if item is UpgradePlayerData:
 			if _apply_consumable_upgrade(item as UpgradePlayerData):

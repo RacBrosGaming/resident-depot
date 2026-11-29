@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="UpgradeItemData" format=3]
+
+[ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_visual"]
+[ext_resource type="Texture2D" uid="uid://cl33aapfwova0" path="res://Art/Turrets/turrets_crate_large.png" id="3_tex"]
+
+[sub_resource type="Resource" id="Resource_ground"]
+script = ExtResource("2_visual")
+texture = ExtResource("3_tex")
+hframes = 8
+frame = 5
+random_frame_pool = Array[int]([5, 6, 7])
+
+[resource]
+script = ExtResource("1_script")
+item_name = "Broken Large Crate"
+short_tag = ""
+tier = 0
+can_pickup = false
+accent_color = Color(0.55, 0.5, 0.45, 1)
+footprint_size = Vector2i(2, 2)
+ground_visuals = SubResource("Resource_ground")

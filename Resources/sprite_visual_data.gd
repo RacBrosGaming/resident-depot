@@ -35,6 +35,11 @@ extends Resource
 	set(value):
 		frame = value
 		emit_changed()
+## Optional list of frame indices to pick from randomly at runtime (when non-empty and not animated).
+@export var random_frame_pool: Array[int] = []:
+	set(value):
+		random_frame_pool = value
+		emit_changed()
 ## When enabled, loops through frames starting at `frame` at animation_fps.
 @export var animate: bool = false
 ## Number of frames to loop when animate is enabled (0 = all frames in the sprite sheet).
@@ -43,9 +48,14 @@ extends Resource
 @export_range(0.0, 60.0, 0.5) var animation_fps: float = 12.0
 
 
-## Returns a runtime copy of this visual configuration.
+## Returns a runtime copy of this visual configuration, resolving random_frame_pool if present.
 func clone() -> SpriteVisualData:
-	return duplicate(false) as SpriteVisualData
+	var copy: SpriteVisualData = duplicate(false) as SpriteVisualData
+	if not Engine.is_editor_hint() and not random_frame_pool.is_empty():
+		var chosen: int = random_frame_pool[randi() % random_frame_pool.size()]
+		copy.frame = clampi(chosen, 0, copy.get_total_frames() - 1)
+		copy.random_frame_pool = []
+	return copy
 
 
 ## Returns the total number of frames in the sprite sheet.
@@ -98,7 +108,10 @@ func apply_to_sprite(sprite: Sprite2D) -> bool:
 	sprite.offset = offset
 	sprite.hframes = maxi(1, hframes)
 	sprite.vframes = maxi(1, vframes)
-	sprite.frame = clampi(frame, 0, get_total_frames() - 1)
+	var chosen_frame: int = frame
+	if not Engine.is_editor_hint() and not random_frame_pool.is_empty():
+		chosen_frame = random_frame_pool[randi() % random_frame_pool.size()]
+	sprite.frame = clampi(chosen_frame, 0, get_total_frames() - 1)
 	return true
 
 

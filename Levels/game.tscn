@@ -77,7 +77,7 @@ render_target_update_mode = 4
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1187928451]
 process_mode = 3
 
-[node name="HUDContainer" type="AspectRatioContainer" parent="HUD"]
+[node name="HUDContainer" type="AspectRatioContainer" parent="HUD" unique_id=1852791889]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -86,15 +86,14 @@ grow_vertical = 2
 mouse_filter = 2
 ratio = 1.7777778
 
-[node name="HUDViewportContainer" type="SubViewportContainer" parent="HUD/HUDContainer"]
+[node name="HUDViewportContainer" type="SubViewportContainer" parent="HUD/HUDContainer" unique_id=595500217]
 texture_filter = 2
 layout_mode = 2
-mouse_filter = 1
 stretch = true
 
-[node name="HUDViewport" type="SubViewport" parent="HUD/HUDContainer/HUDViewportContainer"]
+[node name="HUDViewport" type="SubViewport" parent="HUD/HUDContainer/HUDViewportContainer" unique_id=37930121]
 transparent_bg = true
-canvas_item_default_texture_filter = 1
+handle_input_locally = false
 size = Vector2i(1920, 1080)
 size_2d_override = Vector2i(1920, 1080)
 size_2d_override_stretch = true
