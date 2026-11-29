@@ -5,8 +5,10 @@ extends Node2D
 ## - DefenseLevel: delivered into the bottom 2 staging rows (or manually placed in the editor).
 ## - PuzzleGrid: spawned on lit dead-end branch tips until collected by PuzzlePlayer.
 
-## Logical grid cell where this pickup is staged.
+## Logical top-left anchor grid cell where this pickup is staged.
 var grid_cell: Vector2i = Vector2i(-1, -1)
+## All logical grid cells occupied by this pickup's footprint.
+var occupied_cells: Array[Vector2i] = []
 ## Upgrade item payload contained in this crate.
 @export var upgrade_data: UpgradeItemData = null:
 	set(value):
@@ -26,6 +28,8 @@ var _elapsed_time: float = 0.0
 var _default_texture: Texture2D = null
 var _base_tag_text: String = ""
 var _base_tag_stylebox: StyleBox = null
+var _base_tag_offset_top: float = 15.0
+var _base_tag_offset_bottom: float = 33.0
 
 
 func _ready() -> void:
@@ -34,6 +38,8 @@ func _ready() -> void:
 	if tag_label != null:
 		_base_tag_text = tag_label.text
 		_base_tag_stylebox = tag_label.get_theme_stylebox(&"normal")
+		_base_tag_offset_top = tag_label.offset_top
+		_base_tag_offset_bottom = tag_label.offset_bottom
 	_apply_visuals()
 	if not Engine.is_editor_hint():
 		_play_spawn_pop()
@@ -69,7 +75,9 @@ func _on_upgrade_data_changed() -> void:
 
 
 func _apply_visuals() -> void:
-	_apply_tag_label()
+	var fp: Vector2i = upgrade_data.get_footprint_size() if upgrade_data != null else Vector2i.ONE
+	_sync_footprint_visuals(fp)
+	_apply_tag_label(fp)
 	if sprite == null:
 		set_process(false)
 		return
@@ -95,9 +103,23 @@ func _apply_visuals() -> void:
 	sprite.frame = 0
 
 
-func _apply_tag_label() -> void:
+func _sync_footprint_visuals(footprint: Vector2i) -> void:
+	if focus_highlight == null:
+		return
+	var max_dim: float = float(maxi(1, maxi(footprint.x, footprint.y)))
+	var half_px: float = 12.0 * max_dim
+	focus_highlight.bracket_half_extent = half_px
+	focus_highlight.focus_radius = half_px + 4.0
+	focus_highlight.bracket_length = 6.0 * (1.0 + 0.35 * (max_dim - 1.0))
+
+
+func _apply_tag_label(footprint: Vector2i = Vector2i.ONE) -> void:
 	if tag_label == null:
 		return
+	var cfg: GridConfig = GridConfig.get_shared()
+	var y_shift: float = float(footprint.y - 1) * float(cfg.cell_size) * 0.5 * float(cfg.viewport_pixel_scale)
+	tag_label.offset_top = _base_tag_offset_top + y_shift
+	tag_label.offset_bottom = _base_tag_offset_bottom + y_shift
 	if upgrade_data == null:
 		tag_label.visible = Engine.is_editor_hint()
 		tag_label.text = _base_tag_text

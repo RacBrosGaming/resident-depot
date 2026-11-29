@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://bi6ox2eabvaeg"]
+
+[ext_resource type="Resource" uid="uid://cyj5tqeav8q3w" path="res://Resources/Turrets/turret_large_base.tres" id="1_ghsgh"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_3oro6"]
+[ext_resource type="Texture2D" uid="uid://cl33aapfwova0" path="res://Art/Turrets/turrets_crate_large.png" id="3_ghsgh"]
+[ext_resource type="Resource" path="res://Resources/Bullets/bullet_flame.tres" id="4_eh6bv"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="5_de1l7"]
+[ext_resource type="Texture2D" uid="uid://213uxhf0k4jf" path="res://Art/Turrets/turrets_large.png" id="6_3oro6"]
+
+[sub_resource type="Resource" id="Resource_88hoj"]
+script = ExtResource("2_3oro6")
+texture = ExtResource("3_ghsgh")
+hframes = 8
+frame = 1
+metadata/_custom_type_script = "uid://bamm3e0oerox6"
+
+[sub_resource type="Resource" id="Resource_top"]
+script = ExtResource("2_3oro6")
+texture = ExtResource("6_3oro6")
+offset = Vector2(0, -4)
+hframes = 6
+frame = 1
+
+[resource]
+script = ExtResource("5_de1l7")
+fire_cooldown = 0.35
+detection_range = 96.0
+projectile_data = ExtResource("4_eh6bv")
+base_visuals = ExtResource("1_ghsgh")
+top_visuals = SubResource("Resource_top")
+muzzle_offset = Vector2(0, -24)
+item_name = "Flame Thrower Turret"
+short_tag = "FLM"
+accent_color = Color(1, 0.057824135, 0.1474973, 1)
+footprint_size = Vector2i(2, 2)
+ground_visuals = SubResource("Resource_88hoj")

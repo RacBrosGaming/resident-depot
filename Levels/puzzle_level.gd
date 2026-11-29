@@ -47,8 +47,6 @@ signal puzzle_player_hit()
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/DoT/upgrade_fire_dot.tres"),
-	preload("res://Resources/Upgrades/DoT/upgrade_poison_dot.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),

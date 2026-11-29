@@ -2,7 +2,7 @@
 class_name UpgradeModifierData
 extends UpgradeItemData
 ## Additive turret modifier equipped onto an already placed turret
-## (faster bullets, fire rate, multishot, direct damage, splash AoE, and stacked DoTs).
+## (faster bullets, fire rate, multishot, direct damage, and splash AoE).
 
 @export_group("Combat Modifiers")
 ## Flat bonus added to projectile travel speed in pixels per second.
@@ -19,13 +19,3 @@ extends UpgradeItemData
 @export_range(0.0, 256.0, 4.0) var splash_radius_bonus: float = 0.0
 ## Flat bonus splash damage added to each projectile (0 = matches direct hit damage).
 @export_range(0, 50, 1) var splash_damage_bonus: int = 0
-
-@export_group("Damage Over Time")
-## Optional Damage-over-Time tag (e.g. "fire", "poison").
-@export var dot_tag: String = ""
-## Damage per DoT tick added to the turret's projectiles (0 = no DoT).
-@export_range(0, 25, 1) var dot_damage_per_tick: int = 0
-## Seconds between DoT ticks.
-@export_range(0.1, 5.0, 0.05) var dot_tick_interval: float = 0.5
-## Total DoT duration in seconds.
-@export_range(0.0, 20.0, 0.25) var dot_duration: float = 0.0

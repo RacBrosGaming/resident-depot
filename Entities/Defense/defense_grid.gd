@@ -264,6 +264,71 @@ func is_turret_buildable_cell(cell: Vector2i) -> bool:
 	return is_buildable_cell(cell) and not is_staging_cell(cell)
 
 
+## Returns all grid cells covered by a WxH footprint anchored at its top-left origin_cell.
+func get_footprint_cells(origin_cell: Vector2i, footprint: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var w: int = maxi(1, footprint.x)
+	var h: int = maxi(1, footprint.y)
+	for dy: int in range(h):
+		for dx: int in range(w):
+			cells.append(origin_cell + Vector2i(dx, dy))
+	return cells
+
+
+## Converts a multi-cell footprint (top-left origin_cell + WxH size) to its world-space center.
+func footprint_to_world(origin_cell: Vector2i, footprint: Vector2i) -> Vector2:
+	var w: int = maxi(1, footprint.x)
+	var h: int = maxi(1, footprint.y)
+	var half_span: Vector2 = Vector2(float(w - 1) * float(cell_size) * 0.5, float(h - 1) * float(cell_size) * 0.5)
+	return cell_to_world(origin_cell) + half_span
+
+
+## Returns true if every cell in the footprint is a raised buildable platform cell.
+func is_footprint_buildable(origin_cell: Vector2i, footprint: Vector2i) -> bool:
+	for cell: Vector2i in get_footprint_cells(origin_cell, footprint):
+		if not is_buildable_cell(cell):
+			return false
+	return true
+
+
+## Returns true if every cell in the footprint is buildable and outside reserved upgrade staging zones.
+func is_footprint_turret_buildable(origin_cell: Vector2i, footprint: Vector2i) -> bool:
+	for cell: Vector2i in get_footprint_cells(origin_cell, footprint):
+		if not is_turret_buildable_cell(cell):
+			return false
+	return true
+
+
+## Picks the best top-left origin cell for a WxH footprint containing world_pos.
+## Evaluates all candidate origins containing the player's cell sorted closest-center-first;
+## when validator is provided, returns the closest candidate for which validator.call(origin) is true,
+## falling back to the closest candidate overall if none pass.
+func find_best_footprint_origin(world_pos: Vector2, footprint: Vector2i, validator: Callable = Callable()) -> Vector2i:
+	var w: int = maxi(1, footprint.x)
+	var h: int = maxi(1, footprint.y)
+	var anchor: Vector2i = world_to_cell(world_pos)
+	if w == 1 and h == 1:
+		return anchor
+
+	var candidates: Array[Vector2i] = []
+	for dy: int in range(h):
+		for dx: int in range(w):
+			candidates.append(anchor - Vector2i(dx, dy))
+
+	var fp: Vector2i = Vector2i(w, h)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: float = world_pos.distance_squared_to(footprint_to_world(a, fp))
+		var db: float = world_pos.distance_squared_to(footprint_to_world(b, fp))
+		return da < db
+	)
+
+	if validator.is_valid():
+		for cand: Vector2i in candidates:
+			if bool(validator.call(cand)):
+				return cand
+	return candidates[0]
+
+
 ## Returns all reserved 4x2 upgrade staging cells (far-left and far-right of the bottom 2 walkable rows),
 ## sorted by distance to the exit door so delivered upgrade boxes cluster near the door first.
 func get_delivery_staging_cells() -> Array[Vector2i]:

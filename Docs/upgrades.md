@@ -21,20 +21,19 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 | Resource Script | Class | Purpose |
 | --- | --- | --- |
-| `Resources/upgrade_item_data.gd` | `UpgradeItemData` | Base resource: `item_name`, `short_tag`, `tier` (1–5), `accent_color`, `ground_visuals: SpriteVisualData`, virtual `clone_item()`. |
-| `Resources/turret_data.gd` | `TurretData extends UpgradeItemData` | Unified turret config & upgrade: combat stats, `projectile_data`, `base_visuals`, `top_visuals`. Placing on an empty cell builds a turret; placing on an existing turret swaps visuals & projectile sprite while preserving stacked additive modifiers. |
-| `Resources/projectile_data.gd` | `ProjectileData` | Projectile damage, speed, lifetime, `visuals: SpriteVisualData`, splash AoE, and DoT (`dot_*` + `extra_dots`). |
-| `Resources/upgrade_modifier_data.gd` | `UpgradeModifierData extends UpgradeItemData` | Additive turret upgrades (`projectile_speed_bonus`, `fire_cooldown_multiplier`, `extra_bullets`, `bonus_damage`, `splash_radius_bonus`, `splash_damage_bonus`, `dot_*`). |
+| `Resources/upgrade_item_data.gd` | `UpgradeItemData` | Base resource: `item_name`, `short_tag`, `tier` (1–5), `accent_color`, `footprint_size` (`Vector2i`, default `1×1`, `2×2` for 48×48 large crates/turrets), `ground_visuals: SpriteVisualData`, virtual `clone_item()`. |
+| `Resources/turret_data.gd` | `TurretData extends UpgradeItemData` | Unified turret config & upgrade: combat stats, `projectile_data`, `base_visuals`, `top_visuals`, `muzzle_offset`, `rotate_top`. Placing on empty cells builds a turret (`1×1` or `2×2`); placing on an existing turret swaps visuals/projectile (and upgrades `1×1 → 2×2` if surrounding cells are free) while preserving stacked additive modifiers. |
+| `Resources/projectile_data.gd` | `ProjectileData` | Shared attack payload for both `TurretProjectile` (`DeliveryMode.PROJECTILE`) and `TurretBeam` (`DeliveryMode.BEAM`): damage, speed, lifetime, beam dimensions (`beam_length`, `beam_width`, `beam_loop_start_frame`), `visuals: SpriteVisualData`, splash AoE, built-in DoT (`dot_*`), and shared `apply_hit_to_zombie()` / `apply_dots_to_zombie()` helpers. |
+| `Resources/upgrade_modifier_data.gd` | `UpgradeModifierData extends UpgradeItemData` | Additive turret upgrades (`projectile_speed_bonus`, `fire_cooldown_multiplier`, `extra_bullets`, `bonus_damage`, `splash_radius_bonus`, `splash_damage_bonus`). |
 | `Resources/upgrade_trap_data.gd` | `UpgradeTrapData extends UpgradeItemData` | Placeable defense hazards (`placement_type`: `PATH` or `ENTRANCE`, `kill_capacity`, `trap_visuals: SpriteVisualData`). |
 | `Resources/upgrade_player_data.gd` | `UpgradePlayerData extends UpgradeItemData` | Instant player consumables (`heal_amount`, `max_health_bonus`, `speed_boost_multiplier`, `speed_boost_duration`) applied immediately on pickup without occupying the carry slot. |
 | `Resources/tier_odds_entry.gd` | `TierOddsEntry` | Per-level tier spawn weights (`tier_1_percent`..`tier_5_percent`) for `PuzzleLevel.tier_spawn_odds`. |
 
 ## Preset Resources
 
-- `Resources/Bullets/`: `bullet_default.tres`, `bullet_sawblade.tres`
-- `Resources/Turrets/`: `turret_default.tres` (Tier 1, `TUR`), `turret_sawblade.tres` (Tier 1, `SAW`)
+- `Resources/Bullets/`: `bullet_default.tres`, `bullet_sawblade.tres`, `bullet_air.tres`, `bullet_flame.tres` (`DeliveryMode.BEAM`, Fire DoT)
+- `Resources/Turrets/`: `turret_default.tres` (Tier 1, `TUR`), `turret_sawblade.tres` (Tier 1, `SAW`), `turret_vauum.tres`, `turret_flamethrower.tres` (2×2, `FLM`)
 - `Resources/Upgrades/Modifiers/`: `upgrade_faster_bullets.tres` (Tier 2, `SPD`), `upgrade_aoe_splash.tres` (Tier 4, `AOE`), `upgrade_more_bullets.tres` (Tier 5, `MLT`)
-- `Resources/Upgrades/DoT/`: `upgrade_fire_dot.tres` (Tier 4, `FIR`), `upgrade_poison_dot.tres` (Tier 4, `PSN`)
 - `Resources/Upgrades/Traps/`: `upgrade_spike_trap.tres` (Tier 1, `SPK`), `upgrade_barricade.tres` (Tier 3, `BAR`)
 - `Resources/Upgrades/Player/`: `upgrade_health_recovery.tres` (Tier 1, `+HP`), `upgrade_speed_boost.tres` (Tier 2, `MOV`), `upgrade_health_increase.tres` (Tier 3, `MAX`)
 

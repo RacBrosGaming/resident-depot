@@ -34,8 +34,6 @@ signal carried_item_changed(item: UpgradeItemData)
 	preload("res://Resources/Turrets/turret_default.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_faster_bullets.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres"),
-	preload("res://Resources/Upgrades/DoT/upgrade_fire_dot.tres"),
-	preload("res://Resources/Upgrades/DoT/upgrade_poison_dot.tres"),
 	preload("res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
@@ -501,8 +499,9 @@ func _update_placement_previews() -> void:
 		var t_data: TurretData = carried_item as TurretData
 		if _trap_preview != null:
 			_trap_preview.visible = false
-		var cell: Vector2i = defense_grid.world_to_cell(defense_player.global_position)
-		if not defense_grid.is_buildable_cell(cell):
+		var eval: Dictionary = _evaluate_turret_placement(defense_player.global_position, t_data)
+		var mode: String = eval["mode"]
+		if mode == "hidden":
 			_placement_preview.visible = false
 			_set_focused_node(null)
 			return
@@ -511,15 +510,15 @@ func _update_placement_previews() -> void:
 			_placement_preview.apply_turret_data(t_data)
 		_placement_preview.scale = Vector2(scale_factor, scale_factor)
 		_placement_preview.set_platform_elevation(0.0)
-		_placement_preview.global_position = defense_grid.cell_to_world(cell)
-		if _placed_turrets.has(cell):
+		_placement_preview.global_position = eval["world_pos"]
+		if mode == "swap":
 			_placement_preview.modulate = PREVIEW_SWAP_MODULATE
-			_set_focused_node(_placed_turrets[cell] as Turret, t_data.accent_color)
-		elif defense_grid.is_staging_cell(cell) or _has_staged_pickup_at(cell):
-			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
+			_set_focused_node(eval["existing"] as Turret, t_data.accent_color)
+		elif mode == "place":
+			_placement_preview.modulate = PREVIEW_VALID_MODULATE
 			_set_focused_node(null)
 		else:
-			_placement_preview.modulate = PREVIEW_VALID_MODULATE
+			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
 			_set_focused_node(null)
 		_placement_preview.visible = true
 		return
@@ -584,36 +583,130 @@ func _handle_place_or_swap_turret(world_pos: Vector2, t_data: TurretData) -> voi
 	if turret_scene == null or t_data == null:
 		return
 
-	var cell: Vector2i = defense_grid.world_to_cell(world_pos)
-	if not defense_grid.is_buildable_cell(cell):
+	var eval: Dictionary = _evaluate_turret_placement(world_pos, t_data)
+	var mode: String = eval["mode"]
+	if mode != "place" and mode != "swap":
 		return
+
+	var origin: Vector2i = eval["origin"]
+	var fp_cells: Array[Vector2i] = eval["cells"]
+	var target_world_pos: Vector2 = eval["world_pos"]
 
 	# Placing a turret upgrade onto an existing turret swaps its visuals & projectile sprite
-	# while keeping all accumulated additive modifiers.
-	if _placed_turrets.has(cell):
-		var existing: Turret = _placed_turrets[cell] as Turret
+	# (and expands 1x1 -> 2x2 when the surrounding cells are free) while preserving stacked modifiers.
+	if mode == "swap":
+		var existing: Turret = eval["existing"] as Turret
 		if existing != null and is_instance_valid(existing):
 			if existing.apply_upgrade(t_data):
+				_unregister_turret_cells(existing)
+				existing.grid_cell = origin
+				existing.global_position = target_world_pos
+				_register_turret_cells(existing, fp_cells)
 				_set_carried_item(null)
-				turret_upgraded.emit(cell, existing, t_data)
-		return
-
-	if not defense_grid.is_turret_buildable_cell(cell) or _has_staged_pickup_at(cell):
+				turret_upgraded.emit(origin, existing, t_data)
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
 	var turret: Turret = turret_scene.instantiate() as Turret
-	turret.grid_cell = cell
+	turret.grid_cell = origin
 	turret.scale = Vector2(scale_factor, scale_factor)
-	turret.global_position = defense_grid.cell_to_world(cell)
+	turret.global_position = target_world_pos
 	turret.set_platform_elevation(0.0)
 	turret.turret_data = t_data
 	turret.projectile_fired.connect(_on_turret_projectile_fired)
 	turrets_container.add_child(turret)
 
-	_placed_turrets[cell] = turret
+	_register_turret_cells(turret, fp_cells)
 	_set_carried_item(null)
-	turret_placed.emit(cell, turret)
+	turret_placed.emit(origin, turret)
+
+
+func _evaluate_turret_placement(world_pos: Vector2, t_data: TurretData) -> Dictionary:
+	if defense_grid == null or t_data == null:
+		return { "mode": "hidden" }
+
+	var anchor_cell: Vector2i = defense_grid.world_to_cell(world_pos)
+	if not defense_grid.is_buildable_cell(anchor_cell):
+		return { "mode": "hidden" }
+
+	var fp: Vector2i = t_data.get_footprint_size()
+	var best_origin: Vector2i = defense_grid.find_best_footprint_origin(
+		world_pos,
+		fp,
+		func(cand: Vector2i) -> bool:
+			var check: Dictionary = _classify_turret_origin(cand, fp)
+			return check["mode"] == "place" or check["mode"] == "swap"
+	)
+	return _classify_turret_origin(best_origin, fp)
+
+
+func _classify_turret_origin(origin: Vector2i, fp: Vector2i) -> Dictionary:
+	var fp_cells: Array[Vector2i] = defense_grid.get_footprint_cells(origin, fp)
+	var world_center: Vector2 = defense_grid.footprint_to_world(origin, fp)
+
+	var overlapping: Array[Turret] = []
+	var all_turret_buildable: bool = true
+	for cell: Vector2i in fp_cells:
+		if not defense_grid.is_turret_buildable_cell(cell) or _has_staged_pickup_at(cell):
+			all_turret_buildable = false
+		if _placed_turrets.has(cell):
+			var t: Turret = _placed_turrets[cell] as Turret
+			if t != null and is_instance_valid(t) and not overlapping.has(t):
+				overlapping.append(t)
+
+	if overlapping.is_empty():
+		return {
+			"mode": "place" if all_turret_buildable else "blocked",
+			"origin": origin,
+			"cells": fp_cells,
+			"world_pos": world_center,
+			"existing": null,
+		}
+
+	if overlapping.size() == 1 and all_turret_buildable:
+		var existing: Turret = overlapping[0]
+		var existing_cells: Array[Vector2i] = existing.occupied_cells
+		if existing_cells.is_empty():
+			existing_cells = [existing.grid_cell]
+		var fully_contained: bool = true
+		for ec: Vector2i in existing_cells:
+			if not fp_cells.has(ec):
+				fully_contained = false
+				break
+		if fully_contained:
+			return {
+				"mode": "swap",
+				"origin": origin,
+				"cells": fp_cells,
+				"world_pos": world_center,
+				"existing": existing,
+			}
+
+	return {
+		"mode": "blocked",
+		"origin": origin,
+		"cells": fp_cells,
+		"world_pos": world_center,
+		"existing": null,
+	}
+
+
+func _register_turret_cells(turret: Turret, cells: Array[Vector2i]) -> void:
+	turret.occupied_cells = cells.duplicate()
+	for cell: Vector2i in cells:
+		_placed_turrets[cell] = turret
+
+
+func _unregister_turret_cells(turret: Turret) -> void:
+	if turret == null:
+		return
+	var cells: Array[Vector2i] = turret.occupied_cells
+	if cells.is_empty():
+		cells = [turret.grid_cell]
+	for cell: Vector2i in cells:
+		if _placed_turrets.get(cell, null) == turret:
+			_placed_turrets.erase(cell)
+	turret.occupied_cells.clear()
 
 
 func _handle_equip_turret_modifier(world_pos: Vector2, mod_item: UpgradeModifierData) -> void:
@@ -674,13 +767,16 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 		return
 
 	var turret: Turret = _placed_turrets[turret_cell] as Turret
-	_placed_turrets.erase(turret_cell)
+	var anchor_cell: Vector2i = turret.grid_cell if turret != null and is_instance_valid(turret) else turret_cell
+	_unregister_turret_cells(turret)
+	if _placed_turrets.get(turret_cell, null) == turret:
+		_placed_turrets.erase(turret_cell)
 	if turret != null and is_instance_valid(turret):
 		var saved_data: TurretData = turret.turret_data
 		turret.queue_free()
 		if saved_data != null:
 			_set_carried_item(saved_data)
-		turret_picked_up.emit(turret_cell, saved_data)
+		turret_picked_up.emit(anchor_cell, saved_data)
 
 
 func _find_nearby_cell_in_dict(world_pos: Vector2, dict: Dictionary) -> Vector2i:

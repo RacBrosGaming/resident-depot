@@ -8,11 +8,9 @@
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="5_jrb4o"]
 [ext_resource type="Resource" uid="uid://b7isvayw15uag" path="res://Resources/Turrets/turret_sawblade.tres" id="6_7elo2"]
 [ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Turrets/turret_default.tres" id="6_bgg2u"]
-[ext_resource type="Resource" uid="uid://bflnig1i0bku5" path="res://Resources/Upgrades/Traps/upgrade_barricade.tres" id="9_tth8w"]
 [ext_resource type="Resource" uid="uid://dnwo6kj8po0lu" path="res://Resources/Upgrades/Traps/upgrade_spike_trap.tres" id="10_4f2e8"]
+[ext_resource type="Resource" uid="uid://bi6ox2eabvaeg" path="res://Resources/Turrets/turret_flamethrower.tres" id="11_dgrwu"]
 [ext_resource type="Resource" uid="uid://cks112sxoiyc7" path="res://Resources/Upgrades/Player/upgrade_health_increase.tres" id="11_qtamm"]
-[ext_resource type="Resource" uid="uid://cp8n3cdi4knj8" path="res://Resources/Upgrades/DoT/upgrade_poison_dot.tres" id="12_dgrwu"]
-[ext_resource type="Resource" uid="uid://4yq7wjqjvblc" path="res://Resources/Upgrades/DoT/upgrade_fire_dot.tres" id="13_1ivcy"]
 [ext_resource type="Resource" uid="uid://cy13qj0fd8i0l" path="res://Resources/Upgrades/Player/upgrade_speed_boost.tres" id="14_d3xrw"]
 [ext_resource type="Resource" uid="uid://6l1q5mwik7xd" path="res://Resources/Upgrades/Modifiers/upgrade_aoe_splash.tres" id="15_fh8jl"]
 [ext_resource type="Resource" uid="uid://dkmxuaf8i4vj3" path="res://Resources/Upgrades/Modifiers/upgrade_more_bullets.tres" id="16_uar7m"]
@@ -71,11 +69,11 @@ position = Vector2(156, 204)
 
 [node name="LeftUpgradeZone" parent="PlatformEntities" unique_id=152090715 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(3, 288)
-starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("6_bgg2u"), ExtResource("6_7elo2"), ExtResource("5_7elo2"), ExtResource("9_tth8w"), ExtResource("10_4f2e8")])
+starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_dgrwu"), ExtResource("6_bgg2u"), ExtResource("6_7elo2"), ExtResource("5_7elo2"), ExtResource("10_4f2e8")])
 
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(207, 288)
-starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_qtamm"), ExtResource("12_dgrwu"), ExtResource("13_1ivcy"), ExtResource("14_d3xrw"), ExtResource("15_fh8jl"), ExtResource("16_uar7m"), ExtResource("17_ljpo7"), ExtResource("18_g0lwe")])
+starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_qtamm"), ExtResource("14_d3xrw"), ExtResource("15_fh8jl"), ExtResource("16_uar7m"), ExtResource("17_ljpo7"), ExtResource("18_g0lwe")])
 
 [node name="Turrets" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true

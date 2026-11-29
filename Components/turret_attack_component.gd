@@ -21,6 +21,17 @@ func tick_cooldown(delta: float) -> void:
 		_cooldown_remaining = maxf(0.0, _cooldown_remaining - delta)
 
 
+## Returns true if the attack cooldown has elapsed and the turret is ready to fire or tick.
+func is_ready_to_fire() -> bool:
+	return turret_data != null and _cooldown_remaining <= 0.0
+
+
+## Resets the fire cooldown to turret_data.fire_cooldown (used by continuous beam ticks).
+func consume_cooldown() -> void:
+	if turret_data != null:
+		_cooldown_remaining = turret_data.fire_cooldown
+
+
 ## Attempts to fire a volley from muzzle_pos toward target if off cooldown. Returns true if fired.
 func try_fire(target: Node2D, muzzle_pos: Vector2, fallback_dir: Vector2 = Vector2.RIGHT) -> bool:
 	if turret_data == null or target == null or not is_instance_valid(target):

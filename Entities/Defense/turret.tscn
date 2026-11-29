@@ -1,26 +1,31 @@
 [gd_scene format=3 uid="uid://dv1rp2eacgsn8"]
 
 [ext_resource type="Script" uid="uid://bo1if37gpto0a" path="res://Entities/Defense/turret.gd" id="1_nllni"]
-[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="3_3ca4f"]
+[ext_resource type="Resource" uid="uid://bi6ox2eabvaeg" path="res://Resources/Turrets/turret_flamethrower.tres" id="2_ssp4v"]
 [ext_resource type="PackedScene" path="res://Components/turret_attack_component.tscn" id="3_ssp4v"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="4_focus"]
+[ext_resource type="PackedScene" path="res://Entities/Defense/turret_beam.tscn" id="5_beam"]
+[ext_resource type="Texture2D" uid="uid://213uxhf0k4jf" path="res://Art/Turrets/turrets_large.png" id="4_svlh4"]
 
 [node name="Turret" type="Node2D" unique_id=1592218699]
 script = ExtResource("1_nllni")
-turret_data = null
+turret_data = ExtResource("2_ssp4v")
 
 [node name="FocusHighlightComponent" parent="." unique_id=539792846 instance=ExtResource("4_focus")]
 
 [node name="BaseSprite" type="Sprite2D" parent="." unique_id=634659706]
-texture = ExtResource("3_3ca4f")
-hframes = 5
-frame = 1
+texture = ExtResource("4_svlh4")
+hframes = 6
 
 [node name="TopSprite" type="Sprite2D" parent="." unique_id=2026130913]
-texture = ExtResource("3_3ca4f")
-hframes = 5
+texture = ExtResource("4_svlh4")
+offset = Vector2(0, -4)
+hframes = 6
+frame = 1
 
 [node name="Muzzle" type="Marker2D" parent="TopSprite" unique_id=2088805206]
 position = Vector2(0, -12)
+
+[node name="TurretBeam" parent="TopSprite/Muzzle" instance=ExtResource("5_beam")]
 
 [node name="TurretAttackComponent" parent="." unique_id=119937588 instance=ExtResource("3_ssp4v")]

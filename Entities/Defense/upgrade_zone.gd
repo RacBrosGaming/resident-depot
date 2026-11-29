@@ -39,7 +39,7 @@ signal upgrade_evicted(cell: Vector2i, item: UpgradeItemData)
 var _defense_grid: DefenseGrid = null
 var _entity_scale: float = 1.0
 var _staged_pickups: Dictionary = {}
-var _spawn_order: Array[Vector2i] = []
+var _spawn_order: Array[UpgradePickup] = []
 var _starting_upgrades_spawned: bool = false
 var _editor_previews: Array[UpgradePickup] = []
 
@@ -120,7 +120,7 @@ func spawn_items(items: Array[UpgradeItemData], blocked_cells: Dictionary = {}) 
 	return spawned
 
 
-## Spawns a single UpgradeItemData into the nearest open slot (or evicts the oldest slot if full).
+## Spawns a single UpgradeItemData into the nearest open slot (or evicts oldest crates FIFO if full).
 func spawn_item(source_item: UpgradeItemData, blocked_cells: Dictionary = {}) -> UpgradePickup:
 	if source_item == null or pickup_scene == null or _defense_grid == null or pickups_container == null:
 		return null
@@ -129,45 +129,58 @@ func spawn_item(source_item: UpgradeItemData, blocked_cells: Dictionary = {}) ->
 	if zone_cells.is_empty():
 		return null
 
-	var target_cell: Vector2i = _find_next_available_cell(zone_cells, blocked_cells)
-	if target_cell == Vector2i(-1, -1):
-		target_cell = _evict_oldest_pickup()
-		if target_cell == Vector2i(-1, -1):
+	var fp: Vector2i = source_item.get_footprint_size()
+	var candidates: Array[Vector2i] = _get_candidate_origins(zone_cells, fp, blocked_cells)
+	if candidates.is_empty():
+		return null
+
+	var target_origin: Vector2i = _find_free_origin(candidates, fp)
+	while target_origin == Vector2i(-1, -1):
+		if not _evict_oldest_pickup():
 			return null
+		target_origin = _find_free_origin(candidates, fp)
 
 	var item_copy: UpgradeItemData = source_item.clone_item()
+	var fp_cells: Array[Vector2i] = _defense_grid.get_footprint_cells(target_origin, fp)
 	var pickup: UpgradePickup = pickup_scene.instantiate() as UpgradePickup
 	pickup.scale = Vector2(_entity_scale, _entity_scale)
 	pickups_container.add_child(pickup)
-	pickup.global_position = _defense_grid.cell_to_world(target_cell)
-	pickup.setup(target_cell, item_copy)
+	pickup.global_position = _defense_grid.footprint_to_world(target_origin, fp)
+	pickup.occupied_cells = fp_cells
+	pickup.setup(target_origin, item_copy)
 
-	_staged_pickups[target_cell] = pickup
-	_spawn_order.append(target_cell)
-	upgrade_spawned.emit(target_cell, item_copy)
+	for cell: Vector2i in fp_cells:
+		_staged_pickups[cell] = pickup
+	_spawn_order.append(pickup)
+	upgrade_spawned.emit(target_origin, item_copy)
 	return pickup
 
 
-## Registers a pre-placed UpgradePickup into this zone, snapping it to its nearest grid cell.
+## Registers a pre-placed UpgradePickup into this zone, snapping it to its nearest grid cell/footprint.
 func register_pickup(pickup: UpgradePickup) -> bool:
 	if pickup == null or _defense_grid == null or pickups_container == null:
 		return false
 
-	var cell: Vector2i = _defense_grid.world_to_cell(pickup.global_position)
-	if _staged_pickups.has(cell):
-		return false
+	var fp: Vector2i = pickup.upgrade_data.get_footprint_size() if pickup.upgrade_data != null else Vector2i.ONE
+	var origin: Vector2i = _defense_grid.find_best_footprint_origin(pickup.global_position, fp)
+	var fp_cells: Array[Vector2i] = _defense_grid.get_footprint_cells(origin, fp)
+	for cell: Vector2i in fp_cells:
+		if _staged_pickups.has(cell):
+			return false
 
 	if pickup.get_parent() != pickups_container:
 		pickup.reparent(pickups_container, true)
 	pickup.scale = Vector2(_entity_scale, _entity_scale)
-	pickup.global_position = _defense_grid.cell_to_world(cell)
+	pickup.global_position = _defense_grid.footprint_to_world(origin, fp)
+	pickup.occupied_cells = fp_cells
 	if pickup.upgrade_data != null:
-		pickup.setup(cell, pickup.upgrade_data.clone_item())
+		pickup.setup(origin, pickup.upgrade_data.clone_item())
 	else:
-		pickup.grid_cell = cell
+		pickup.grid_cell = origin
 
-	_staged_pickups[cell] = pickup
-	_spawn_order.append(cell)
+	for cell: Vector2i in fp_cells:
+		_staged_pickups[cell] = pickup
+	_spawn_order.append(pickup)
 	return true
 
 
@@ -208,8 +221,7 @@ func take_pickup(cell: Vector2i) -> UpgradeItemData:
 		return null
 
 	var pickup: UpgradePickup = _staged_pickups[cell] as UpgradePickup
-	_staged_pickups.erase(cell)
-	_spawn_order.erase(cell)
+	_unregister_pickup(pickup, cell)
 	if pickup == null or not is_instance_valid(pickup):
 		return null
 
@@ -218,27 +230,68 @@ func take_pickup(cell: Vector2i) -> UpgradeItemData:
 	return item_data
 
 
-func _find_next_available_cell(zone_cells: Array[Vector2i], blocked_cells: Dictionary) -> Vector2i:
-	for cell: Vector2i in zone_cells:
-		if not _staged_pickups.has(cell) and not blocked_cells.has(cell):
-			return cell
+func _unregister_pickup(pickup: UpgradePickup, fallback_cell: Vector2i = Vector2i(-1, -1)) -> void:
+	if pickup != null and is_instance_valid(pickup):
+		for occ: Vector2i in pickup.occupied_cells:
+			if _staged_pickups.get(occ, null) == pickup:
+				_staged_pickups.erase(occ)
+		_spawn_order.erase(pickup)
+	if fallback_cell != Vector2i(-1, -1) and _staged_pickups.get(fallback_cell, null) == pickup:
+		_staged_pickups.erase(fallback_cell)
+
+
+func _get_candidate_origins(zone_cells: Array[Vector2i], footprint: Vector2i, blocked_cells: Dictionary) -> Array[Vector2i]:
+	var cell_set: Dictionary = {}
+	for c: Vector2i in zone_cells:
+		cell_set[c] = true
+
+	var origins: Array[Vector2i] = []
+	for origin: Vector2i in zone_cells:
+		var fits: bool = true
+		for c: Vector2i in _defense_grid.get_footprint_cells(origin, footprint):
+			if not cell_set.has(c) or blocked_cells.has(c):
+				fits = false
+				break
+		if fits:
+			origins.append(origin)
+
+	var door_pos: Vector2 = _defense_grid.cell_to_world(_defense_grid.exit_cell)
+	origins.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		var da: float = _defense_grid.footprint_to_world(a, footprint).distance_squared_to(door_pos)
+		var db: float = _defense_grid.footprint_to_world(b, footprint).distance_squared_to(door_pos)
+		if not is_equal_approx(da, db):
+			return da < db
+		if a.y != b.y:
+			return a.y > b.y
+		return a.x < b.x
+	)
+	return origins
+
+
+func _find_free_origin(candidates: Array[Vector2i], footprint: Vector2i) -> Vector2i:
+	for origin: Vector2i in candidates:
+		var free: bool = true
+		for c: Vector2i in _defense_grid.get_footprint_cells(origin, footprint):
+			if _staged_pickups.has(c):
+				free = false
+				break
+		if free:
+			return origin
 	return Vector2i(-1, -1)
 
 
-func _evict_oldest_pickup() -> Vector2i:
+func _evict_oldest_pickup() -> bool:
 	while not _spawn_order.is_empty():
-		var oldest_cell: Vector2i = _spawn_order.pop_front()
-		if not _staged_pickups.has(oldest_cell):
+		var oldest: UpgradePickup = _spawn_order.pop_front()
+		if oldest == null or not is_instance_valid(oldest):
 			continue
-		var oldest_pickup: UpgradePickup = _staged_pickups[oldest_cell] as UpgradePickup
-		_staged_pickups.erase(oldest_cell)
-		var evicted_data: UpgradeItemData = null
-		if oldest_pickup != null and is_instance_valid(oldest_pickup):
-			evicted_data = oldest_pickup.upgrade_data
-			oldest_pickup.queue_free()
-		upgrade_evicted.emit(oldest_cell, evicted_data)
-		return oldest_cell
-	return Vector2i(-1, -1)
+		var anchor_cell: Vector2i = oldest.grid_cell
+		_unregister_pickup(oldest, anchor_cell)
+		var evicted_data: UpgradeItemData = oldest.upgrade_data
+		oldest.queue_free()
+		upgrade_evicted.emit(anchor_cell, evicted_data)
+		return true
+	return false
 
 
 func _collect_pickups(node: Node, out_pickups: Array[UpgradePickup]) -> void:
@@ -273,32 +326,49 @@ func _refresh_editor_preview() -> void:
 	if valid_items.is_empty():
 		return
 
-	var slot_positions: Array[Vector2] = _get_preview_slot_positions()
-	if slot_positions.is_empty():
+	var preview_cells: Array[Vector2i] = _get_preview_cells()
+	if preview_cells.is_empty():
 		return
 
-	# Mirror runtime FIFO eviction so the editor preview matches what will appear at startup.
-	var slot_items: Array[UpgradeItemData] = []
-	slot_items.resize(slot_positions.size())
-	var slot_order: Array[int] = []
+	var cell_set: Dictionary = {}
+	for c: Vector2i in preview_cells:
+		cell_set[c] = true
+
+	# Mirror runtime multi-cell + FIFO eviction so the editor preview matches startup.
+	var occupied: Dictionary = {}
+	var placed_entries: Array[Dictionary] = []
 	for item: UpgradeItemData in valid_items:
-		var target_idx: int = -1
-		for i: int in range(slot_items.size()):
-			if slot_items[i] == null:
-				target_idx = i
-				break
-		if target_idx == -1 and not slot_order.is_empty():
-			target_idx = slot_order.pop_front()
-		if target_idx == -1:
-			break
-		slot_items[target_idx] = item
-		slot_order.append(target_idx)
+		var fp: Vector2i = item.get_footprint_size()
+		var candidates: Array[Vector2i] = _get_preview_candidate_origins(preview_cells, cell_set, fp)
+		if candidates.is_empty():
+			continue
+
+		var target_origin: Vector2i = _find_free_preview_origin(candidates, fp, occupied)
+		while target_origin == Vector2i(-1, -1) and not placed_entries.is_empty():
+			var evicted: Dictionary = placed_entries.pop_front()
+			var evicted_cells: Array[Vector2i] = evicted["cells"]
+			for ec: Vector2i in evicted_cells:
+				occupied.erase(ec)
+			target_origin = _find_free_preview_origin(candidates, fp, occupied)
+		if target_origin == Vector2i(-1, -1):
+			continue
+
+		var fp_cells: Array[Vector2i] = _build_footprint_cells(target_origin, fp)
+		for fc: Vector2i in fp_cells:
+			occupied[fc] = true
+		placed_entries.append({
+			"item": item,
+			"origin": target_origin,
+			"fp": fp,
+			"cells": fp_cells,
+		})
 
 	var scale_factor: float = _entity_scale if _defense_grid != null else GridConfig.get_shared().get_entity_scale_factor()
-	for i: int in range(slot_items.size()):
-		var item: UpgradeItemData = slot_items[i]
-		if item == null:
-			continue
+	for i: int in range(placed_entries.size()):
+		var entry: Dictionary = placed_entries[i]
+		var item: UpgradeItemData = entry["item"] as UpgradeItemData
+		var origin: Vector2i = entry["origin"]
+		var fp: Vector2i = entry["fp"]
 		var preview: UpgradePickup = pickup_scene.instantiate() as UpgradePickup
 		if preview == null:
 			continue
@@ -306,23 +376,61 @@ func _refresh_editor_preview() -> void:
 		preview.scale = Vector2(scale_factor, scale_factor)
 		pickups_container.add_child(preview)
 		if _defense_grid != null:
-			preview.global_position = slot_positions[i]
+			preview.global_position = _defense_grid.footprint_to_world(origin, fp)
 		else:
-			preview.position = slot_positions[i]
+			preview.position = _preview_cell_to_local(origin, fp)
 		preview.setup(Vector2i(-1, -1), item)
 		_editor_previews.append(preview)
 
 
-func _get_preview_slot_positions() -> Array[Vector2]:
-	var positions: Array[Vector2] = []
+func _get_preview_cells() -> Array[Vector2i]:
 	if _defense_grid != null:
-		for cell: Vector2i in get_zone_cells():
-			positions.append(_defense_grid.cell_to_world(cell))
-		return positions
-
-	var cell_px: float = float(GridConfig.get_shared().cell_size)
-	var half_px: float = cell_px * 0.5
+		return get_zone_cells()
+	var cells: Array[Vector2i] = []
 	for dy: int in range(zone_size.y):
 		for dx: int in range(zone_size.x):
-			positions.append(Vector2(float(dx) * cell_px + half_px, float(dy) * cell_px + half_px))
-	return positions
+			cells.append(Vector2i(dx, dy))
+	return cells
+
+
+func _build_footprint_cells(origin: Vector2i, fp: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for dy: int in range(maxi(1, fp.y)):
+		for dx: int in range(maxi(1, fp.x)):
+			cells.append(origin + Vector2i(dx, dy))
+	return cells
+
+
+func _preview_cell_to_local(origin: Vector2i, fp: Vector2i) -> Vector2:
+	var cell_px: float = float(GridConfig.get_shared().cell_size)
+	return Vector2(
+		(float(origin.x) + float(maxi(1, fp.x)) * 0.5) * cell_px,
+		(float(origin.y) + float(maxi(1, fp.y)) * 0.5) * cell_px
+	)
+
+
+func _get_preview_candidate_origins(cells: Array[Vector2i], cell_set: Dictionary, fp: Vector2i) -> Array[Vector2i]:
+	if _defense_grid != null:
+		return _get_candidate_origins(cells, fp, {})
+	var origins: Array[Vector2i] = []
+	for origin: Vector2i in cells:
+		var fits: bool = true
+		for c: Vector2i in _build_footprint_cells(origin, fp):
+			if not cell_set.has(c):
+				fits = false
+				break
+		if fits:
+			origins.append(origin)
+	return origins
+
+
+func _find_free_preview_origin(candidates: Array[Vector2i], fp: Vector2i, occupied: Dictionary) -> Vector2i:
+	for origin: Vector2i in candidates:
+		var free: bool = true
+		for c: Vector2i in _build_footprint_cells(origin, fp):
+			if occupied.has(c):
+				free = false
+				break
+		if free:
+			return origin
+	return Vector2i(-1, -1)

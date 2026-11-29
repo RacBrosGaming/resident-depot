@@ -37,6 +37,16 @@ extends UpgradeItemData
 		emit_changed()
 ## Rotation offset in degrees for the turret top art (90 = up-facing art, 0 = right-facing art).
 @export_range(-180.0, 180.0, 90.0) var top_facing_offset_degrees: float = 90.0
+## Local offset of the projectile muzzle relative to TopSprite (e.g. (0, -12) for 24x24, (0, -24) for 48x48).
+@export var muzzle_offset: Vector2 = Vector2(0.0, -12.0):
+	set(value):
+		muzzle_offset = value
+		emit_changed()
+## When false, TopSprite stays upright (0 deg) instead of rotating toward targets (e.g. stationary electric cage).
+@export var rotate_top: bool = true:
+	set(value):
+		rotate_top = value
+		emit_changed()
 
 ## Runtime visual pip colors for additive upgrades equipped on this turret.
 var applied_upgrade_colors: Array[Color] = []

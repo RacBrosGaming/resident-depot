@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ProjectileData" format=3]
+
+[ext_resource type="Script" uid="uid://bk5xxqrbxndjj" path="res://Resources/projectile_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://Art/Bullets/fire.png" id="2_fire"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
+
+[sub_resource type="Resource" id="Resource_visual"]
+script = ExtResource("3_visual")
+texture = ExtResource("2_fire")
+hframes = 14
+animate = true
+animation_fps = 14.0
+
+[resource]
+script = ExtResource("1_script")
+delivery_mode = 1
+damage = 1
+beam_length = 72.0
+beam_width = 20.0
+beam_loop_start_frame = 3
+visuals = SubResource("Resource_visual")
+dot_damage_per_tick = 1
+dot_tick_interval = 0.5
+dot_duration = 3.0
