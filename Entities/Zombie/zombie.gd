@@ -26,6 +26,8 @@ var _flash_tween: Tween = null
 var _facing_direction: Vector2 = Vector2.DOWN
 var _base_tint: Color = Color.WHITE
 var _next_flash_color: Color = DEFAULT_DAMAGE_FLASH
+var _last_damage_source: String = "Unknown"
+var _dot_damage_source: String = ""
 
 
 func _ready() -> void:
@@ -68,7 +70,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Applies damage to this zombie via its composed HealthComponent.
-func take_damage(amount: int = 1) -> void:
+func take_damage(amount: int = 1, source_name: String = "") -> void:
+	if not source_name.is_empty():
+		_last_damage_source = source_name
 	health_component.take_damage(amount)
 
 
@@ -80,9 +84,11 @@ func set_max_health(new_max_health: int) -> void:
 
 
 ## Immediately kills this zombie without emitting reached_exit.
-func kill() -> void:
+func kill(source_name: String = "") -> void:
 	if _exited:
 		return
+	if not source_name.is_empty():
+		_last_damage_source = source_name
 	if health_component != null and not health_component.is_depleted():
 		health_component.take_damage(health_component.current_health)
 	else:
@@ -94,8 +100,11 @@ func apply_dot(
 	damage_per_tick: int,
 	tick_interval: float,
 	duration: float,
-	tint: Color = Color(1.0, 0.45, 0.2, 1.0)
+	tint: Color = Color(1.0, 0.45, 0.2, 1.0),
+	source_name: String = ""
 ) -> void:
+	if not source_name.is_empty():
+		_dot_damage_source = source_name
 	status_effect_component.apply_dot(damage_per_tick, tick_interval, duration, tint)
 
 
@@ -192,12 +201,13 @@ func _on_dot_tick(damage: int, tint: Color) -> void:
 		minf(1.5, tint.b * 1.35 + 0.25),
 		1.0
 	)
-	take_damage(damage)
+	take_damage(damage, _dot_damage_source)
 
 
 func _on_health_depleted() -> void:
 	if _exited:
 		return
 	_exited = true
+	GameEvents.record_zombie_kill(_last_damage_source)
 	died.emit(self)
 	queue_free()

@@ -10,11 +10,12 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 - `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `UpgradePickup` crates in the bottom `4×2` staging zones.
 - `signal puzzle_player_hit()` — emitted by `PuzzleLevel` when a `PuzzleZombie` contacts `PuzzlePlayer` (zombie is killed on contact, player takes 1 damage and plays the next hurt SFX).
 - `signal puzzle_player_died()` — emitted by `PuzzleLevel` when `PuzzlePlayer`'s `HealthComponent` reaches 0; `Game` (`Levels/game.gd`) listens and emits `GameEvents.game_over`.
-- `signal game_over()` — emitted when the game ends; `PuzzleLevel` disables player movement and freezes active `PuzzleZombie`s.
+- `signal game_over()` — emitted when the game ends; `PuzzleLevel` disables player movement and freezes active `PuzzleZombie`s, and `Game` fades out into `UI/game_over_screen.tscn`.
 - `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
 - `signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)` — managed via `set_door_channel_health()` / `get_door_channel_health()` to keep linked `ExitDoor` health, damage flash/shake, `death` (`door-sploded.png`), and `+HP`/`MAX` repairs synced across Defense and Puzzle sides.
 - `signal defense_waves_completed_changed(waves_completed: int)` — managed via `set_defense_waves_completed()` / `defense_waves_completed`; `DefenseLevel` sets `0` at start and updates on each wave clear so `PuzzleLevel.get_current_tier_odds()` gates upgrade tiers by defense waves completed (falling back to `completed_levels` when running `puzzle_level.tscn` standalone).
-- `reset_run_state()` — clears per-run cached state (`defense_waves_completed`, door channel holders, and door channel health) before `Game` reloads the scene on Restart.
+- Run stats tracking (`record_zombie_kill(source_name)`, `add_run_elapsed_time(delta)`, `get_run_stats_snapshot()`, plus internal listeners on `zombie_escaped` and `upgrades_delivered`) — records waves cleared, unpaused time survived, total zombies killed/escaped, kills by source (turret `item_name`, trap `item_name`, or `"Employee Hammer"`), and delivered item counts for `UI/game_over_screen.tscn`.
+- `reset_run_state()` — clears per-run cached state (`defense_waves_completed`, door channel holders/health, and run stats) before returning to `UI/splash_screen.tscn` on Restart.
 
 ## Shared Visual Resource (`SpriteVisualData`)
 

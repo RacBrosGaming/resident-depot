@@ -113,6 +113,7 @@ func clone_item() -> UpgradeItemData:
 		copy.top_visuals = top_visuals.clone()
 	if projectile_data != null:
 		copy.projectile_data = projectile_data.clone_data()
+		copy.projectile_data.source_name = item_name
 	return copy
 
 

@@ -31,9 +31,71 @@ signal defense_waves_completed_changed(waves_completed: int)
 
 ## Current number of defense waves completed (-1 when DefenseLevel is not active, e.g. standalone PuzzleLevel).
 var defense_waves_completed: int = -1
+## Total unpaused gameplay seconds elapsed in the current run.
+var run_elapsed_seconds: float = 0.0
+## Total defense zombies killed in the current run.
+var total_zombies_killed: int = 0
+## Total defense zombies that escaped to the puzzle side in the current run.
+var total_zombies_escaped: int = 0
+## Kill counts keyed by source name (turret item_name, trap item_name, or "Employee Hammer").
+var kills_by_source: Dictionary = {}
+## Total upgrade items delivered from the puzzle side in the current run.
+var total_items_delivered: int = 0
+## Delivered item counts keyed by UpgradeItemData.item_name.
+var delivered_items_by_name: Dictionary = {}
 
 var _door_channel_holders: Dictionary = {}
 var _door_channel_health: Dictionary = {}
+
+
+func _ready() -> void:
+	if not zombie_escaped.is_connected(_on_zombie_escaped):
+		zombie_escaped.connect(_on_zombie_escaped)
+	if not upgrades_delivered.is_connected(_on_upgrades_delivered):
+		upgrades_delivered.connect(_on_upgrades_delivered)
+
+
+## Records a killed defense zombie attributed to source_name (turret, trap, or melee).
+func record_zombie_kill(source_name: String = "") -> void:
+	total_zombies_killed += 1
+	var key: String = source_name.strip_edges()
+	if key.is_empty():
+		key = "Unknown"
+	kills_by_source[key] = int(kills_by_source.get(key, 0)) + 1
+
+
+## Accumulates unpaused gameplay time for the current run.
+func add_run_elapsed_time(delta: float) -> void:
+	if delta > 0.0:
+		run_elapsed_seconds += delta
+
+
+## Returns a snapshot dictionary of all tracked stats for the current/ended run.
+func get_run_stats_snapshot() -> Dictionary:
+	return {
+		"waves_completed": maxi(0, defense_waves_completed),
+		"elapsed_seconds": run_elapsed_seconds,
+		"total_zombies_killed": total_zombies_killed,
+		"total_zombies_escaped": total_zombies_escaped,
+		"kills_by_source": kills_by_source.duplicate(),
+		"total_items_delivered": total_items_delivered,
+		"delivered_items_by_name": delivered_items_by_name.duplicate(),
+	}
+
+
+func _on_zombie_escaped() -> void:
+	total_zombies_escaped += 1
+
+
+func _on_upgrades_delivered(items: Array[UpgradeItemData]) -> void:
+	for item: UpgradeItemData in items:
+		if item == null:
+			continue
+		total_items_delivered += 1
+		var key: String = item.item_name.strip_edges()
+		if key.is_empty():
+			key = "Upgrade"
+		delivered_items_by_name[key] = int(delivered_items_by_name.get(key, 0)) + 1
 
 
 ## Updates and broadcasts the defense side's completed wave count (used by PuzzleLevel to gate upgrade tiers).
@@ -95,8 +157,14 @@ func get_door_channel_health(channel: StringName) -> Dictionary:
 	return _door_channel_health.get(channel, {})
 
 
-## Clears per-run cached cross-mode state before restarting a run.
+## Clears per-run cached cross-mode state and run statistics before restarting a run.
 func reset_run_state() -> void:
 	defense_waves_completed = -1
+	run_elapsed_seconds = 0.0
+	total_zombies_killed = 0
+	total_zombies_escaped = 0
+	kills_by_source.clear()
+	total_items_delivered = 0
+	delivered_items_by_name.clear()
 	_door_channel_holders.clear()
 	_door_channel_health.clear()

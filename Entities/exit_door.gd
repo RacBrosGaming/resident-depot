@@ -172,7 +172,7 @@ func _on_impact_detector_area_entered(area: Area2D) -> void:
 		return
 	_triggered_zombie_ids[z_id] = true
 
-	zombie.kill()
+	zombie.kill("Storage Door")
 	take_damage(1)
 
 

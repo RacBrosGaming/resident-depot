@@ -10,6 +10,8 @@ signal trap_broken(cell: Vector2i)
 
 ## Logical grid cell where this trap or barricade is placed.
 var grid_cell: Vector2i = Vector2i(-1, -1)
+## Display name of this trap or barricade for kill attribution.
+var trap_name: String = "Trap"
 ## Placement type (PATH for spike traps, ENTRANCE for barricades).
 var placement_type: UpgradeTrapData.PlacementType = UpgradeTrapData.PlacementType.PATH
 ## Maximum zombies this trap can trigger on before breaking.
@@ -56,6 +58,7 @@ func _process(delta: float) -> void:
 func setup(cell: Vector2i, data: UpgradeTrapData) -> void:
 	grid_cell = cell
 	if data != null:
+		trap_name = data.item_name if not data.item_name.is_empty() else "Trap"
 		placement_type = data.placement_type
 		max_kills = maxi(1, data.kill_capacity)
 		remaining_kills = max_kills
@@ -112,9 +115,9 @@ func _on_area_entered(area: Area2D) -> void:
 	_triggered_zombie_ids[z_id] = true
 
 	if blocks_enemies:
-		zombie.kill()
+		zombie.kill(trap_name)
 	else:
-		zombie.take_damage(damage)
+		zombie.take_damage(damage, trap_name)
 	remaining_kills -= 1
 	queue_redraw()
 

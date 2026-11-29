@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://dicn51ws868n0" path="res://Levels/defense_level.tscn" id="2_defense_level"]
 [ext_resource type="AudioStream" uid="uid://5xkafqr3xb3p" path="res://Music/theme_intro.ogg" id="4_5ubxa"]
 [ext_resource type="PackedScene" uid="uid://brgbfx2s4a0i0" path="res://UI/pause_menu.tscn" id="5_pause_menu"]
+[ext_resource type="PackedScene" path="res://UI/scaled_hud.tscn" id="6_scaled_hud"]
 
 [node name="Game" type="Node" unique_id=685257393]
 process_mode = 3
@@ -74,32 +75,9 @@ render_target_update_mode = 4
 
 [node name="PuzzleLevel" parent="SplitScreenContainer/SplitScreenRoot/RightViewportContainer/RightViewport" unique_id=896890763 instance=ExtResource("1_puzzle_level")]
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1187928451]
-process_mode = 3
+[node name="HUD" parent="." unique_id=1187928451 instance=ExtResource("6_scaled_hud")]
 
-[node name="HUDContainer" type="AspectRatioContainer" parent="HUD" unique_id=1852791889]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-ratio = 1.7777778
-
-[node name="HUDViewportContainer" type="SubViewportContainer" parent="HUD/HUDContainer" unique_id=595500217]
-texture_filter = 2
-layout_mode = 2
-stretch = true
-
-[node name="HUDViewport" type="SubViewport" parent="HUD/HUDContainer/HUDViewportContainer" unique_id=37930121]
-transparent_bg = true
-handle_input_locally = false
-size = Vector2i(1920, 1080)
-size_2d_override = Vector2i(1920, 1080)
-size_2d_override_stretch = true
-render_target_update_mode = 4
-
-[node name="PauseButton" type="Button" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport" unique_id=226333049]
+[node name="PauseButton" type="Button" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport" index="0" unique_id=226333049]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
@@ -114,7 +92,7 @@ theme_type_variation = &"CompactButton"
 theme_override_font_sizes/font_size = 18
 text = "||"
 
-[node name="PauseMenu" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport" unique_id=2137531250 instance=ExtResource("5_pause_menu")]
+[node name="PauseMenu" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport" index="1" unique_id=2137531250 instance=ExtResource("5_pause_menu")]
 visible = false
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=604865209]
@@ -135,3 +113,5 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
+
+[editable path="HUD"]

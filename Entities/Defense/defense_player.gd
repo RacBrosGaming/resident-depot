@@ -627,7 +627,7 @@ func _try_hit_zombie_area(area: Area2D) -> void:
 
 	var max_hp: int = zombie.health_component.max_health if zombie.health_component != null else 1
 	var damage: int = maxi(1, roundi(float(max_hp) * hammer_damage_percent))
-	zombie.take_damage(damage)
+	zombie.take_damage(damage, "Employee Hammer")
 	if is_instance_valid(zombie) and hammer_knockback_px > 0.0:
 		zombie.apply_knockback(hammer_knockback_px * _grid_scale)
 

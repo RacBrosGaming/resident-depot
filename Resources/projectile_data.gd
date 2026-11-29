@@ -79,10 +79,14 @@ const MAX_STUN_DURATION: float = 5.0
 ## Duration in seconds of a full movement stun applied on hit (0 = disabled).
 @export_range(0.0, 5.0, 0.05) var stun_duration: float = 0.0
 
+## Runtime display name of the turret that owns this projectile (populated by TurretData.clone_item).
+var source_name: String = ""
+
 
 ## Returns a deep runtime copy including nested SpriteVisualData.
 func clone_data() -> ProjectileData:
 	var copy: ProjectileData = duplicate(false) as ProjectileData
+	copy.source_name = source_name
 	if visuals != null:
 		copy.visuals = visuals.clone()
 	return copy
@@ -140,7 +144,7 @@ func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTr
 
 	apply_crowd_control_to_zombie(primary_target)
 	if damage > 0:
-		primary_target.take_damage(damage)
+		primary_target.take_damage(damage, source_name)
 	apply_dots_to_zombie(primary_target)
 
 	if splash_radius <= 0.0 or tree == null:
@@ -155,7 +159,7 @@ func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTr
 		if hit_pos.distance_squared_to(nearby.get_target_position()) <= radius_sq:
 			apply_crowd_control_to_zombie(nearby)
 			if splash_dmg > 0:
-				nearby.take_damage(splash_dmg)
+				nearby.take_damage(splash_dmg, source_name)
 			apply_dots_to_zombie(nearby)
 
 
@@ -166,7 +170,7 @@ func apply_dots_to_zombie(target: Zombie) -> void:
 	if dot_damage_per_tick > 0 and dot_duration > 0.0:
 		var vis_tint: Color = visuals.tint if visuals != null else Color.WHITE
 		var base_color: Color = vis_tint if vis_tint != Color.WHITE else Color(1.0, 0.45, 0.2, 1.0)
-		target.apply_dot(dot_damage_per_tick, dot_tick_interval, dot_duration, base_color)
+		target.apply_dot(dot_damage_per_tick, dot_tick_interval, dot_duration, base_color, source_name)
 
 
 ## Applies knockback, slow, and stun crowd-control effects to target if configured.

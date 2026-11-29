@@ -6,6 +6,10 @@ extends Node
 
 @export var background_music_loop: AudioStream = preload("res://Music/theme_loop.ogg")
 @export var intro_fade_duration: float = 0.6
+@export var game_over_delay: float = 0.8
+@export var game_over_fade_duration: float = 0.75
+@export_file("*.tscn") var splash_scene_path: String = "res://UI/splash_screen.tscn"
+@export_file("*.tscn") var game_over_scene_path: String = "res://UI/game_over_screen.tscn"
 
 @onready var split_screen_container: AspectRatioContainer = $SplitScreenContainer
 @onready var left_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/LeftViewportContainer
@@ -19,6 +23,7 @@ extends Node
 
 var _is_game_over: bool = false
 var _is_restarting: bool = false
+var _fade_tween: Tween = null
 
 
 func _ready() -> void:
@@ -50,11 +55,20 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if not Engine.is_editor_hint():
+		if _fade_tween != null and _fade_tween.is_valid():
+			_fade_tween.kill()
 		if background_music != null:
 			background_music.stop()
 			background_music.stream = null
 		if get_tree() != null:
 			get_tree().paused = false
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint() or _is_game_over or _is_restarting:
+		return
+	if get_tree() != null and not get_tree().paused:
+		GameEvents.add_run_elapsed_time(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -127,11 +141,13 @@ func _play_intro_fade_in() -> void:
 		return
 	fade_overlay.visible = true
 	fade_overlay.modulate.a = 1.0
-	var fade_tween: Tween = create_tween()
-	fade_tween.tween_property(fade_overlay, "modulate:a", 0.0, intro_fade_duration) \
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(fade_overlay, "modulate:a", 0.0, intro_fade_duration) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_OUT)
-	fade_tween.tween_callback(func() -> void:
+	_fade_tween.tween_callback(func() -> void:
 		if fade_overlay != null:
 			fade_overlay.visible = false
 	)
@@ -149,10 +165,41 @@ func _on_puzzle_player_died() -> void:
 
 
 func _on_game_over() -> void:
+	if _is_game_over:
+		return
 	_is_game_over = true
 	set_paused(false)
 	if pause_button != null:
 		pause_button.visible = false
+	_begin_game_over_transition()
+
+
+func _begin_game_over_transition() -> void:
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
+	if fade_overlay != null:
+		fade_overlay.visible = true
+		fade_overlay.modulate.a = 0.0
+
+	_fade_tween = create_tween()
+	_fade_tween.set_parallel(true)
+	var delay: float = maxf(0.0, game_over_delay)
+	if fade_overlay != null:
+		_fade_tween.tween_property(fade_overlay, "modulate:a", 1.0, game_over_fade_duration) \
+			.set_delay(delay) \
+			.set_trans(Tween.TRANS_SINE) \
+			.set_ease(Tween.EASE_IN)
+	if background_music != null and background_music.playing:
+		_fade_tween.tween_property(background_music, "volume_db", -40.0, game_over_fade_duration) \
+			.set_delay(delay)
+	_fade_tween.chain().tween_callback(_load_game_over_scene)
+
+
+func _load_game_over_scene() -> void:
+	if background_music != null:
+		background_music.stop()
+	if get_tree() != null and not game_over_scene_path.is_empty():
+		get_tree().change_scene_to_file(game_over_scene_path)
 
 
 func _on_pause_button_pressed() -> void:
@@ -172,9 +219,11 @@ func _on_restart_requested() -> void:
 
 
 func _perform_restart() -> void:
+	if background_music != null:
+		background_music.stop()
 	GameEvents.reset_run_state()
-	if get_tree() != null:
-		get_tree().reload_current_scene()
+	if get_tree() != null and not splash_scene_path.is_empty():
+		get_tree().change_scene_to_file(splash_scene_path)
 
 
 func _apply_layout_from_config() -> void:

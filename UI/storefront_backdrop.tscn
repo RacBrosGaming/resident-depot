@@ -1,0 +1,264 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://UI/storefront_backdrop.gd" id="1_backdrop_script"]
+[ext_resource type="Texture2D" uid="uid://dcl75y00clwxg" path="res://Art/sign.png" id="2_sign"]
+[ext_resource type="Texture2D" uid="uid://dt84gxukum331" path="res://Art/door-sploded.png" id="3_door_sploded"]
+[ext_resource type="Texture2D" uid="uid://d0tf2ogeceos4" path="res://Art/barricade.png" id="4_barricade"]
+[ext_resource type="Texture2D" uid="uid://cpdud72vtlig1" path="res://Art/cone.png" id="5_cone"]
+[ext_resource type="Texture2D" uid="uid://b7fueuk2ycoct" path="res://Art/zombie_walk_left.png" id="6_zombie_left"]
+[ext_resource type="Texture2D" uid="uid://hwnqyjs0qx3b" path="res://Art/zombie_walk_down.png" id="7_zombie_down"]
+
+[sub_resource type="Gradient" id="Gradient_sign_glow"]
+colors = PackedColorArray(0.85, 0.24, 0.05, 0.38, 0.45, 0.06, 0.02, 0.12, 0, 0, 0, 0)
+offsets = PackedFloat32Array(0, 0.45, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_sign_glow"]
+gradient = SubResource("Gradient_sign_glow")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_0"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(0, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_1"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(32, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_2"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(64, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_3"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(96, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_4"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(128, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zl_5"]
+atlas = ExtResource("6_zombie_left")
+region = Rect2(160, 0, 32, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_zombie_side"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zl_5")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 4.0
+}]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_0"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(0, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_1"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(32, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_2"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(64, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_3"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(96, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_4"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(128, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_5"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(160, 0, 32, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_zd_6"]
+atlas = ExtResource("7_zombie_down")
+region = Rect2(192, 0, 32, 64)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_zombie_front"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_zd_6")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 3.5
+}]
+
+[node name="StorefrontBackdrop" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_backdrop_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="StageContainer" type="AspectRatioContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+
+[node name="StageViewportContainer" type="SubViewportContainer" parent="StageContainer"]
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+stretch = true
+
+[node name="StageViewport" type="SubViewport" parent="StageContainer/StageViewportContainer"]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(640, 360)
+size_2d_override = Vector2i(640, 360)
+size_2d_override_stretch = true
+render_target_update_mode = 4
+
+[node name="StageBackground" type="ColorRect" parent="StageContainer/StageViewportContainer/StageViewport"]
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="StageRoot" type="Node2D" parent="StageContainer/StageViewportContainer/StageViewport"]
+
+[node name="PropsLayer" type="Node2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot"]
+
+[node name="SplodedDoor" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+modulate = Color(0.55, 0.46, 0.48, 1)
+position = Vector2(320, 224)
+scale = Vector2(2, 2)
+texture = ExtResource("3_door_sploded")
+
+[node name="LeftBarricade" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+modulate = Color(0.45, 0.39, 0.41, 1)
+position = Vector2(204, 236)
+scale = Vector2(2, 2)
+texture = ExtResource("4_barricade")
+
+[node name="RightBarricade" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+modulate = Color(0.45, 0.39, 0.41, 1)
+position = Vector2(436, 238)
+scale = Vector2(2, 2)
+texture = ExtResource("4_barricade")
+flip_h = true
+
+[node name="LeftCone" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+modulate = Color(0.42, 0.35, 0.36, 1)
+position = Vector2(142, 260)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("5_cone")
+
+[node name="RightCone" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+modulate = Color(0.42, 0.35, 0.36, 1)
+position = Vector2(498, 262)
+rotation = 0.22
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("5_cone")
+
+[node name="ZombiesLayer" type="Node2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot"]
+
+[node name="ZombieLeftFar" type="AnimatedSprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+modulate = Color(0.3, 0.32, 0.28, 1)
+position = Vector2(66, 240)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_zombie_side")
+animation = &"walk"
+flip_h = true
+
+[node name="ZombieLeftNear" type="AnimatedSprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+modulate = Color(0.44, 0.43, 0.39, 1)
+position = Vector2(128, 262)
+scale = Vector2(1.8, 1.8)
+sprite_frames = SubResource("SpriteFrames_zombie_side")
+animation = &"walk"
+frame = 2
+flip_h = true
+
+[node name="ZombieRightFar" type="AnimatedSprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+modulate = Color(0.3, 0.32, 0.28, 1)
+position = Vector2(574, 242)
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_zombie_side")
+animation = &"walk"
+frame = 3
+
+[node name="ZombieDoorway" type="AnimatedSprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+modulate = Color(0.5, 0.42, 0.42, 1)
+position = Vector2(320, 226)
+scale = Vector2(1.6, 1.6)
+sprite_frames = SubResource("SpriteFrames_zombie_front")
+animation = &"walk"
+
+[node name="SignGroup" type="Node2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot"]
+
+[node name="SignGlow" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/SignGroup"]
+position = Vector2(320, 128)
+scale = Vector2(1.6, 1.2)
+texture = SubResource("GradientTexture2D_sign_glow")
+
+[node name="SignSprite" type="Sprite2D" parent="StageContainer/StageViewportContainer/StageViewport/StageRoot/SignGroup"]
+position = Vector2(320, 124)
+scale = Vector2(2, 2)
+texture = ExtResource("2_sign")
+
+[node name="FlickerTimer" type="Timer" parent="."]
+one_shot = true

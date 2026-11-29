@@ -1,0 +1,294 @@
+[gd_scene format=3 uid="uid://ddp0j14h0sq1f"]
+
+[ext_resource type="Script" uid="uid://b2j5ewjf8h7ky" path="res://UI/game_over_screen.gd" id="1_game_over_script"]
+[ext_resource type="PackedScene" path="res://UI/storefront_backdrop.tscn" id="2_storefront_backdrop"]
+[ext_resource type="PackedScene" path="res://UI/scaled_hud.tscn" id="3_scaled_hud"]
+[ext_resource type="AudioStream" uid="uid://d3c8sybsrry50" path="res://Music/splash_theme.ogg" id="4_splash_theme"]
+[ext_resource type="AudioStream" uid="uid://chwgtl8t5w1nu" path="res://Music/SFX/zombie_groan_1.wav" id="5_zombie_groan"]
+
+[node name="GameOverScreen" type="Control" unique_id=2039768054]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_game_over_script")
+
+[node name="StorefrontBackdrop" parent="." unique_id=1143043898 instance=ExtResource("2_storefront_backdrop")]
+layout_mode = 1
+
+[node name="HUD" parent="." unique_id=1376051223 instance=ExtResource("3_scaled_hud")]
+
+[node name="OverlayContainer" type="MarginContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport" index="0" unique_id=1406260398]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 48
+
+[node name="LayoutVBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer" unique_id=1528740037]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TopBar" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox" unique_id=880707296]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar" unique_id=1198289957]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/HeaderBox" unique_id=1690129912]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 56
+text = "SHIFT TERMINATED"
+horizontal_alignment = 1
+
+[node name="SummaryPanel" type="PanelContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar" unique_id=1807607176]
+custom_minimum_size = Vector2(1060, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="SummaryMargin" type="MarginContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel" unique_id=1379407409]
+layout_mode = 2
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 14
+
+[node name="SummaryGrid" type="GridContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin" unique_id=1791998984]
+layout_mode = 2
+theme_override_constants/h_separation = 32
+columns = 4
+
+[node name="WavesBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid" unique_id=717771130]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="WavesCaption" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/WavesBox" unique_id=1209506435]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.82, 1)
+theme_override_font_sizes/font_size = 18
+text = "WAVES CLEARED"
+horizontal_alignment = 1
+
+[node name="WavesValueLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/WavesBox" unique_id=1343836287]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 38
+text = "0"
+horizontal_alignment = 1
+
+[node name="TimeBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid" unique_id=261780865]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="TimeCaption" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/TimeBox" unique_id=1177823200]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.82, 1)
+theme_override_font_sizes/font_size = 18
+text = "TIME SURVIVED"
+horizontal_alignment = 1
+
+[node name="TimeValueLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/TimeBox" unique_id=848736531]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 38
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="KilledBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid" unique_id=369879532]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="KilledCaption" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/KilledBox" unique_id=1431385745]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.82, 1)
+theme_override_font_sizes/font_size = 18
+text = "ZOMBIES KILLED"
+horizontal_alignment = 1
+
+[node name="KilledValueLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/KilledBox" unique_id=438948477]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 38
+text = "0"
+horizontal_alignment = 1
+
+[node name="EscapedBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid" unique_id=1703501373]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="EscapedCaption" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/EscapedBox" unique_id=155385935]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.82, 1)
+theme_override_font_sizes/font_size = 18
+text = "ZOMBIES ESCAPED"
+horizontal_alignment = 1
+
+[node name="EscapedValueLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/TopBar/SummaryPanel/SummaryMargin/SummaryGrid/EscapedBox" unique_id=1559608089]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 38
+text = "0"
+horizontal_alignment = 1
+
+[node name="MiddleRow" type="HBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox" unique_id=892327035]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="LeftOuterSpacer" type="Control" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow" unique_id=118207698]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 15.0
+mouse_filter = 2
+
+[node name="CombatPanel" type="PanelContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow" unique_id=1186696430]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+size_flags_stretch_ratio = 21.0
+
+[node name="CombatMargin" type="MarginContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel" unique_id=612388287]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="CombatVBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin" unique_id=1131755600]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="CombatHeaderLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin/CombatVBox" unique_id=1398914973]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "KILLS BY SOURCE"
+
+[node name="CombatScroll" type="ScrollContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin/CombatVBox" unique_id=45281589]
+custom_minimum_size = Vector2(0, 290)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="CombatColumns" type="HBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin/CombatVBox/CombatScroll" unique_id=1645977600]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="CombatNamesLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin/CombatVBox/CombatScroll/CombatColumns" unique_id=202400048]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "No zombies eliminated"
+
+[node name="CombatCountsLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/CombatPanel/CombatMargin/CombatVBox/CombatScroll/CombatColumns" unique_id=1616170688]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="CenterSpacer" type="Control" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow" unique_id=61069389]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 28.0
+mouse_filter = 2
+
+[node name="DeliveriesPanel" type="PanelContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow" unique_id=1283748271]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 0
+size_flags_stretch_ratio = 21.0
+
+[node name="DeliveriesMargin" type="MarginContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel" unique_id=1713695252]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="DeliveriesVBox" type="VBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin" unique_id=2103142544]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DeliveriesHeaderLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin/DeliveriesVBox" unique_id=1345495000]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "ITEMS DELIVERED (0)"
+
+[node name="DeliveriesScroll" type="ScrollContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin/DeliveriesVBox" unique_id=1156151917]
+custom_minimum_size = Vector2(0, 290)
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="DeliveriesColumns" type="HBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin/DeliveriesVBox/DeliveriesScroll" unique_id=276505513]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="DeliveriesNamesLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin/DeliveriesVBox/DeliveriesScroll/DeliveriesColumns" unique_id=1013032636]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "No items delivered"
+
+[node name="DeliveriesCountsLabel" type="Label" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow/DeliveriesPanel/DeliveriesMargin/DeliveriesVBox/DeliveriesScroll/DeliveriesColumns" unique_id=396275773]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 2
+
+[node name="RightOuterSpacer" type="Control" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/MiddleRow" unique_id=1718078980]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 15.0
+mouse_filter = 2
+
+[node name="FooterRow" type="HBoxContainer" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox" unique_id=1274605031]
+layout_mode = 2
+alignment = 1
+
+[node name="RestartButton" type="Button" parent="HUD/HUDContainer/HUDViewportContainer/HUDViewport/OverlayContainer/LayoutVBox/FooterRow" unique_id=2125333268]
+custom_minimum_size = Vector2(360, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Restart Shift"
+
+[node name="TransitionLayer" type="CanvasLayer" parent="." unique_id=511743374]
+layer = 10
+visible = false
+
+[node name="FadeOverlay" type="ColorRect" parent="TransitionLayer" unique_id=1556412528]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="SplashMusic" type="AudioStreamPlayer" parent="." unique_id=1715122097]
+stream = ExtResource("4_splash_theme")
+bus = &"Background"
+
+[node name="ZombieGroanPlayer" type="AudioStreamPlayer" parent="." unique_id=686356192]
+stream = ExtResource("5_zombie_groan")
+volume_db = -10.0
+pitch_scale = 0.88
+bus = &"SFX"
+
+[node name="GroanTimer" type="Timer" parent="." unique_id=1303122780]
+one_shot = true
+
+[editable path="HUD"]
