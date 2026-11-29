@@ -157,7 +157,8 @@ func _physics_process(delta: float) -> void:
 			turret_beam.set_active(false)
 		_idle_time += delta
 		if _idle_time >= IDLE_RESET_DELAY and (turret_data == null or turret_data.rotate_top):
-			top_sprite.rotation = rotate_toward(top_sprite.rotation, 0.0, _rotation_speed * delta)
+			var idle_angle: float = snappedf(top_sprite.rotation, PI * 0.5)
+			top_sprite.rotation = rotate_toward(top_sprite.rotation, idle_angle, _rotation_speed * delta)
 
 
 ## Applies a TurretData resource, updating visuals, fire rate, range, and projectile/beam config.
