@@ -8,25 +8,30 @@ extends Resource
 enum DeliveryMode {
 	PROJECTILE,
 	BEAM,
+	ZAP,
 }
 
 @export_group("Core")
-## Whether this attack spawns detached flying projectiles or activates a continuous muzzle-attached beam.
+## Whether this attack spawns detached flying projectiles, a continuous muzzle beam, or brief multi-target zap arcs.
 @export var delivery_mode: DeliveryMode = DeliveryMode.PROJECTILE
-## Direct hit damage dealt to each struck zombie (per bullet impact or per beam tick).
+## Direct hit damage dealt to each struck zombie (per bullet impact, beam tick, or zap burst).
 @export_range(1, 100, 1) var damage: int = 1
-## Travel speed in pixels per second (for PROJECTILE mode; speed upgrades also extend BEAM reach).
+## Travel speed in pixels per second (for PROJECTILE mode).
 @export_range(40.0, 1200.0, 10.0) var speed: float = 190.0
-## Maximum lifetime in seconds before a flying projectile despawns automatically.
-@export_range(0.2, 10.0, 0.1) var max_lifetime: float = 2.5
+## Maximum lifetime in seconds before a flying projectile or zap visual despawns automatically.
+@export_range(0.05, 10.0, 0.05) var max_lifetime: float = 2.5
 
 @export_group("Beam")
-## Base length of the beam in local pixels when delivery_mode is BEAM.
+## Base length of the beam/zap in local pixels when delivery_mode is BEAM or ZAP.
 @export_range(16.0, 480.0, 4.0) var beam_length: float = 72.0
-## Base width (hitbox & visual height) of the beam in local pixels when delivery_mode is BEAM.
+## Base width (hitbox & visual height) of the beam/zap in local pixels when delivery_mode is BEAM or ZAP.
 @export_range(4.0, 96.0, 2.0) var beam_width: float = 20.0
 ## Frame index where the looping portion of an animated beam starts (frames before this play once on ignite).
 @export_range(0, 64, 1) var beam_loop_start_frame: int = 0
+## Maximum seconds a ZAP turret holds its burst while waiting for nearby zombies to enter range (0 = fire immediately).
+@export_range(0.0, 2.0, 0.05) var zap_max_hold_delay: float = 0.4
+## Extra radius in pixels beyond detection_range scanned for approaching zombies during ZAP hold.
+@export_range(0.0, 128.0, 4.0) var zap_sense_margin: float = 24.0
 
 @export_group("Visuals")
 ## Optional sprite sheet / animation visuals for the projectile Sprite2D.
@@ -46,6 +51,16 @@ enum DeliveryMode {
 ## Total duration of the DoT effect in seconds (0 = disabled).
 @export_range(0.0, 30.0, 0.25) var dot_duration: float = 0.0
 
+@export_group("Crowd Control")
+## Distance in pixels to push struck zombies backward along their path (0 = no knockback).
+@export_range(0.0, 64.0, 1.0) var knockback_distance: float = 0.0
+## Movement speed multiplier applied on hit when slow_duration > 0 (e.g. 0.55 = 45% slow).
+@export_range(0.1, 1.0, 0.05) var slow_multiplier: float = 1.0
+## Duration in seconds of the movement slow applied on hit (0 = disabled).
+@export_range(0.0, 15.0, 0.1) var slow_duration: float = 0.0
+## Duration in seconds of a full movement stun applied on hit (0 = disabled).
+@export_range(0.0, 5.0, 0.05) var stun_duration: float = 0.0
+
 
 ## Returns a deep runtime copy including nested SpriteVisualData.
 func clone_data() -> ProjectileData:
@@ -55,12 +70,13 @@ func clone_data() -> ProjectileData:
 	return copy
 
 
-## Applies direct damage, base/stacked DoTs, and optional splash AoE to a struck zombie.
-## Shared by TurretProjectile and TurretBeam so all upgrades work identically across delivery modes.
+## Applies direct damage, status effects (DoT, slow, stun, knockback), and optional splash AoE to a struck zombie.
+## Shared by TurretProjectile, TurretBeam, and TurretZap so all upgrades work identically across delivery modes.
 func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTree) -> void:
 	if primary_target == null or not is_instance_valid(primary_target):
 		return
 
+	apply_crowd_control_to_zombie(primary_target)
 	primary_target.take_damage(damage)
 	apply_dots_to_zombie(primary_target)
 
@@ -74,6 +90,7 @@ func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTr
 		if nearby == null or nearby == primary_target or not is_instance_valid(nearby):
 			continue
 		if hit_pos.distance_squared_to(nearby.get_target_position()) <= radius_sq:
+			apply_crowd_control_to_zombie(nearby)
 			nearby.take_damage(splash_dmg)
 			apply_dots_to_zombie(nearby)
 
@@ -86,3 +103,15 @@ func apply_dots_to_zombie(target: Zombie) -> void:
 		var vis_tint: Color = visuals.tint if visuals != null else Color.WHITE
 		var base_color: Color = vis_tint if vis_tint != Color.WHITE else Color(1.0, 0.45, 0.2, 1.0)
 		target.apply_dot(dot_damage_per_tick, dot_tick_interval, dot_duration, base_color)
+
+
+## Applies knockback, slow, and stun crowd-control effects to target if configured.
+func apply_crowd_control_to_zombie(target: Zombie) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	if knockback_distance > 0.0:
+		target.apply_knockback(knockback_distance)
+	if slow_duration > 0.0 and slow_multiplier < 1.0:
+		target.apply_slow(slow_multiplier, slow_duration, Color(0.35, 0.78, 1.0, 1.0))
+	if stun_duration > 0.0:
+		target.apply_stun(stun_duration, Color(0.45, 0.95, 1.0, 1.0))

@@ -35,8 +35,10 @@ extends Resource
 	set(value):
 		frame = value
 		emit_changed()
-## When enabled, loops through all frames (hframes * vframes) at animation_fps.
+## When enabled, loops through frames starting at `frame` at animation_fps.
 @export var animate: bool = false
+## Number of frames to loop when animate is enabled (0 = all frames in the sprite sheet).
+@export_range(0, 256, 1) var animation_frame_count: int = 0
 ## Playback speed in frames per second when animate is enabled.
 @export_range(0.0, 60.0, 0.5) var animation_fps: float = 12.0
 
@@ -51,9 +53,18 @@ func get_total_frames() -> int:
 	return maxi(1, hframes) * maxi(1, vframes)
 
 
+## Returns the number of frames included in the looping animation range.
+func get_animation_frame_count() -> int:
+	var total: int = get_total_frames()
+	var start_frame: int = clampi(frame, 0, total - 1)
+	if animation_frame_count <= 0:
+		return total
+	return mini(animation_frame_count, total - start_frame)
+
+
 ## Returns true if this visual has multiple frames and looping animation enabled.
 func is_animated() -> bool:
-	return texture != null and animate and get_total_frames() > 1 and animation_fps > 0.0
+	return texture != null and animate and get_animation_frame_count() > 1 and animation_fps > 0.0
 
 
 ## Returns the active frame index for the given elapsed time in seconds.
@@ -62,7 +73,11 @@ func get_frame_at_time(elapsed_time: float) -> int:
 	var start_frame: int = clampi(frame, 0, total - 1)
 	if not is_animated():
 		return start_frame
-	return (start_frame + int(floor(elapsed_time * animation_fps))) % total
+	var count: int = get_animation_frame_count()
+	var step: int = int(floor(elapsed_time * animation_fps)) % count
+	if animation_frame_count > 0:
+		return start_frame + step
+	return (start_frame + step) % total
 
 
 ## Applies this visual configuration onto a Sprite2D node.

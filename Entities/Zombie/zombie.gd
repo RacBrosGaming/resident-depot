@@ -50,7 +50,8 @@ func _physics_process(delta: float) -> void:
 			return
 
 	var prev_pos: Vector2 = global_position
-	progress += move_speed * delta
+	var speed_mult: float = status_effect_component.get_speed_multiplier() if status_effect_component != null else 1.0
+	progress += move_speed * speed_mult * delta
 	var move_delta: Vector2 = global_position - prev_pos
 	if not move_delta.is_zero_approx():
 		_facing_direction = move_delta.normalized()
@@ -77,6 +78,35 @@ func apply_dot(
 	tint: Color = Color(1.0, 0.45, 0.2, 1.0)
 ) -> void:
 	status_effect_component.apply_dot(damage_per_tick, tick_interval, duration, tint)
+
+
+## Applies a movement speed slow via the composed StatusEffectComponent.
+func apply_slow(
+	speed_multiplier: float,
+	duration: float,
+	tint: Color = Color(0.35, 0.78, 1.0, 1.0)
+) -> void:
+	status_effect_component.apply_slow(speed_multiplier, duration, tint)
+
+
+## Applies a brief movement stun via the composed StatusEffectComponent with a shock flash.
+func apply_stun(duration: float, tint: Color = Color(0.45, 0.95, 1.0, 1.0)) -> void:
+	if duration <= 0.0:
+		return
+	_next_flash_color = Color(
+		minf(1.5, tint.r * 1.35 + 0.25),
+		minf(1.5, tint.g * 1.35 + 0.25),
+		minf(1.5, tint.b * 1.35 + 0.25),
+		1.0
+	)
+	status_effect_component.apply_stun(duration, tint)
+
+
+## Pushes this zombie backward along its Path2D by distance_px pixels.
+func apply_knockback(distance_px: float) -> void:
+	if _exited or distance_px <= 0.0:
+		return
+	progress = maxf(0.0, progress - distance_px)
 
 
 ## Returns the world-space center of the zombie's torso for turret aiming and splash distance checks.

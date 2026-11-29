@@ -12,6 +12,9 @@ signal upgraded(upgrade: UpgradeItemData)
 
 const IDLE_RESET_DELAY: float = 0.5
 const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
+const ZAP_SCENE: PackedScene = preload("res://Entities/Defense/turret_zap.tscn")
+const ZAP_EXIT_SAFETY_MARGIN: float = 5.0
+const ZAP_CHARGE_TINT: Color = Color(0.65, 1.35, 1.5, 1.0)
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
 @export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres"):
@@ -48,6 +51,9 @@ var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
 var _idle_time: float = 0.0
+var _zap_hold_elapsed: float = 0.0
+var _is_zap_charging: bool = false
+var _prev_zap_distances: Dictionary = {}
 
 
 func _ready() -> void:
@@ -78,6 +84,7 @@ func set_preview_mode(enabled: bool) -> void:
 			focus_highlight.set_focused(false)
 		if turret_beam != null:
 			turret_beam.set_active(false)
+		_reset_zap_charge()
 	queue_redraw()
 
 
@@ -102,6 +109,10 @@ func _physics_process(delta: float) -> void:
 	attack_component.tick_cooldown(delta)
 
 	var origin: Vector2 = top_sprite.global_position
+	if _is_zap_turret():
+		_process_zap_turret(delta, origin)
+		return
+
 	_current_target = attack_component.find_nearest_target(origin)
 
 	if _current_target != null and is_instance_valid(_current_target) and turret_data != null:
@@ -155,6 +166,7 @@ func apply_turret_data(data: TurretData) -> void:
 		turret_data = data
 		return
 	if data == null:
+		_reset_zap_charge()
 		if base_sprite != null:
 			base_sprite.texture = null
 			base_sprite.offset = Vector2.ZERO
@@ -174,6 +186,7 @@ func apply_turret_data(data: TurretData) -> void:
 		_sync_footprint_visuals(Vector2i.ONE)
 		queue_redraw()
 		return
+	_reset_zap_charge()
 	_rotation_speed = data.rotation_speed
 	if muzzle != null:
 		muzzle.position = data.muzzle_offset
@@ -274,7 +287,8 @@ func _advance_sprite_animations(delta: float) -> void:
 		base_sprite.frame = turret_data.base_visuals.get_frame_at_time(_base_elapsed)
 
 	if top_sprite != null and turret_data.top_visuals != null and turret_data.top_visuals.is_animated():
-		_top_elapsed += delta
+		var anim_speed_mult: float = 2.0 if _is_zap_charging else 1.0
+		_top_elapsed += delta * anim_speed_mult
 		top_sprite.frame = turret_data.top_visuals.get_frame_at_time(_top_elapsed)
 
 
@@ -360,6 +374,113 @@ func _draw() -> void:
 
 func _is_beam_turret() -> bool:
 	return turret_data != null and turret_data.projectile_data != null and turret_data.projectile_data.delivery_mode == ProjectileData.DeliveryMode.BEAM
+
+
+func _is_zap_turret() -> bool:
+	return turret_data != null and turret_data.projectile_data != null and turret_data.projectile_data.delivery_mode == ProjectileData.DeliveryMode.ZAP
+
+
+func _process_zap_turret(delta: float, origin: Vector2) -> void:
+	if turret_beam != null:
+		turret_beam.set_active(false)
+	if turret_data != null and not turret_data.rotate_top:
+		top_sprite.rotation = 0.0
+	if turret_data == null or turret_data.projectile_data == null or not attack_component.is_ready_to_fire():
+		_reset_zap_charge()
+		return
+
+	var zap_targets: Array[Node2D] = attack_component.find_targets_in_range(origin)
+	if zap_targets.is_empty():
+		_reset_zap_charge()
+		return
+
+	var proj_data: ProjectileData = turret_data.projectile_data
+	var max_hold: float = proj_data.zap_max_hold_delay
+	var sense_margin: float = proj_data.zap_sense_margin
+	if max_hold <= 0.0 or sense_margin <= 0.0:
+		_fire_zap_burst(origin, zap_targets)
+		attack_component.consume_cooldown()
+		_reset_zap_charge()
+		return
+
+	var zap_range: float = turret_data.detection_range
+	var sense_targets: Array[Node2D] = attack_component.find_targets_in_range(origin, zap_range + sense_margin)
+	var next_distances: Dictionary = {}
+	var any_exiting: bool = false
+	var has_approaching: bool = false
+
+	for target: Node2D in sense_targets:
+		if target == null or not is_instance_valid(target):
+			continue
+		var target_pos: Vector2 = target.global_position
+		if target.has_method(&"get_target_position"):
+			target_pos = target.call(&"get_target_position")
+		var dist: float = origin.distance_to(target_pos)
+		var id: int = target.get_instance_id()
+		next_distances[id] = dist
+
+		var had_prev: bool = _prev_zap_distances.has(id)
+		var prev_dist: float = float(_prev_zap_distances[id]) if had_prev else dist
+		if dist <= zap_range:
+			if had_prev and dist >= zap_range - ZAP_EXIT_SAFETY_MARGIN and dist > prev_dist:
+				any_exiting = true
+		else:
+			if not had_prev or dist <= prev_dist + 0.5:
+				has_approaching = true
+
+	if any_exiting or not has_approaching or _zap_hold_elapsed >= max_hold:
+		_fire_zap_burst(origin, zap_targets)
+		attack_component.consume_cooldown()
+		_reset_zap_charge()
+		return
+
+	_is_zap_charging = true
+	_zap_hold_elapsed += delta
+	_prev_zap_distances = next_distances
+	_update_zap_charge_visual(max_hold)
+
+
+func _reset_zap_charge() -> void:
+	var was_charging: bool = _is_zap_charging
+	_is_zap_charging = false
+	_zap_hold_elapsed = 0.0
+	_prev_zap_distances.clear()
+	if was_charging and top_sprite != null:
+		var base_tint: Color = turret_data.top_visuals.tint if turret_data != null and turret_data.top_visuals != null else Color.WHITE
+		top_sprite.modulate = base_tint
+
+
+func _update_zap_charge_visual(max_hold: float) -> void:
+	if top_sprite == null:
+		return
+	var base_tint: Color = turret_data.top_visuals.tint if turret_data != null and turret_data.top_visuals != null else Color.WHITE
+	var charge_ratio: float = clampf(_zap_hold_elapsed / maxf(0.05, max_hold), 0.25, 1.0)
+	top_sprite.modulate = base_tint.lerp(ZAP_CHARGE_TINT, charge_ratio)
+
+
+func _fire_zap_burst(origin: Vector2, targets: Array[Node2D]) -> void:
+	if turret_data == null or turret_data.projectile_data == null:
+		return
+	var proj_data: ProjectileData = turret_data.projectile_data
+	var scene_to_spawn: PackedScene = turret_data.projectile_scene if turret_data.projectile_scene != null else ZAP_SCENE
+	var fp: Vector2i = turret_data.get_footprint_size()
+	var cage_radius: float = 12.0 * float(maxi(1, maxi(fp.x, fp.y))) * absf(global_scale.x)
+	var tree: SceneTree = get_tree()
+
+	for target: Node2D in targets:
+		if target == null or not is_instance_valid(target):
+			continue
+		var target_pos: Vector2 = target.global_position
+		if target.has_method(&"get_target_position"):
+			target_pos = target.call(&"get_target_position")
+		var dir: Vector2 = (target_pos - origin).normalized()
+		if dir.is_zero_approx():
+			dir = Vector2.RIGHT
+		var edge_pos: Vector2 = origin + dir * cage_radius
+		var zombie: Zombie = target as Zombie
+		if zombie != null and is_instance_valid(zombie):
+			proj_data.apply_hit_to_zombie(zombie, target_pos, tree)
+		projectile_fired.emit(scene_to_spawn, proj_data, edge_pos, dir)
 
 
 func _on_projectile_fired(projectile_scene: PackedScene, proj_data: ProjectileData, muzzle_pos: Vector2, direction: Vector2) -> void:

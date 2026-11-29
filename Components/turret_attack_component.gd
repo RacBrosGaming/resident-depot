@@ -93,3 +93,25 @@ func find_nearest_target(origin: Vector2) -> Node2D:
 			best_target = candidate
 
 	return best_target
+
+
+## Finds all valid nodes in the "zombies" group within detection_range (or max_range_override if > 0) of origin.
+func find_targets_in_range(origin: Vector2, max_range_override: float = -1.0) -> Array[Node2D]:
+	var results: Array[Node2D] = []
+	if turret_data == null:
+		return results
+	var zombies: Array[Node] = get_tree().get_nodes_in_group(&"zombies")
+	var effective_range: float = max_range_override if max_range_override > 0.0 else turret_data.detection_range
+	var max_dist_sq: float = effective_range * effective_range
+
+	for node: Node in zombies:
+		var candidate: Node2D = node as Node2D
+		if candidate == null or not is_instance_valid(candidate):
+			continue
+		var candidate_pos: Vector2 = candidate.global_position
+		if candidate.has_method(&"get_target_position"):
+			candidate_pos = candidate.call(&"get_target_position")
+		if origin.distance_squared_to(candidate_pos) <= max_dist_sq:
+			results.append(candidate)
+
+	return results

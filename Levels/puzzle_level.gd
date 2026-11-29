@@ -47,6 +47,8 @@ signal puzzle_player_hit()
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
 	preload("res://Resources/Turrets/turret_vauum.tres"),
 	preload("res://Resources/Turrets/turret_flamethrower.tres"),
+	preload("res://Resources/Turrets/turret_pressure_washer.tres"),
+	preload("res://Resources/Turrets/turret_bug_zapper.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),

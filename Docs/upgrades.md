@@ -14,7 +14,7 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 ## Shared Visual Resource (`SpriteVisualData`)
 
-- `Resources/sprite_visual_data.gd` (`SpriteVisualData extends Resource`) — reusable sprite sheet & looping animation sub-resource (`texture`, `tint`, `offset`, `hframes`, `vframes`, `frame`, `animate`, `animation_fps`) with helpers `clone()`, `apply_to_sprite()`, `draw_on_canvas()`, `is_animated()`, and `get_frame_at_time()`.
+- `Resources/sprite_visual_data.gd` (`SpriteVisualData extends Resource`) — reusable sprite sheet & looping animation sub-resource (`texture`, `tint`, `offset`, `hframes`, `vframes`, `frame`, `animate`, `animation_frame_count`, `animation_fps`) with helpers `clone()`, `apply_to_sprite()`, `draw_on_canvas()`, `is_animated()`, and `get_frame_at_time()`.
 - Used across `UpgradeItemData.ground_visuals`, `UpgradeTrapData.trap_visuals`, `TurretData.base_visuals`, `TurretData.top_visuals`, and `ProjectileData.visuals`.
 
 ## Typed Upgrade Resource Hierarchy (`Resources/`)
@@ -24,15 +24,15 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 | `Resources/upgrade_item_data.gd` | `UpgradeItemData` | Base resource: `item_name`, `short_tag`, `tier` (1–5), `accent_color`, `footprint_size` (`Vector2i`, default `1×1`, `2×2` for 48×48 large crates/turrets), `ground_visuals: SpriteVisualData`, virtual `clone_item()`. |
 | `Resources/turret_data.gd` | `TurretData extends UpgradeItemData` | Unified turret config & Lv1–Lv5 progression: base Lv1 combat stats, `level_upgrades: Array[TurretLevelData]` (Lv2–Lv5), `projectile_data`, `base_visuals`, `top_visuals`, `muzzle_offset`, `rotate_top`, stable `turret_id` / `is_same_turret_type()`, and `build_for_level(level)`. Placing on empty cells builds a Lv1 turret; placing an identical copy on an existing turret merges it (+1 level up to Lv5). |
 | `Resources/turret_level_data.gd` | `TurretLevelData` | Per-level perk entry stored in `TurretData.level_upgrades` (Lv2–Lv5): `fire_cooldown_multiplier`, `damage_multiplier`, `extra_bullets`, `projectile_speed_bonus`, `splash_radius_bonus`, `splash_damage_bonus`, `beam_length_bonus`, `beam_width_bonus` (stacked cumulatively on top of automatic linear `N×` base damage & DoT scaling). |
-| `Resources/projectile_data.gd` | `ProjectileData` | Shared attack payload for both `TurretProjectile` (`DeliveryMode.PROJECTILE`) and `TurretBeam` (`DeliveryMode.BEAM`): damage, speed, lifetime, beam dimensions (`beam_length`, `beam_width`, `beam_loop_start_frame`), `visuals: SpriteVisualData`, splash AoE, built-in DoT (`dot_*`), and shared `apply_hit_to_zombie()` / `apply_dots_to_zombie()` helpers. |
+| `Resources/projectile_data.gd` | `ProjectileData` | Shared attack payload for `TurretProjectile` (`DeliveryMode.PROJECTILE`), `TurretBeam` (`DeliveryMode.BEAM`), and `TurretZap` (`DeliveryMode.ZAP`): damage, speed, lifetime, beam/zap dimensions (`beam_length`, `beam_width`, `beam_loop_start_frame`, `zap_max_hold_delay`, `zap_sense_margin`), `visuals: SpriteVisualData`, splash AoE, built-in DoT (`dot_*`), crowd control (`knockback_distance`, `slow_multiplier`, `slow_duration`, `stun_duration`), and shared `apply_hit_to_zombie()` / `apply_dots_to_zombie()` / `apply_crowd_control_to_zombie()` helpers. |
 | `Resources/upgrade_trap_data.gd` | `UpgradeTrapData extends UpgradeItemData` | Placeable defense hazards (`placement_type`: `PATH` or `ENTRANCE`, `kill_capacity`, `trap_visuals: SpriteVisualData`). |
 | `Resources/upgrade_player_data.gd` | `UpgradePlayerData extends UpgradeItemData` | Instant player consumables (`heal_amount`, `max_health_bonus`, `speed_boost_multiplier`, `speed_boost_duration`) triggered automatically as soon as they are delivered to `DefenseLevel`. |
 | `Resources/tier_odds_entry.gd` | `TierOddsEntry` | Per-level tier spawn weights (`tier_1_percent`..`tier_5_percent`) for `PuzzleLevel.tier_spawn_odds`. |
 
 ## Preset Resources
 
-- `Resources/Bullets/`: `bullet_default.tres`, `bullet_sawblade.tres`, `bullet_air.tres`, `bullet_flame.tres` (`DeliveryMode.BEAM`, Fire DoT)
-- `Resources/Turrets/`: `turret_default.tres` (Tier 1, `TUR`), `turret_sawblade.tres` (Tier 1, `SAW`), `turret_vauum.tres` (`VAC`), `turret_flamethrower.tres` (2×2, `FLM`) — each with tailored Lv2–Lv5 `TurretLevelData` perks
+- `Resources/Bullets/`: `bullet_default.tres`, `bullet_sawblade.tres`, `bullet_air.tres`, `bullet_flame.tres` (`DeliveryMode.BEAM`, Fire DoT), `bullet_water.tres` (`DeliveryMode.BEAM`, Knockback + Slow), `bullet_zap.tres` (`DeliveryMode.ZAP`, 24px Burst + Micro-Stun)
+- `Resources/Turrets/`: `turret_default.tres` (Tier 1, `TUR`), `turret_sawblade.tres` (Tier 1, `SAW`), `turret_vauum.tres` (Tier 1, `VAC`), `turret_flamethrower.tres` (Tier 1, 2×2, `FLM`), `turret_pressure_washer.tres` (Tier 2, 2×2, `WSH`, Lv2–Lv5 perks), `turret_bug_zapper.tres` (Tier 3, 2×2, `ZAP`, non-rotating animated cage, Lv2–Lv5 perks)
 - `Resources/Upgrades/Traps/`: `upgrade_spike_trap.tres` (Tier 1, `SPK`), `upgrade_barricade.tres` (Tier 3, `BAR`)
 - `Resources/Upgrades/Player/`: `upgrade_health_recovery.tres` (Tier 1, `+HP`), `upgrade_speed_boost.tres` (Tier 2, `MOV`), `upgrade_health_increase.tres` (Tier 3, `MAX`)
 

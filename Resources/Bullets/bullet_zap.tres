@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ProjectileData" format=3 uid="uid://cfjqysxxkjv1u"]
+
+[ext_resource type="Script" uid="uid://bk5xxqrbxndjj" path="res://Resources/projectile_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://b7l3dh6enteq" path="res://Art/Bullets/zap.png" id="2_zap"]
+[ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
+
+[sub_resource type="Resource" id="Resource_visual"]
+script = ExtResource("3_visual")
+texture = ExtResource("2_zap")
+hframes = 2
+animate = true
+animation_fps = 18.0
+
+[resource]
+script = ExtResource("1_script")
+delivery_mode = 2
+damage = 3
+max_lifetime = 0.18
+beam_length = 24.0
+beam_width = 24.0
+visuals = SubResource("Resource_visual")
+slow_multiplier = 0.0

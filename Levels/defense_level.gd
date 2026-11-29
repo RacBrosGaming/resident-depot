@@ -33,6 +33,8 @@ signal carried_item_changed(item: UpgradeItemData)
 	preload("res://Resources/Turrets/turret_sawblade.tres"),
 	preload("res://Resources/Turrets/turret_vauum.tres"),
 	preload("res://Resources/Turrets/turret_flamethrower.tres"),
+	preload("res://Resources/Turrets/turret_pressure_washer.tres"),
+	preload("res://Resources/Turrets/turret_bug_zapper.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),
@@ -792,7 +794,10 @@ func _on_turret_projectile_fired(
 		return
 
 	var scale_factor: float = get_entity_scale_factor()
-	var projectile: TurretProjectile = projectile_scene.instantiate() as TurretProjectile
+	var projectile: Node2D = projectile_scene.instantiate() as Node2D
+	if projectile == null:
+		return
 	projectile.scale = Vector2(scale_factor, scale_factor)
 	projectiles_container.add_child(projectile)
-	projectile.setup(projectile_data, direction, muzzle_pos)
+	if projectile.has_method(&"setup"):
+		projectile.call(&"setup", projectile_data, direction, muzzle_pos)
