@@ -8,12 +8,16 @@ y_sort_enabled = true
 script = ExtResource("1_script")
 
 [node name="ZoneSprite" type="Sprite2D" parent="." unique_id=1666965504]
+z_index = 1
+z_as_relative = false
 position = Vector2(-3, 0)
 texture = ExtResource("2_cpjn0")
 centered = false
 offset = Vector2(0, -3)
 
 [node name="ZoneSprite2" type="Sprite2D" parent="." unique_id=1889810093]
+z_index = 1
+z_as_relative = false
 position = Vector2(51, 0)
 texture = ExtResource("2_cpjn0")
 centered = false

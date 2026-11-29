@@ -7,24 +7,24 @@
 [ext_resource type="PackedScene" uid="uid://dnq6dedghl66s" path="res://Entities/Defense/upgrade_zone.tscn" id="4_upgrade_zone"]
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="5_jrb4o"]
 [ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Turrets/turret_default.tres" id="6_bgg2u"]
-[ext_resource type="Script" path="res://Components/world_ui.gd" id="14_2wmwm"]
+[ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://Components/world_ui.gd" id="14_2wmwm"]
 [ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="19_camera"]
-[ext_resource type="PackedScene" path="res://Entities/Defense/zombie_wave_manager.tscn" id="20_wave_manager"]
-[ext_resource type="Script" path="res://Entities/Defense/placement_overlay.gd" id="21_placement_overlay"]
+[ext_resource type="PackedScene" uid="uid://bl5wp2kxrnt1c" path="res://Entities/Defense/zombie_wave_manager.tscn" id="20_wave_manager"]
+[ext_resource type="Script" uid="uid://dqcc2fxmhglbk" path="res://Entities/Defense/placement_overlay.gd" id="21_placement_overlay"]
 
-[sub_resource type="Curve2D" id="Curve2D_6vedg"]
+[sub_resource type="Curve2D" id="Curve2D_6pa7y"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 60, 60, 0, 0, 0, 0, 60, 96, 0, 0, 0, 0, 60, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 12
 
-[sub_resource type="Curve2D" id="Curve2D_6pa7y"]
+[sub_resource type="Curve2D" id="Curve2D_4blyf"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 156, 60, 0, 0, 0, 0, 156, 96, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 10
 
-[sub_resource type="Curve2D" id="Curve2D_4blyf"]
+[sub_resource type="Curve2D" id="Curve2D_axcur"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 252, 60, 0, 0, 0, 0, 252, 96, 0, 0, 0, 0, 252, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
@@ -47,36 +47,39 @@ y_sort_enabled = true
 
 [node name="TopLeftPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1214858524]
 y_sort_enabled = true
-curve = SubResource("Curve2D_6vedg")
+curve = SubResource("Curve2D_6pa7y")
 
 [node name="TopPath" type="Path2D" parent="WorldEntities/Paths" unique_id=2058727704]
 y_sort_enabled = true
-curve = SubResource("Curve2D_6pa7y")
+curve = SubResource("Curve2D_4blyf")
 
 [node name="TopRightPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1112039234]
 y_sort_enabled = true
-curve = SubResource("Curve2D_4blyf")
+curve = SubResource("Curve2D_axcur")
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
-[node name="PlacementOverlay" type="Node2D" parent="."]
+[node name="PlacementOverlay" type="Node2D" parent="." unique_id=569745316]
 visible = false
-y_sort_enabled = true
+z_index = 1
 z_as_relative = false
 script = ExtResource("21_placement_overlay")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
+z_index = 2
 y_sort_enabled = true
 
+[node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
+position = Vector2(156, 204)
+
 [node name="LeftUpgradeZone" parent="PlatformEntities" unique_id=152090715 instance=ExtResource("4_upgrade_zone")]
+y_sort_enabled = false
 position = Vector2(0, 288)
 starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("6_bgg2u")])
 
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
+y_sort_enabled = false
 position = Vector2(210, 288)
-
-[node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
-position = Vector2(156, 204)
 
 [node name="Turrets" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true
