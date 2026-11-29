@@ -10,4 +10,7 @@ texture = ExtResource("2_yssh2")
 
 [resource]
 script = ExtResource("1_t5j2w")
+damage = 2
+speed = 220.0
+max_lifetime = 2.0
 visuals = SubResource("Resource_visual")

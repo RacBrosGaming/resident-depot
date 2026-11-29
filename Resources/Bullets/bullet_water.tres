@@ -14,8 +14,11 @@ animation_fps = 14.0
 [resource]
 script = ExtResource("1_script")
 delivery_mode = 1
+damage = 2
+beam_length = 76.0
+beam_width = 22.0
 beam_loop_start_frame = 2
 visuals = SubResource("Resource_visual")
-knockback_distance = 6.0
-slow_multiplier = 0.65
-slow_duration = 1.2
+knockback_distance = 2.0
+slow_multiplier = 0.8
+slow_duration = 0.8

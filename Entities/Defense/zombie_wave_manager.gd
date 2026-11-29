@@ -21,19 +21,21 @@ signal wave_progress_changed(wave_number: int, alive_count: int, remaining_to_sp
 ## Breather delay in seconds after a wave is fully cleared before the next wave begins.
 @export_range(0.5, 30.0, 0.5) var inter_wave_delay: float = 5.0
 ## Number of zombies spawned in Wave 1.
-@export_range(1, 200, 1) var base_zombie_count: int = 10
-## Multiplier applied to zombie count each wave (e.g. 1.75 -> 10, 18, 31, 54...).
-@export_range(1.0, 3.0, 0.05) var wave_count_multiplier: float = 1.75
+@export_range(1, 200, 1) var base_zombie_count: int = 8
+## Multiplier applied to zombie count each wave (e.g. 1.30 -> 8, 10, 14, 18, 23, 30, 39, 50...).
+@export_range(1.0, 3.0, 0.05) var wave_count_multiplier: float = 1.30
 ## Spawn interval in seconds for Wave 1.
-@export_range(0.1, 10.0, 0.05) var base_spawn_interval: float = 2.0
+@export_range(0.1, 10.0, 0.05) var base_spawn_interval: float = 2.1
 ## Multiplier applied to spawn interval each wave (< 1.0 speeds up spawning).
-@export_range(0.5, 1.0, 0.01) var spawn_interval_decay: float = 0.85
+@export_range(0.5, 1.0, 0.01) var spawn_interval_decay: float = 0.84
 ## Fastest allowed spawn interval in seconds regardless of wave number.
-@export_range(0.05, 5.0, 0.05) var min_spawn_interval: float = 0.35
+@export_range(0.05, 5.0, 0.05) var min_spawn_interval: float = 0.25
 ## Base max health for zombies in Wave 1.
-@export_range(1, 100, 1) var base_zombie_health: int = 3
-## Average HP gained per wave (floored: e.g. 0.75 -> 3, 3, 4, 5, 6...).
-@export_range(0.0, 10.0, 0.25) var health_per_wave_increase: float = 0.75
+@export_range(1, 100, 1) var base_zombie_health: int = 4
+## Compound multiplier applied to base_zombie_health each wave (e.g. 1.38 -> 4, 7, 10, 14, 19, 25, 34, 45...).
+@export_range(1.0, 2.5, 0.02) var health_wave_multiplier: float = 1.38
+## Additional flat HP gained per wave (floored) stacked on top of compound scaling.
+@export_range(0.0, 10.0, 0.25) var health_per_wave_increase: float = 1.0
 
 @export_group("Zombie Audio")
 ## Randomized SFX pool played when any tracked zombie takes damage.
@@ -42,9 +44,9 @@ signal wave_progress_changed(wave_number: int, alive_count: int, remaining_to_sp
 	preload("res://Music/SFX/zombie_hurt_2.wav"),
 ]
 ## Volume in dB for zombie hurt SFX.
-@export_range(-40.0, 12.0, 0.5) var hurt_volume_db: float = -3.0
+@export_range(-40.0, 12.0, 0.5) var hurt_volume_db: float = -11.0
 ## Minimum time in seconds between hurt SFX triggers across all zombies (prevents bus overload).
-@export_range(0.0, 1.0, 0.01) var hurt_cooldown: float = 0.1
+@export_range(0.0, 1.0, 0.01) var hurt_cooldown: float = 0.16
 ## Random pitch jitter (+/-) applied to zombie hurt SFX.
 @export_range(0.0, 0.5, 0.01) var hurt_pitch_variation: float = 0.12
 
@@ -55,7 +57,7 @@ signal wave_progress_changed(wave_number: int, alive_count: int, remaining_to_sp
 	preload("res://Music/SFX/zombie_groan_3.wav"),
 ]
 ## Volume in dB for zombie groan SFX.
-@export_range(-40.0, 12.0, 0.5) var groan_volume_db: float = -5.0
+@export_range(-40.0, 12.0, 0.5) var groan_volume_db: float = -9.0
 ## Minimum ambient groan interval in seconds while zombies are alive.
 @export_range(0.5, 30.0, 0.25) var groan_interval_min: float = 4.0
 ## Maximum ambient groan interval in seconds while zombies are alive.
@@ -182,11 +184,12 @@ func get_spawn_interval_for_wave(wave_number: int) -> float:
 	return maxf(min_spawn_interval, scaled)
 
 
-## Computes the zombie max HP for the given 1-based wave number.
+## Computes the zombie max HP for the given 1-based wave number (compound + flat scaling).
 func get_zombie_health_for_wave(wave_number: int) -> int:
 	var w: int = maxi(1, wave_number)
-	var bonus: int = int(floor(float(w - 1) * health_per_wave_increase))
-	return maxi(1, base_zombie_health + bonus)
+	var compound_hp: int = roundi(float(base_zombie_health) * pow(health_wave_multiplier, float(w - 1)))
+	var flat_bonus: int = int(floor(float(w - 1) * health_per_wave_increase))
+	return maxi(1, compound_hp + flat_bonus)
 
 
 ## Plays a randomized zombie hurt clip if the global cooldown allows it.

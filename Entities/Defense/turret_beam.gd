@@ -58,13 +58,11 @@ func advance_visuals(delta: float) -> void:
 	_update_animation_frame()
 
 
-## Applies one damage/splash/DoT tick to every unique valid zombie currently inside the beam.
-## Returns true if at least one zombie was hit.
-func apply_tick_damage() -> bool:
-	if not _is_active or projectile_data == null:
-		return false
-
+## Returns every unique valid Zombie currently overlapping this active beam.
+func collect_overlapping_zombies() -> Array[Zombie]:
 	var hit_zombies: Array[Zombie] = []
+	if not _is_active:
+		return hit_zombies
 	for area: Area2D in get_overlapping_areas():
 		if area == null or not is_instance_valid(area):
 			continue
@@ -72,7 +70,16 @@ func apply_tick_damage() -> bool:
 		if zombie == null or not is_instance_valid(zombie) or hit_zombies.has(zombie):
 			continue
 		hit_zombies.append(zombie)
+	return hit_zombies
 
+
+## Applies one damage/splash/DoT tick to every unique valid zombie currently inside the beam.
+## Returns true if at least one zombie was hit.
+func apply_tick_damage() -> bool:
+	if not _is_active or projectile_data == null:
+		return false
+
+	var hit_zombies: Array[Zombie] = collect_overlapping_zombies()
 	var tree: SceneTree = get_tree()
 	for zombie: Zombie in hit_zombies:
 		if is_instance_valid(zombie):

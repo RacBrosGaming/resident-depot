@@ -63,11 +63,11 @@ y_sort_enabled = true
 
 [node name="LeftUpgradeZone" parent="PlatformEntities" unique_id=152090715 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(0, 288)
-starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_dgrwu"), ExtResource("6_bgg2u"), ExtResource("6_7elo2"), ExtResource("5_7elo2"), ExtResource("10_4f2e8")])
+starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("6_bgg2u")])
 
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
 position = Vector2(210, 288)
-starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("11_axcur"), ExtResource("12_aqu2h")])
+starting_upgrades = Array[ExtResource("5_jrb4o")]([])
 
 [node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]
 position = Vector2(156, 204)

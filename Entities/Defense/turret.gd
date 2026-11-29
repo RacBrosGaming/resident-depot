@@ -11,6 +11,7 @@ signal projectile_fired(projectile_scene: PackedScene, projectile_data: Projecti
 const IDLE_RESET_DELAY: float = 0.5
 const MAX_LEVEL_PIP_COLOR: Color = Color(1.0, 0.84, 0.2, 1.0)
 const ZAP_CHARGE_TINT: Color = Color(0.65, 1.35, 1.5, 1.0)
+const BEAM_SCENE: PackedScene = preload("res://Entities/Defense/turret_beam.tscn")
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
 @export var turret_data: TurretData = preload("res://Resources/Turrets/turret_default.tres"):
@@ -45,9 +46,12 @@ var _pop_tween: Tween = null
 var _base_elapsed: float = 0.0
 var _top_elapsed: float = 0.0
 var _idle_time: float = 0.0
+var _beam_nodes: Array[TurretBeam] = []
 
 
 func _ready() -> void:
+	if turret_beam != null:
+		_beam_nodes = [turret_beam]
 	if Engine.is_editor_hint():
 		_connect_editor_signals(turret_data)
 		apply_turret_data(turret_data)
@@ -127,15 +131,14 @@ func _physics_process(delta: float) -> void:
 				aim_dir = Vector2.UP
 
 		if attack_component.is_beam_mode():
-			if turret_beam != null:
-				if turret_data.rotate_top:
-					turret_beam.rotation = -deg_to_rad(turret_data.top_facing_offset_degrees)
-				else:
-					turret_beam.global_rotation = aim_dir.angle()
+			if not _beam_nodes.is_empty():
+				_orient_beams(aim_dir)
 				_set_beam_active(is_aimed)
 				if is_aimed:
-					turret_beam.advance_visuals(delta)
-					attack_component.try_tick_beam(turret_beam)
+					for beam: TurretBeam in _beam_nodes:
+						if beam != null and is_instance_valid(beam):
+							beam.advance_visuals(delta)
+					attack_component.try_tick_beams(_beam_nodes)
 		else:
 			_set_beam_active(false)
 			if is_aimed:
@@ -179,9 +182,9 @@ func apply_turret_data(data: TurretData) -> void:
 		attack_component.turret_data = data
 	if turret_beam != null:
 		if not Engine.is_editor_hint() and not _is_preview and attack_component != null and attack_component.is_beam_mode():
-			turret_beam.rotation = -deg_to_rad(data.top_facing_offset_degrees)
-			turret_beam.configure(data.projectile_data)
+			_sync_beam_nodes(data)
 		else:
+			_clear_extra_beams()
 			turret_beam.set_active(false)
 			if fire_audio_player != null:
 				fire_audio_player.stop_immediately(data)
@@ -206,10 +209,59 @@ func _apply_sprite_visual(sprite: Sprite2D, visual: SpriteVisualData, prev_elaps
 
 
 func _set_beam_active(active: bool) -> void:
-	if turret_beam != null:
-		turret_beam.set_active(active)
+	for beam: TurretBeam in _beam_nodes:
+		if beam != null and is_instance_valid(beam):
+			beam.set_active(active)
 	if fire_audio_player != null and not _is_preview:
 		fire_audio_player.set_beam_active(active, turret_data)
+
+
+func _sync_beam_nodes(data: TurretData) -> void:
+	if turret_beam == null or muzzle == null or data == null:
+		return
+	if _beam_nodes.is_empty():
+		_beam_nodes = [turret_beam]
+	var desired_count: int = maxi(1, data.bullets_per_shot)
+	while _beam_nodes.size() < desired_count:
+		var extra: TurretBeam = BEAM_SCENE.instantiate() as TurretBeam
+		if extra == null:
+			break
+		muzzle.add_child(extra)
+		_beam_nodes.append(extra)
+	while _beam_nodes.size() > desired_count:
+		var removed: TurretBeam = _beam_nodes.pop_back()
+		if removed != null and removed != turret_beam and is_instance_valid(removed):
+			removed.queue_free()
+	for beam: TurretBeam in _beam_nodes:
+		if beam != null and is_instance_valid(beam):
+			beam.configure(data.projectile_data)
+	_orient_beams(Vector2.RIGHT)
+
+
+func _clear_extra_beams() -> void:
+	while _beam_nodes.size() > 1:
+		var removed: TurretBeam = _beam_nodes.pop_back()
+		if removed != null and removed != turret_beam and is_instance_valid(removed):
+			removed.queue_free()
+
+
+func _orient_beams(aim_dir: Vector2) -> void:
+	if turret_data == null or _beam_nodes.is_empty():
+		return
+	var count: int = _beam_nodes.size()
+	var spread_rad: float = deg_to_rad(turret_data.spread_angle_degrees)
+	var half_span: float = float(count - 1) * 0.5
+	var base_local: float = -deg_to_rad(turret_data.top_facing_offset_degrees)
+	var base_global: float = aim_dir.angle()
+	for i: int in range(count):
+		var beam: TurretBeam = _beam_nodes[i]
+		if beam == null or not is_instance_valid(beam):
+			continue
+		var angle_offset: float = (float(i) - half_span) * spread_rad
+		if turret_data.rotate_top:
+			beam.rotation = base_local + angle_offset
+		else:
+			beam.global_rotation = base_global + angle_offset
 
 
 func _get_cage_radius() -> float:

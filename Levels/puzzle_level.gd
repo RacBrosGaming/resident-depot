@@ -37,7 +37,7 @@ signal puzzle_player_died()
 ## Number of branches activated (lit with an upgrade) on level 1.
 @export_range(1, 6, 1) var starting_active_branches: int = 1
 ## Completed levels required before activating 1 additional branch (up to total branches).
-@export_range(1, 20, 1) var active_branch_levels_per_step: int = 2
+@export_range(1, 20, 1) var active_branch_levels_per_step: int = 4
 
 ## Scales player and zombies visually to match the active cell size relative to grid_config.art_tile_size.
 @export var scale_entities_to_cell_size: bool = true
@@ -57,8 +57,8 @@ signal puzzle_player_died()
 	preload("res://Resources/Upgrades/Player/upgrade_health_increase.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_speed_boost.tres"),
 ]
-## Per-level tier spawn percentage table (index 0 = Puzzle Level 1, index 1 = Level 2, etc.).
-## Levels beyond the end of the array reuse the last entry. Leave empty to use built-in defaults.
+## Per-wave tier spawn percentage table (index 0 = 0 defense waves cleared / Wave 1, index 1 = 1 wave cleared / Wave 2, etc.).
+## Falls back to completed puzzle levels when running PuzzleLevel standalone. Leave empty to use built-in defaults.
 @export var tier_spawn_odds: Array[TierOddsEntry] = []
 
 ## Scene instantiated when an escaped defense zombie enters the puzzle grid from the door.
@@ -104,10 +104,11 @@ func _physics_process(_delta: float) -> void:
 	_check_active_zombies_against_player(player_cell)
 
 
-## Returns the active TierOddsEntry for the current puzzle level (completed_levels == 0 is Level 1).
+## Returns the active TierOddsEntry gated by defense waves completed (or completed_levels when running standalone).
 func get_current_tier_odds() -> TierOddsEntry:
 	_ensure_default_tier_odds()
-	var idx: int = clampi(completed_levels, 0, tier_spawn_odds.size() - 1)
+	var progression_index: int = GameEvents.defense_waves_completed if GameEvents.defense_waves_completed >= 0 else completed_levels
+	var idx: int = clampi(progression_index, 0, tier_spawn_odds.size() - 1)
 	return tier_spawn_odds[idx]
 
 
@@ -115,13 +116,14 @@ func _ensure_default_tier_odds() -> void:
 	if not tier_spawn_odds.is_empty():
 		return
 	tier_spawn_odds = [
-		TierOddsEntry.create(100.0, 0.0, 0.0, 0.0, 0.0),  # Level 1
-		TierOddsEntry.create(90.0, 10.0, 0.0, 0.0, 0.0),  # Level 2
-		TierOddsEntry.create(70.0, 20.0, 10.0, 0.0, 0.0), # Level 3
-		TierOddsEntry.create(50.0, 25.0, 15.0, 10.0, 0.0),# Level 4
-		TierOddsEntry.create(35.0, 25.0, 20.0, 15.0, 5.0),# Level 5
-		TierOddsEntry.create(25.0, 25.0, 20.0, 20.0, 10.0),# Level 6
-		TierOddsEntry.create(15.0, 20.0, 25.0, 25.0, 15.0),# Level 7+
+		TierOddsEntry.create(100.0, 0.0, 0.0, 0.0, 0.0),   # 0 waves cleared (Wave 1)
+		TierOddsEntry.create(75.0, 25.0, 0.0, 0.0, 0.0),   # 1 wave cleared  (Wave 2 - T2 Vacuum)
+		TierOddsEntry.create(50.0, 30.0, 20.0, 0.0, 0.0),  # 2 waves cleared (Wave 3 - T3 Flamethrower)
+		TierOddsEntry.create(35.0, 30.0, 35.0, 0.0, 0.0),  # 3 waves cleared (Wave 4)
+		TierOddsEntry.create(25.0, 25.0, 30.0, 20.0, 0.0), # 4 waves cleared (Wave 5 - T4 Pressure Washer)
+		TierOddsEntry.create(20.0, 20.0, 25.0, 35.0, 0.0), # 5 waves cleared (Wave 6)
+		TierOddsEntry.create(15.0, 15.0, 25.0, 30.0, 15.0),# 6 waves cleared (Wave 7 - T5 Bug Zapper)
+		TierOddsEntry.create(10.0, 15.0, 20.0, 30.0, 25.0),# 7+ waves cleared (Wave 8+)
 	]
 
 
@@ -229,6 +231,9 @@ func _is_branch_available(branch_index: int) -> bool:
 	return not _pending_branches.has(branch_index)
 
 
+const ROLLED_TURRET_TIER_WEIGHT: float = 1.0
+
+
 func _roll_branch_upgrades() -> void:
 	_branch_upgrades.clear()
 	var total_branches: int = puzzle_grid.branches.size()
@@ -244,18 +249,29 @@ func _roll_branch_upgrades() -> void:
 		indices[i] = indices[j]
 		indices[j] = tmp
 
+	var odds: TierOddsEntry = get_current_tier_odds()
+	var weights: Array[float] = odds.get_weights().duplicate() if odds != null else [100.0, 0.0, 0.0, 0.0, 0.0]
+	var rolled_turret_ids: Dictionary = {}
+
 	var active_count: int = mini(get_current_active_branch_count(), total_branches)
 	for k: int in range(active_count):
-		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds()
+		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds(weights, rolled_turret_ids)
 		if pick != null:
 			_branch_upgrades[indices[k]] = pick.clone_item()
+			if pick is TurretData:
+				var turret_pick: TurretData = pick as TurretData
+				rolled_turret_ids[turret_pick.get_turret_id()] = true
+				var tier_slot: int = clampi(pick.tier, 1, 5) - 1
+				weights[tier_slot] = minf(weights[tier_slot], ROLLED_TURRET_TIER_WEIGHT)
 
 
-func _roll_upgrade_by_tier_odds() -> UpgradeItemData:
+func _roll_upgrade_by_tier_odds(weights: Array[float], excluded_turret_ids: Dictionary) -> UpgradeItemData:
 	var buckets: Dictionary = {}
 	var all_valid: Array[UpgradeItemData] = []
 	for item: UpgradeItemData in upgrade_pool:
 		if item == null:
+			continue
+		if item is TurretData and excluded_turret_ids.has((item as TurretData).get_turret_id()):
 			continue
 		all_valid.append(item)
 		var t: int = clampi(item.tier, 1, 5)
@@ -265,9 +281,6 @@ func _roll_upgrade_by_tier_odds() -> UpgradeItemData:
 
 	if all_valid.is_empty():
 		return null
-
-	var odds: TierOddsEntry = get_current_tier_odds()
-	var weights: Array[float] = odds.get_weights() if odds != null else [100.0, 0.0, 0.0, 0.0, 0.0]
 
 	var total_weight: float = 0.0
 	for tier_idx: int in range(1, 6):

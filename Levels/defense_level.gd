@@ -148,6 +148,7 @@ func _ready() -> void:
 		GameEvents.upgrades_delivered.connect(_on_upgrades_delivered)
 
 	if wave_manager != null:
+		GameEvents.set_defense_waves_completed(0)
 		wave_manager.spawn_requested.connect(_on_wave_spawn_requested)
 		wave_manager.wave_started.connect(_on_wave_started)
 		wave_manager.wave_cleared.connect(_on_wave_cleared)
@@ -403,6 +404,7 @@ func _on_wave_started(wave_number: int, zombie_count: int, zombie_max_health: in
 
 
 func _on_wave_cleared(wave_number: int) -> void:
+	GameEvents.set_defense_waves_completed(wave_number)
 	wave_cleared.emit(wave_number)
 
 

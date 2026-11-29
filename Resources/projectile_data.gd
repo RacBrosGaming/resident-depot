@@ -19,6 +19,9 @@ const MAX_BEAM_WIDTH: float = 96.0
 const MAX_PROJECTILE_SPEED: float = 1200.0
 const MAX_PIERCE_COUNT: int = 64
 const MAX_SPLASH_RADIUS: float = 256.0
+const MIN_SLOW_MULTIPLIER: float = 0.15
+const MAX_KNOCKBACK_DISTANCE: float = 64.0
+const MAX_STUN_DURATION: float = 5.0
 
 @export_group("Core")
 ## Whether this attack spawns detached flying projectiles, a continuous muzzle beam, or brief multi-target zap arcs.
@@ -105,7 +108,10 @@ func apply_level_scaling(
 	splash_radius_bonus: float,
 	splash_damage_bonus: int,
 	beam_length_bonus: float,
-	beam_width_bonus: float
+	beam_width_bonus: float,
+	slow_strength_bonus: float = 0.0,
+	knockback_bonus: float = 0.0,
+	stun_duration_bonus: float = 0.0
 ) -> void:
 	if damage > 0:
 		damage = maxi(1, roundi(float(damage * target_level) * damage_mult))
@@ -118,6 +124,12 @@ func apply_level_scaling(
 		splash_damage += splash_damage_bonus
 	beam_length = clampf(beam_length + beam_length_bonus, MIN_BEAM_LENGTH, MAX_BEAM_LENGTH)
 	beam_width = clampf(beam_width + beam_width_bonus, MIN_BEAM_WIDTH, MAX_BEAM_WIDTH)
+	if slow_duration > 0.0 and slow_strength_bonus > 0.0:
+		slow_multiplier = maxf(MIN_SLOW_MULTIPLIER, slow_multiplier - slow_strength_bonus)
+	if knockback_bonus > 0.0:
+		knockback_distance = minf(MAX_KNOCKBACK_DISTANCE, knockback_distance + knockback_bonus)
+	if stun_duration_bonus > 0.0:
+		stun_duration = minf(MAX_STUN_DURATION, stun_duration + stun_duration_bonus)
 
 
 ## Applies direct damage, status effects (DoT, slow, stun, knockback), and optional splash AoE to a struck zombie.

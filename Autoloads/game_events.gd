@@ -26,8 +26,23 @@ signal door_state_changed(channel: StringName, is_open: bool)
 ## Emitted whenever a synced door channel's health changes (damage, heal, max_health, or initial sync).
 signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)
 
+## Emitted whenever the defense side's completed wave count changes (0 at run start, incremented on each wave clear).
+signal defense_waves_completed_changed(waves_completed: int)
+
+## Current number of defense waves completed (-1 when DefenseLevel is not active, e.g. standalone PuzzleLevel).
+var defense_waves_completed: int = -1
+
 var _door_channel_holders: Dictionary = {}
 var _door_channel_health: Dictionary = {}
+
+
+## Updates and broadcasts the defense side's completed wave count (used by PuzzleLevel to gate upgrade tiers).
+func set_defense_waves_completed(waves_completed: int) -> void:
+	var clamped: int = maxi(-1, waves_completed)
+	if defense_waves_completed == clamped:
+		return
+	defense_waves_completed = clamped
+	defense_waves_completed_changed.emit(defense_waves_completed)
 
 
 ## Updates whether a door (identified by its instance_id) currently wants `channel` held open.

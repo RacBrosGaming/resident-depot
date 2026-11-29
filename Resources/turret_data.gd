@@ -58,7 +58,7 @@ const MAX_LEVEL: int = 5
 ## Sound effect played when firing (one-shot per projectile/zap, or looped while a BEAM turret fires).
 @export var fire_sfx: AudioStream
 ## Base playback volume in decibels for fire_sfx.
-@export_range(-40.0, 12.0, 0.5) var fire_sfx_volume_db: float = 0.0
+@export_range(-40.0, 12.0, 0.5) var fire_sfx_volume_db: float = -10.0
 ## Random pitch variation (+/-) applied to one-shot fire_sfx playback (0 = fixed pitch).
 @export_range(0.0, 0.5, 0.01) var fire_sfx_pitch_variation: float = 0.08
 ## Duration in seconds to fade out looping beam audio when a BEAM turret stops firing.
@@ -132,6 +132,9 @@ func build_for_level(target_level: int) -> TurretData:
 	var splash_damage_bonus: int = 0
 	var beam_length_bonus: float = 0.0
 	var beam_width_bonus: float = 0.0
+	var slow_strength_bonus: float = 0.0
+	var knockback_bonus: float = 0.0
+	var stun_duration_bonus: float = 0.0
 
 	var perk_count: int = mini(clamped_level - 1, level_upgrades.size())
 	for i: int in range(perk_count):
@@ -147,6 +150,9 @@ func build_for_level(target_level: int) -> TurretData:
 		splash_damage_bonus += perk.splash_damage_bonus
 		beam_length_bonus += perk.beam_length_bonus
 		beam_width_bonus += perk.beam_width_bonus
+		slow_strength_bonus += perk.slow_strength_bonus
+		knockback_bonus += perk.knockback_bonus
+		stun_duration_bonus += perk.stun_duration_bonus
 
 	scaled.fire_cooldown = maxf(0.08, fire_cooldown * cooldown_mult)
 	scaled.bullets_per_shot = mini(12, bullets_per_shot + extra_bullets)
@@ -160,7 +166,10 @@ func build_for_level(target_level: int) -> TurretData:
 			splash_radius_bonus,
 			splash_damage_bonus,
 			beam_length_bonus,
-			beam_width_bonus
+			beam_width_bonus,
+			slow_strength_bonus,
+			knockback_bonus,
+			stun_duration_bonus
 		)
 
 	return scaled

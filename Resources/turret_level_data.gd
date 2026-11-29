@@ -29,6 +29,14 @@ extends Resource
 ## Additional beam width in local pixels unlocked at this level (for BEAM delivery mode).
 @export_range(0.0, 64.0, 2.0) var beam_width_bonus: float = 0.0
 
+@export_group("Crowd Control Perks")
+## Additional movement slow strength unlocked at this level (subtracts from slow_multiplier, min 0.15).
+@export_range(0.0, 0.5, 0.05) var slow_strength_bonus: float = 0.0
+## Additional knockback push distance in pixels unlocked at this level.
+@export_range(0.0, 32.0, 0.5) var knockback_bonus: float = 0.0
+## Additional stun duration in seconds unlocked at this level.
+@export_range(0.0, 2.0, 0.05) var stun_duration_bonus: float = 0.0
+
 
 ## Creates a copy of this level perk entry.
 func clone_level_data() -> TurretLevelData:

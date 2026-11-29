@@ -18,22 +18,26 @@ frame = 2
 [sub_resource type="Resource" id="Resource_lv2"]
 script = ExtResource("4_level")
 fire_cooldown_multiplier = 0.9
-beam_length_bonus = 12.0
+beam_length_bonus = 10.0
+knockback_bonus = 0.75
 
 [sub_resource type="Resource" id="Resource_lv3"]
 script = ExtResource("4_level")
 damage_multiplier = 1.1
 beam_width_bonus = 6.0
+slow_strength_bonus = 0.05
 
 [sub_resource type="Resource" id="Resource_lv4"]
 script = ExtResource("4_level")
 fire_cooldown_multiplier = 0.9
 beam_length_bonus = 12.0
+knockback_bonus = 0.75
 
 [sub_resource type="Resource" id="Resource_lv5"]
 script = ExtResource("4_level")
-damage_multiplier = 1.25
+damage_multiplier = 1.2
 beam_width_bonus = 8.0
+slow_strength_bonus = 0.05
 
 [sub_resource type="Resource" id="Resource_top"]
 script = ExtResource("2_visual")
@@ -45,7 +49,7 @@ frame = 3
 [resource]
 script = ExtResource("6_turret")
 fire_cooldown = 0.35
-detection_range = 96.0
+detection_range = 112.0
 projectile_data = ExtResource("5_bullet")
 level_upgrades = Array[ExtResource("4_level")]([SubResource("Resource_lv2"), SubResource("Resource_lv3"), SubResource("Resource_lv4"), SubResource("Resource_lv5")])
 base_visuals = ExtResource("1_base")
@@ -54,7 +58,7 @@ muzzle_offset = Vector2(0, -24)
 fire_sfx = ExtResource("2_l6im6")
 item_name = "Pressure Washer Turret"
 short_tag = "WSH"
-tier = 2
+tier = 4
 accent_color = Color(0.25, 0.72, 1, 1)
 footprint_size = Vector2i(2, 2)
 ground_visuals = SubResource("Resource_ground")

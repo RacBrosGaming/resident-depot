@@ -81,11 +81,22 @@ func consume_cooldown() -> void:
 		_cooldown_remaining = turret_data.fire_cooldown
 
 
-## Applies a damage tick to an active TurretBeam if off cooldown. Returns true if a tick occurred.
-func try_tick_beam(beam: TurretBeam) -> bool:
-	if beam == null or not is_ready_to_fire():
+## Applies a single deduplicated damage/CC tick across one or more active TurretBeams if off cooldown.
+## Returns true if a tick occurred.
+func try_tick_beams(beams: Array[TurretBeam]) -> bool:
+	if beams.is_empty() or turret_data == null or turret_data.projectile_data == null or not is_ready_to_fire():
 		return false
-	beam.apply_tick_damage()
+	var hit_zombies: Array[Zombie] = []
+	for beam: TurretBeam in beams:
+		if beam == null or not is_instance_valid(beam):
+			continue
+		for zombie: Zombie in beam.collect_overlapping_zombies():
+			if not hit_zombies.has(zombie):
+				hit_zombies.append(zombie)
+	var tree: SceneTree = get_tree()
+	for zombie: Zombie in hit_zombies:
+		if is_instance_valid(zombie):
+			turret_data.projectile_data.apply_hit_to_zombie(zombie, zombie.get_target_position(), tree)
 	consume_cooldown()
 	return true
 

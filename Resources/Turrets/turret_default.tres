@@ -14,6 +14,25 @@ script = ExtResource("3_visual")
 texture = ExtResource("2_jpv25")
 hframes = 8
 
+[sub_resource type="Resource" id="Resource_lv2"]
+script = ExtResource("4_ihs6a")
+fire_cooldown_multiplier = 0.9
+
+[sub_resource type="Resource" id="Resource_lv3"]
+script = ExtResource("4_ihs6a")
+damage_multiplier = 0.8
+extra_bullets = 1
+
+[sub_resource type="Resource" id="Resource_lv4"]
+script = ExtResource("4_ihs6a")
+fire_cooldown_multiplier = 0.85
+projectile_speed_bonus = 40.0
+
+[sub_resource type="Resource" id="Resource_lv5"]
+script = ExtResource("4_ihs6a")
+damage_multiplier = 0.9
+extra_bullets = 1
+
 [sub_resource type="Resource" id="Resource_top"]
 script = ExtResource("3_visual")
 texture = ExtResource("1_0126h")
@@ -22,11 +41,15 @@ hframes = 5
 
 [resource]
 script = ExtResource("1_script")
-detection_range = 100.0
+fire_cooldown = 0.7
+detection_range = 108.0
+spread_angle_degrees = 10.0
 projectile_data = ExtResource("2_projectile")
+level_upgrades = Array[ExtResource("4_ihs6a")]([SubResource("Resource_lv2"), SubResource("Resource_lv3"), SubResource("Resource_lv4"), SubResource("Resource_lv5")])
 base_visuals = ExtResource("1_fduyd")
 top_visuals = SubResource("Resource_top")
 fire_sfx = ExtResource("2_fk0tg")
+fire_sfx_volume_db = 0.0
 item_name = "Basic Turret"
 short_tag = "TUR"
 accent_color = Color(0.55, 0.85, 1, 1)

@@ -15,6 +15,25 @@ texture = ExtResource("3_dhbyw")
 hframes = 8
 frame = 7
 
+[sub_resource type="Resource" id="Resource_lv2"]
+script = ExtResource("4_dhbyw")
+slow_strength_bonus = 0.05
+
+[sub_resource type="Resource" id="Resource_lv3"]
+script = ExtResource("4_dhbyw")
+extra_bullets = 1
+slow_strength_bonus = 0.1
+
+[sub_resource type="Resource" id="Resource_lv4"]
+script = ExtResource("4_dhbyw")
+fire_cooldown_multiplier = 0.85
+slow_strength_bonus = 0.05
+
+[sub_resource type="Resource" id="Resource_lv5"]
+script = ExtResource("4_dhbyw")
+extra_bullets = 1
+slow_strength_bonus = 0.1
+
 [sub_resource type="Resource" id="Resource_dhbyw"]
 script = ExtResource("1_vyslp")
 texture = ExtResource("6_qrv2t")
@@ -23,13 +42,16 @@ metadata/_custom_type_script = "uid://bamm3e0oerox6"
 
 [resource]
 script = ExtResource("5_xw6fh")
-fire_cooldown = 0.4
+fire_cooldown = 0.35
 detection_range = 64.0
+spread_angle_degrees = 24.0
 projectile_data = ExtResource("4_qrv2t")
+level_upgrades = Array[ExtResource("4_dhbyw")]([SubResource("Resource_lv2"), SubResource("Resource_lv3"), SubResource("Resource_lv4"), SubResource("Resource_lv5")])
 base_visuals = ExtResource("1_qrv2t")
 top_visuals = SubResource("Resource_dhbyw")
 fire_sfx = ExtResource("2_cvvut")
 item_name = "Vacuum Turret"
 short_tag = "VAC"
+tier = 2
 accent_color = Color(0.98076326, 1, 0.8389412, 1)
 ground_visuals = SubResource("Resource_ground")

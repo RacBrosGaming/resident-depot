@@ -13,6 +13,8 @@ animation_fps = 24.0
 
 [resource]
 script = ExtResource("1_jud3k")
-speed = 80.0
+damage = 3
+speed = 95.0
+max_lifetime = 3.0
 pierce_count = 2
 visuals = SubResource("Resource_visual")
