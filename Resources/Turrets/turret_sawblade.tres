@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="1_gg3f0"]
 [ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Turrets/turret_small_base.tres" id="1_iuef8"]
 [ext_resource type="Resource" uid="uid://bdicu3in35s7m" path="res://Resources/Bullets/bullet_sawblade.tres" id="2_gg3f0"]
+[ext_resource type="AudioStream" uid="uid://dfa1nvn2uli0i" path="res://Music/SFX/saw.wav" id="2_iyy3u"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_vhkp1"]
 [ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="3_iuef8"]
 [ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="4_2sdt3"]
@@ -27,6 +28,7 @@ detection_range = 100.0
 projectile_data = ExtResource("2_gg3f0")
 base_visuals = ExtResource("1_iuef8")
 top_visuals = SubResource("Resource_top")
+fire_sfx = ExtResource("2_iyy3u")
 item_name = "Saw Blade Turret"
 short_tag = "SAW"
 accent_color = Color(0.55, 0.85, 1, 1)

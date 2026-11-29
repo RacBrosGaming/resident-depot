@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://bxikhlrrsarf"]
 
+[ext_resource type="AudioStream" uid="uid://dglu84tovoejx" path="res://Music/SFX/zap.wav" id="1_ium7m"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="1_visual"]
 [ext_resource type="Texture2D" uid="uid://cl33aapfwova0" path="res://Art/Turrets/turrets_crate_large.png" id="2_crate"]
 [ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="3_level"]
@@ -49,6 +50,7 @@ level_upgrades = Array[ExtResource("3_level")]([SubResource("Resource_lv2"), Sub
 top_visuals = SubResource("Resource_top")
 muzzle_offset = Vector2(0, 0)
 rotate_top = false
+fire_sfx = ExtResource("1_ium7m")
 item_name = "Bug Zapper Turret"
 short_tag = "ZAP"
 tier = 3

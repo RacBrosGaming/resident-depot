@@ -31,6 +31,7 @@ const MAX_VISUAL_UPGRADES: int = 4
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var health_component: HealthComponent = $HealthComponent
 @onready var hurt_audio_player: AudioStreamPlayer2D = $HurtAudioPlayer
+@onready var walk_audio_player: AudioStreamPlayer2D = $WalkAudioPlayer
 
 ## Last non-zero movement direction (snapped to cardinal axis for sprite facing).
 var facing_direction: Vector2 = Vector2.DOWN
@@ -38,6 +39,7 @@ var facing_direction: Vector2 = Vector2.DOWN
 var carried_upgrade_count: int = 0
 
 var _movement_enabled: bool = true
+var _is_walking: bool = false
 var _hit_tween: Tween = null
 var _hurt_sound_index: int = 0
 
@@ -51,6 +53,8 @@ func _ready() -> void:
 			health_component.health_changed.connect(_on_health_changed)
 		if not health_component.depleted.is_connected(_on_health_depleted):
 			health_component.depleted.connect(_on_health_depleted)
+	if walk_audio_player != null and not walk_audio_player.finished.is_connected(_on_walk_audio_finished):
+		walk_audio_player.finished.connect(_on_walk_audio_finished)
 	_update_animation(false)
 
 
@@ -58,6 +62,7 @@ func _physics_process(_delta: float) -> void:
 	if not _movement_enabled:
 		velocity = Vector2.ZERO
 		_update_animation(false)
+		_update_walk_audio(false)
 		return
 
 	var input_dir: Vector2 = Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
@@ -68,6 +73,7 @@ func _physics_process(_delta: float) -> void:
 	if moving:
 		facing_direction = input_dir.normalized()
 	_update_animation(moving)
+	_update_walk_audio(moving)
 
 
 ## Enables or disables player movement (e.g. during game over).
@@ -76,6 +82,7 @@ func set_movement_enabled(enabled: bool) -> void:
 	if not _movement_enabled:
 		velocity = Vector2.ZERO
 		_update_animation(false)
+		_update_walk_audio(false)
 
 
 ## Updates the number of carried upgrades displayed on the cart (0..4) and refreshes the sprite animation.
@@ -149,6 +156,23 @@ func reset_to_position(world_pos: Vector2) -> void:
 	carried_upgrade_count = 0
 	position = world_pos
 	_update_animation(false)
+	_update_walk_audio(false)
+
+
+func _update_walk_audio(moving: bool) -> void:
+	_is_walking = moving
+	if walk_audio_player == null or walk_audio_player.stream == null:
+		return
+	if moving:
+		if not walk_audio_player.playing:
+			walk_audio_player.play()
+	elif walk_audio_player.playing:
+		walk_audio_player.stop()
+
+
+func _on_walk_audio_finished() -> void:
+	if _is_walking and _movement_enabled and walk_audio_player != null and walk_audio_player.stream != null:
+		walk_audio_player.play()
 
 
 func _update_animation(moving: bool) -> void:

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://w0pm1smw05aq" path="res://Entities/Defense/defense_door.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cfjtpvj6atgmu" path="res://Art/door.png" id="2_door_tex"]
+[ext_resource type="AudioStream" uid="uid://cb4d5u7qyfn3o" path="res://Music/SFX/glass_door.wav" id="3_glass_door"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mskt3"]
 atlas = ExtResource("2_door_tex")
@@ -51,3 +52,7 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ZombieDetector" unique_id=1263835292]
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_detector")
+
+[node name="AudioStreamPlayer2D" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3_glass_door")
+bus = &"SFX"

@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="1_0126h"]
 [ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Turrets/turret_small_base.tres" id="1_fduyd"]
 [ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://ruxlcuvjvrsu" path="res://Music/SFX/nail.wav" id="2_fk0tg"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_jpv25"]
 [ext_resource type="Resource" uid="uid://dyykrph0sv2d5" path="res://Resources/Bullets/bullet_default.tres" id="2_projectile"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
@@ -25,6 +26,7 @@ detection_range = 100.0
 projectile_data = ExtResource("2_projectile")
 base_visuals = ExtResource("1_fduyd")
 top_visuals = SubResource("Resource_top")
+fire_sfx = ExtResource("2_fk0tg")
 item_name = "Basic Turret"
 short_tag = "TUR"
 accent_color = Color(0.55, 0.85, 1, 1)

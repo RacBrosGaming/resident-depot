@@ -13,6 +13,7 @@ extends Node2D
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var zombie_detector: Area2D = $ZombieDetector
+@onready var audio_player: AudioStreamPlayer2D = get_node_or_null(^"AudioStreamPlayer2D") as AudioStreamPlayer2D
 
 var _is_open: bool = false
 var _local_hold: bool = false
@@ -94,6 +95,7 @@ func _apply_open_animation() -> void:
 		return
 
 	_is_open = true
+	_play_open_sound()
 	if sprite == null or sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(open_animation):
 		return
 
@@ -113,6 +115,7 @@ func _apply_close_animation() -> void:
 		return
 
 	_is_open = false
+	_play_close_sound()
 	if sprite == null or sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(open_animation):
 		return
 
@@ -126,6 +129,20 @@ func _apply_close_animation() -> void:
 		sprite.set_frame_and_progress(cur_frame, cur_progress)
 	else:
 		sprite.play_backwards(open_animation)
+
+
+func _play_open_sound() -> void:
+	_play_door_sound()
+
+
+func _play_close_sound() -> void:
+	_play_door_sound()
+
+
+func _play_door_sound() -> void:
+	if Engine.is_editor_hint() or audio_player == null or audio_player.stream == null:
+		return
+	audio_player.play()
 
 
 func _on_synced_door_state_changed(channel: StringName, should_open: bool) -> void:

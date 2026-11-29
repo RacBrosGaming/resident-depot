@@ -13,6 +13,14 @@ signal door_repaired()
 ## Name of the SpriteFrames animation played when the door is destroyed.
 @export var death_animation: StringName = &"death"
 
+@export_group("Audio")
+## Sound effect played when a zombie damages the intact door.
+@export var damage_sound: AudioStream = preload("res://Music/SFX/zombie_door.wav")
+## Sound effect played when the puzzle player opens the door.
+@export var open_sound: AudioStream = preload("res://Music/SFX/metal_door.wav")
+## Sound effect played when zombies break the door (0 HP).
+@export var break_sound: AudioStream = preload("res://Music/SFX/door_break.wav")
+
 const DAMAGE_FLASH_COLOR: Color = Color(1.5, 0.45, 0.45, 1.0)
 const REPAIR_FLASH_COLOR: Color = Color(0.55, 1.4, 0.75, 1.0)
 const PIP_Y_OFFSET: float = -20.0
@@ -65,6 +73,10 @@ func take_damage(amount: int = 1) -> void:
 	if amount <= 0 or _is_destroyed or health_component == null:
 		return
 	health_component.take_damage(amount)
+	if health_component.is_depleted():
+		_play_sfx(break_sound)
+	else:
+		_play_sfx(damage_sound)
 	_broadcast_or_apply_health(&"damage")
 
 
@@ -95,7 +107,10 @@ func apply_health_upgrade(upgrade: UpgradePlayerData) -> bool:
 func open() -> void:
 	if _is_destroyed:
 		return
+	var was_open: bool = _is_open
 	super()
+	if not was_open and _is_open:
+		_play_sfx(open_sound)
 
 
 func close() -> void:
@@ -114,6 +129,21 @@ func _apply_close_animation() -> void:
 	if _is_destroyed:
 		return
 	super()
+
+
+func _play_open_sound() -> void:
+	pass
+
+
+func _play_close_sound() -> void:
+	pass
+
+
+func _play_sfx(stream: AudioStream) -> void:
+	if Engine.is_editor_hint() or audio_player == null or stream == null:
+		return
+	audio_player.stream = stream
+	audio_player.play()
 
 
 func _is_zombie_area(area: Area2D) -> bool:
