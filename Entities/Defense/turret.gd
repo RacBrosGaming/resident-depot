@@ -18,6 +18,9 @@ const BREAK_REWARD_HEAL_COLOR: Color = Color(0.38, 0.95, 0.5, 1.0)
 const BREAK_REWARD_MAX_COLOR: Color = Color(1.0, 0.86, 0.28, 1.0)
 const BREAK_BORDER_TARGETED_COLOR: Color = Color(1.0, 0.24, 0.24, 1.0)
 const BREAK_BORDER_IDLE_COLOR: Color = Color(1.0, 0.52, 0.28, 0.8)
+const UPGRADE_BADGE_TEXT_COLOR: Color = Color(0.55, 0.95, 1.0, 1.0)
+const UPGRADE_BORDER_TARGETED_COLOR: Color = Color(0.45, 0.92, 1.0, 1.0)
+const UPGRADE_BORDER_IDLE_COLOR: Color = Color(0.35, 0.78, 0.92, 0.75)
 const BEAM_SCENE: PackedScene = preload("res://Entities/Defense/turret_beam.tscn")
 
 ## Active data resource defining this turret's stats, visuals, and projectile.
@@ -154,6 +157,25 @@ func set_break_overlay_visible(visible_state: bool, is_targeted: bool = false) -
 	if _base_break_stylebox is StyleBoxFlat:
 		var styled: StyleBoxFlat = _base_break_stylebox.duplicate() as StyleBoxFlat
 		styled.border_color = BREAK_BORDER_TARGETED_COLOR if is_targeted else BREAK_BORDER_IDLE_COLOR
+		break_reward_label.add_theme_stylebox_override(&"normal", styled)
+
+	break_ui_layer.visible = true
+
+
+## Shows or hides the Upgrade Mode badge (e.g. "LV1->2") on this turret while carrying a matching copy.
+func set_upgrade_overlay_visible(visible_state: bool, is_targeted: bool = false) -> void:
+	if break_ui_layer == null or break_reward_label == null:
+		return
+	if _is_preview or _is_broken or not visible_state or is_max_level():
+		break_ui_layer.visible = false
+		return
+
+	break_reward_label.text = "LV%d->%d" % [level, level + 1]
+	break_reward_label.add_theme_color_override(&"font_color", UPGRADE_BADGE_TEXT_COLOR)
+
+	if _base_break_stylebox is StyleBoxFlat:
+		var styled: StyleBoxFlat = _base_break_stylebox.duplicate() as StyleBoxFlat
+		styled.border_color = UPGRADE_BORDER_TARGETED_COLOR if is_targeted else UPGRADE_BORDER_IDLE_COLOR
 		break_reward_label.add_theme_stylebox_override(&"normal", styled)
 
 	break_ui_layer.visible = true

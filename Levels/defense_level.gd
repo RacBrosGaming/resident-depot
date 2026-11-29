@@ -84,8 +84,11 @@ const PREVIEW_UPGRADE_MODULATE: Color = Color(0.55, 0.9, 1.0, 0.65)
 const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 const BREAK_ALL_HIGHLIGHT_COLOR: Color = Color(1.0, 0.52, 0.28, 0.72)
 const BREAK_FOCUS_COLOR: Color = Color(1.0, 0.22, 0.22, 1.0)
+const UPGRADE_ALL_HIGHLIGHT_COLOR: Color = Color(0.35, 0.82, 0.95, 0.65)
+const UPGRADE_FOCUS_COLOR: Color = Color(0.45, 0.96, 1.0, 1.0)
 
 @onready var defense_grid: DefenseGrid = $DefenseGrid
+@onready var placement_overlay: PlacementOverlay = $PlacementOverlay
 @onready var world_entities: Node2D = $WorldEntities
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
 @onready var top_path: Path2D = $WorldEntities/Paths/TopPath
@@ -312,6 +315,7 @@ func _set_carried_item(item: UpgradeItemData) -> void:
 	carried_item = item
 	if defense_player != null:
 		defense_player.set_carried_item_display(carried_item)
+	_refresh_carried_item_overlay()
 	carried_item_changed.emit(carried_item)
 
 
@@ -558,6 +562,9 @@ func _update_placement_previews() -> void:
 		if defense_player.is_break_mode():
 			_set_focused_node(null)
 			_update_break_mode_highlights(true, null)
+		elif carried_item is TurretData:
+			_set_focused_node(null)
+			_update_upgrade_turret_highlights(carried_item as TurretData, null)
 		else:
 			_set_focused_node(null)
 		return
@@ -595,21 +602,23 @@ func _update_placement_previews() -> void:
 		if mode == "hidden":
 			_placement_preview.visible = false
 			_set_focused_node(null)
+			_update_upgrade_turret_highlights(t_data, null)
 			return
 		if t_data != null and t_data != _preview_turret_data:
 			_preview_turret_data = t_data
 			_placement_preview.apply_turret_data(t_data)
 		_placement_preview.scale = Vector2(scale_factor, scale_factor)
 		_placement_preview.global_position = eval["world_pos"]
+		_set_focused_node(null)
 		if mode == "upgrade":
 			_placement_preview.modulate = PREVIEW_UPGRADE_MODULATE
-			_set_focused_node(eval["existing"] as Turret, t_data.accent_color)
+			_update_upgrade_turret_highlights(t_data, eval["existing"] as Turret)
 		elif mode == "place":
 			_placement_preview.modulate = PREVIEW_VALID_MODULATE
-			_set_focused_node(null)
+			_update_upgrade_turret_highlights(t_data, null)
 		else:
 			_placement_preview.modulate = PREVIEW_BLOCKED_MODULATE
-			_set_focused_node(null)
+			_update_upgrade_turret_highlights(t_data, null)
 		_placement_preview.visible = true
 		return
 
@@ -856,6 +865,111 @@ func _find_target_trap_cell(world_pos: Vector2, placement_type: UpgradeTrapData.
 
 func _on_trap_broken(cell: Vector2i) -> void:
 	_placed_traps.erase(cell)
+	if carried_item is UpgradeTrapData:
+		_refresh_carried_item_overlay()
+
+
+func _refresh_carried_item_overlay() -> void:
+	if defense_grid == null:
+		return
+	if carried_item == null:
+		if placement_overlay != null:
+			placement_overlay.clear_highlights()
+		_clear_upgrade_turret_highlights()
+		return
+
+	if carried_item is TurretData:
+		var t_data: TurretData = carried_item as TurretData
+		if placement_overlay != null:
+			placement_overlay.z_index = 1
+			placement_overlay.set_highlighted_cells(_compute_valid_turret_cell_rects(t_data))
+		_update_upgrade_turret_highlights(t_data, null)
+		return
+
+	_clear_upgrade_turret_highlights()
+	if carried_item is UpgradeTrapData:
+		var trap_item: UpgradeTrapData = carried_item as UpgradeTrapData
+		if placement_overlay != null:
+			placement_overlay.z_index = 1 if trap_item.placement_type == UpgradeTrapData.PlacementType.ENTRANCE else -2
+			placement_overlay.set_highlighted_cells(_compute_valid_trap_cell_rects(trap_item.placement_type))
+		return
+
+	if placement_overlay != null:
+		placement_overlay.clear_highlights()
+
+
+func _compute_valid_turret_cell_rects(t_data: TurretData) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if defense_grid == null or t_data == null:
+		return rects
+
+	var valid_cells: Dictionary = {}
+	var fp: Vector2i = t_data.get_footprint_size()
+	var max_col: int = defense_grid.grid_columns - fp.x + 1
+	var max_row: int = defense_grid.grid_rows - fp.y + 1
+	for row: int in range(defense_grid.top_wall_rows, max_row):
+		for col: int in range(0, max_col):
+			var origin: Vector2i = Vector2i(col, row)
+			var check: Dictionary = _classify_turret_origin(origin, t_data)
+			if check["mode"] == "place":
+				for cell: Vector2i in check["cells"]:
+					valid_cells[cell] = true
+
+	var cell_sz: Vector2 = Vector2(float(defense_grid.cell_size), float(defense_grid.cell_size))
+	var half_sz: Vector2 = cell_sz * 0.5
+	for cell_key: Variant in valid_cells.keys():
+		var cell: Vector2i = cell_key as Vector2i
+		var center: Vector2 = defense_grid.cell_to_world(cell)
+		rects.append(Rect2(center - half_sz, cell_sz))
+	return rects
+
+
+func _compute_valid_trap_cell_rects(placement_type: UpgradeTrapData.PlacementType) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if defense_grid == null:
+		return rects
+
+	var cell_sz: Vector2 = Vector2(float(defense_grid.cell_size), float(defense_grid.cell_size))
+	var half_sz: Vector2 = cell_sz * 0.5
+	if placement_type == UpgradeTrapData.PlacementType.ENTRANCE:
+		for entry: Vector2i in defense_grid.entry_cells:
+			if _placed_traps.has(entry):
+				continue
+			var center: Vector2 = defense_grid.sunken_cell_to_world(entry)
+			rects.append(Rect2(center - half_sz, cell_sz))
+		return rects
+
+	for row: int in range(defense_grid.top_wall_rows, defense_grid.grid_rows):
+		for col: int in range(defense_grid.grid_columns):
+			var cell: Vector2i = Vector2i(col, row)
+			if not defense_grid.is_path_cell(cell) or defense_grid.is_entry_cell(cell) or _placed_traps.has(cell):
+				continue
+			var center: Vector2 = defense_grid.sunken_cell_to_world(cell)
+			rects.append(Rect2(center - half_sz, cell_sz))
+	return rects
+
+
+func _update_upgrade_turret_highlights(t_data: TurretData, targeted_turret: Turret = null) -> void:
+	for turret: Turret in _get_unique_placed_turrets():
+		if t_data != null and turret.can_merge_with(t_data):
+			var is_target: bool = (turret == targeted_turret)
+			FocusHighlightComponent.set_on_node(
+				turret,
+				true,
+				UPGRADE_FOCUS_COLOR if is_target else UPGRADE_ALL_HIGHLIGHT_COLOR
+			)
+			turret.set_upgrade_overlay_visible(true, is_target)
+		else:
+			FocusHighlightComponent.set_on_node(turret, false)
+			turret.set_upgrade_overlay_visible(false)
+
+
+func _clear_upgrade_turret_highlights() -> void:
+	if defense_player != null and defense_player.is_break_mode():
+		return
+	for turret: Turret in _get_unique_placed_turrets():
+		FocusHighlightComponent.set_on_node(turret, false)
+		turret.set_upgrade_overlay_visible(false)
 
 
 func _get_unique_placed_turrets() -> Array[Turret]:

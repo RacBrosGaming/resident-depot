@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://Components/world_ui.gd" id="14_2wmwm"]
 [ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="19_camera"]
 [ext_resource type="PackedScene" path="res://Entities/Defense/zombie_wave_manager.tscn" id="20_wave_manager"]
+[ext_resource type="Script" path="res://Entities/Defense/placement_overlay.gd" id="21_placement_overlay"]
 
 [sub_resource type="Curve2D" id="Curve2D_6vedg"]
 _data = {
@@ -57,6 +58,12 @@ y_sort_enabled = true
 curve = SubResource("Curve2D_4blyf")
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
+
+[node name="PlacementOverlay" type="Node2D" parent="."]
+visible = false
+z_index = -1
+z_as_relative = false
+script = ExtResource("21_placement_overlay")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
 y_sort_enabled = true
