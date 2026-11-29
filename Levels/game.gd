@@ -13,6 +13,10 @@ func _ready() -> void:
 	var cfg: GridConfig = GridConfig.get_shared()
 	if not cfg.changed.is_connected(_apply_layout_from_config):
 		cfg.changed.connect(_apply_layout_from_config)
+	if not Engine.is_editor_hint():
+		var vp: Viewport = get_viewport()
+		if vp != null and not vp.size_changed.is_connected(_apply_layout_from_config):
+			vp.size_changed.connect(_apply_layout_from_config)
 	_apply_layout_from_config()
 
 
@@ -21,13 +25,19 @@ func _apply_layout_from_config() -> void:
 		return
 
 	var cfg: GridConfig = GridConfig.get_shared()
-	var sep_px: int = cfg.get_separator_width_px()
+	var scale_factor: float = float(maxi(1, cfg.viewport_pixel_scale))
+	if not Engine.is_editor_hint():
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			scale_factor = cfg.compute_full_window_scale(vp.get_visible_rect().size)
+
+	var sep_px: int = int(round(float(cfg.separator_width_px) * scale_factor))
 	if center_separator != null:
 		center_separator.custom_minimum_size = Vector2(float(sep_px), 0.0)
 		center_separator.visible = sep_px > 0
 
-	# Keep SubViewports at full native resolution (stretch_shrink = 1) so UI/Labels can render
-	# at HD sharpness while each level's Camera2D zooms by GridConfig.viewport_pixel_scale.
+	# Keep SubViewports at full native resolution (stretch_shrink = 1) so UI/Labels render
+	# at 1:1 physical pixels while each level's Camera2D scales to fit the viewport.
 	if left_viewport_container != null:
 		left_viewport_container.stretch_shrink = 1
 	if right_viewport_container != null:

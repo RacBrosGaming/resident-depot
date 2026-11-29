@@ -92,6 +92,36 @@ func get_half_viewport_size() -> Vector2i:
 	return Vector2i(logical_width, logical_height)
 
 
+## Returns the total logical pixel-art canvas dimensions across both halves plus the center separator (e.g. 640x360).
+func get_logical_full_size() -> Vector2i:
+	var half: Vector2i = get_half_viewport_size()
+	return Vector2i(half.x * 2 + separator_width_px, half.y)
+
+
+## Computes the fit-to-viewport Camera2D zoom for one half-screen, snapping to exact integers on standard 16:9 resolutions.
+func compute_fit_zoom(viewport_size: Vector2) -> float:
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return float(maxi(1, viewport_pixel_scale))
+	var half: Vector2i = get_half_viewport_size()
+	var fit: float = minf(viewport_size.x / float(maxi(1, half.x)), viewport_size.y / float(maxi(1, half.y)))
+	var nearest_int: float = roundf(fit)
+	if nearest_int >= 1.0 and absf(fit - nearest_int) <= 0.005:
+		return nearest_int
+	return maxf(0.5, fit)
+
+
+## Computes the fit-to-window scale factor for the full split-screen canvas (e.g. 2.0 at 720p, 3.0 at 1080p, 4.0 at 1440p).
+func compute_full_window_scale(window_size: Vector2) -> float:
+	if window_size.x <= 0.0 or window_size.y <= 0.0:
+		return float(maxi(1, viewport_pixel_scale))
+	var full: Vector2i = get_logical_full_size()
+	var fit: float = minf(window_size.x / float(maxi(1, full.x)), window_size.y / float(maxi(1, full.y)))
+	var nearest_int: float = roundf(fit)
+	if nearest_int >= 1.0 and absf(fit - nearest_int) <= 0.005:
+		return nearest_int
+	return maxf(0.5, fit)
+
+
 ## Returns the uniform entity scale multiplier mapping art_tile_size sprites onto active_cell_size.
 func get_entity_scale_factor(active_cell_size: int = -1) -> float:
 	var target_cell: int = active_cell_size if active_cell_size > 0 else cell_size

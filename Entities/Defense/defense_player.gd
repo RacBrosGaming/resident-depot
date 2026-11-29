@@ -38,7 +38,7 @@ const JUMP_COOLDOWN_DURATION: float = 0.08
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
 @onready var health_component: HealthComponent = $HealthComponent
-@onready var carried_tag_label: Label = $CarriedTagLabel
+@onready var carried_tag_label: Label = $UILayer/CarriedTagLabel
 
 ## Last non-zero normalized facing direction (used for path-trap targeting and future melee attacks).
 var facing_direction: Vector2 = Vector2.DOWN
@@ -345,26 +345,31 @@ func _format_consumable_text(upgrade: UpgradePlayerData) -> String:
 
 
 func _spawn_floating_text(text: String, color: Color) -> void:
-	var ui_scale: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
+	var ui_layer: WorldCanvasLayer = WorldCanvasLayer.new()
+	ui_layer.layer = 20
+
+	var ui_ref_scale: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
 	var label: Label = Label.new()
 	label.text = text
 	label.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.scale = Vector2(1.0 / ui_scale, 1.0 / ui_scale)
-	label.custom_minimum_size = Vector2(72.0 * ui_scale, 16.0 * ui_scale)
-	label.position = Vector2(-36.0, -58.0)
-	label.z_index = 20
-	label.add_theme_font_size_override(&"font_size", int(round(10.0 * ui_scale)))
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	label.grow_vertical = Control.GROW_DIRECTION_BOTH
+	label.offset_left = -80.0
+	label.offset_top = -58.0 * ui_ref_scale - 12.0
+	label.offset_right = 80.0
+	label.offset_bottom = -58.0 * ui_ref_scale + 12.0
+	label.add_theme_font_size_override(&"font_size", 18)
 	label.add_theme_color_override(&"font_color", color)
-	label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.06, 0.09, 0.95))
-	label.add_theme_constant_override(&"outline_size", int(round(2.0 * ui_scale)))
-	add_child(label)
+	ui_layer.add_child(label)
+	add_child(ui_layer)
 
 	var tween: Tween = create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(label, "position:y", label.position.y - 22.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "position:y", label.position.y - 22.0 * ui_ref_scale, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate:a", 0.0, 0.45).set_delay(0.4)
-	tween.chain().tween_callback(label.queue_free)
+	tween.chain().tween_callback(ui_layer.queue_free)
 
 
 func _apply_carried_tag_label() -> void:

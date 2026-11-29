@@ -93,7 +93,6 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var turrets_container: Node2D = $PlatformEntities/Turrets
 @onready var projectiles_container: Node2D = $Projectiles
 @onready var spawn_timer: Timer = $SpawnTimer
-@onready var camera: Camera2D = $Camera2D
 
 ## Single-item inventory slot currently carried by the defense player (null when hands are empty).
 var carried_item: UpgradeItemData = null
@@ -130,11 +129,6 @@ func _ready() -> void:
 				zone.upgrade_spawned.connect(_on_zone_upgrade_spawned)
 	if not defense_grid.grid_regenerated.is_connected(_sync_paths_from_grid):
 		defense_grid.grid_regenerated.connect(_sync_paths_from_grid)
-
-	var cfg: GridConfig = GridConfig.get_shared()
-	if not cfg.changed.is_connected(_sync_camera_zoom):
-		cfg.changed.connect(_sync_camera_zoom)
-	_sync_camera_zoom()
 
 	_ensure_debug_overlay()
 	_sync_paths_from_grid()
@@ -318,13 +312,6 @@ func _ensure_debug_overlay() -> void:
 func _update_debug_overlay() -> void:
 	if _debug_overlay != null and is_instance_valid(_debug_overlay):
 		_debug_overlay.queue_redraw()
-
-
-func _sync_camera_zoom() -> void:
-	if camera == null:
-		return
-	var zoom_val: float = float(maxi(1, GridConfig.get_shared().viewport_pixel_scale))
-	camera.zoom = Vector2(zoom_val, zoom_val)
 
 
 func _sync_paths_from_grid() -> void:

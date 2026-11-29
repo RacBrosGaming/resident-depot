@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://Entities/Puzzle/upgrade_box.tscn" id="4_box"]
 [ext_resource type="Texture2D" uid="uid://b3f5xh8ksyc85" path="res://Art/window.png" id="5_oxxbc"]
 [ext_resource type="Texture2D" uid="uid://dcl75y00clwxg" path="res://Art/sign.png" id="6_lo1as"]
+[ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="7_camera"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1axu8"]
 atlas = ExtResource("5_oxxbc")
@@ -155,6 +156,4 @@ frame_progress = 0.41212615
 position = Vector2(240, 36)
 texture = ExtResource("6_lo1as")
 
-[node name="Camera2D" type="Camera2D" parent="."]
-anchor_mode = 0
-zoom = Vector2(3, 3)
+[node name="PixelCamera" parent="." instance=ExtResource("7_camera")]

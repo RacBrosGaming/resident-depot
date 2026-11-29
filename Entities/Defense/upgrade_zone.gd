@@ -16,16 +16,9 @@ signal upgrade_evicted(cell: Vector2i, item: UpgradeItemData)
 	set(value):
 		zone_size = Vector2i(maxi(1, value.x), maxi(1, value.y))
 		if is_node_ready():
-			_sync_zone_visuals()
 			if Engine.is_editor_hint():
 				_refresh_editor_preview()
 
-## Header label text identifying this zone (e.g. "PLACEABLES" or "UPGRADES").
-@export var zone_label: String = "UPGRADES":
-	set(value):
-		zone_label = value
-		if is_node_ready():
-			_sync_zone_visuals()
 
 ## Scene instantiated for each delivered upgrade pickup crate.
 @export var pickup_scene: PackedScene = preload("res://Entities/upgrade_pickup.tscn"):
@@ -42,7 +35,6 @@ signal upgrade_evicted(cell: Vector2i, item: UpgradeItemData)
 			_refresh_editor_preview()
 
 @onready var zone_sprite: Sprite2D = $ZoneSprite
-@onready var label_node: Label = $ZoneLabel
 @onready var pickups_container: Node2D = $Pickups
 
 var _defense_grid: DefenseGrid = null
@@ -54,7 +46,6 @@ var _editor_previews: Array[UpgradePickup] = []
 
 
 func _ready() -> void:
-	_sync_zone_visuals()
 	if Engine.is_editor_hint():
 		_refresh_editor_preview()
 
@@ -63,7 +54,6 @@ func _ready() -> void:
 func configure(grid: DefenseGrid, entity_scale: float = 1.0) -> void:
 	_defense_grid = grid
 	_entity_scale = entity_scale
-	_sync_zone_visuals()
 	if Engine.is_editor_hint():
 		_refresh_editor_preview()
 
@@ -258,17 +248,6 @@ func _collect_pickups(node: Node, out_pickups: Array[UpgradePickup]) -> void:
 			out_pickups.append(child as UpgradePickup)
 		else:
 			_collect_pickups(child, out_pickups)
-
-
-func _sync_zone_visuals() -> void:
-	var cell_px: float = float(_defense_grid.cell_size) if _defense_grid != null else float(GridConfig.get_shared().cell_size)
-	var zone_px: Vector2 = Vector2(float(zone_size.x) * cell_px, float(zone_size.y) * cell_px)
-
-	if label_node != null:
-		label_node.text = zone_label
-		var inv_scale: float = 1.0 / maxf(0.01, label_node.scale.x)
-		label_node.offset_left = 0.0
-		label_node.offset_right = zone_px.x * inv_scale
 
 
 func _clear_editor_previews() -> void:

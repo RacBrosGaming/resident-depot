@@ -8,16 +8,21 @@
 [ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/employee_walk_left.png" id="6_8k344"]
 [ext_resource type="Texture2D" uid="uid://c6algrchm56l" path="res://Art/employee_walk_up.png" id="7_l006b"]
 [ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="8_health"]
+[ext_resource type="Script" path="res://Components/world_canvas_layer.gd" id="9_world_canvas"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
 radius = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_carried_tag"]
-bg_color = Color(0.08, 0.1, 0.14, 0.9)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.08, 0.1, 0.14, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
 border_color = Color(0.85, 0.9, 1, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
@@ -246,17 +251,21 @@ autoplay = "idle_down"
 [node name="HealthComponent" parent="." unique_id=1844291042 instance=ExtResource("8_health")]
 max_health = 5
 
-[node name="CarriedTagLabel" type="Label" parent="."]
+[node name="UILayer" type="CanvasLayer" parent="."]
+layer = 12
+script = ExtResource("9_world_canvas")
+
+[node name="CarriedTagLabel" type="Label" parent="UILayer"]
 texture_filter = 2
-offset_left = -13.0
-offset_top = -56.0
-offset_right = 65.0
-offset_bottom = -20.0
-scale = Vector2(0.333333, 0.333333)
-theme_override_font_sizes/font_size = 20
+offset_left = -28.0
+offset_top = -162.0
+offset_right = 28.0
+offset_bottom = -138.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_carried_tag")
 text = "UPG"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
 uppercase = true

@@ -19,7 +19,7 @@ var grid_cell: Vector2i = Vector2i(-1, -1)
 			_apply_visuals()
 
 @onready var sprite: Sprite2D = $Sprite2D
-@onready var tag_label: Label = $TagLabel
+@onready var tag_label: Label = $UILayer/TagLabel
 @onready var focus_highlight: FocusHighlightComponent = $FocusHighlightComponent
 
 var _elapsed_time: float = 0.0
@@ -112,7 +112,7 @@ func _apply_tag_label() -> void:
 	if _base_tag_stylebox is StyleBoxFlat:
 		var tinted_style: StyleBoxFlat = _base_tag_stylebox.duplicate() as StyleBoxFlat
 		tinted_style.border_color = upgrade_data.accent_color
-		tinted_style.border_color.a = 0.5
+		tinted_style.border_color.a = 0.55
 		tag_label.add_theme_stylebox_override(&"normal", tinted_style)
 
 

@@ -2,16 +2,25 @@
 
 [ext_resource type="Script" uid="uid://i7myq5q8n4wx" path="res://Entities/upgrade_pickup.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_dvuxa"]
-[ext_resource type="PackedScene" path="res://Components/focus_highlight_component.tscn" id="3_focus"]
+[ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="3_focus"]
+[ext_resource type="Script" uid="uid://rjjg5ukabxxp" path="res://Components/world_canvas_layer.gd" id="4_world_canvas"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
-bg_color = Color(0.05490196, 0.047058824, 0.047058824, 0.7058824)
-border_color = Color(0.85, 0.9, 1, 1)
+content_margin_left = 4.0
+content_margin_top = 1.0
+content_margin_right = 4.0
+content_margin_bottom = 1.0
+bg_color = Color(0.05490196, 0.047058824, 0.047058824, 0.8627451)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.9, 1, 0.55)
 
 [node name="UpgradePickup" type="Node2D" unique_id=1998381683]
 script = ExtResource("1_script")
 
-[node name="FocusHighlightComponent" parent="." instance=ExtResource("3_focus")]
+[node name="FocusHighlightComponent" parent="." unique_id=1600573207 instance=ExtResource("3_focus")]
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1687216591]
 position = Vector2(0, -1)
@@ -19,17 +28,23 @@ texture = ExtResource("2_dvuxa")
 hframes = 8
 frame = 2
 
-[node name="TagLabel" type="Label" parent="." unique_id=2075302981]
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=607254959]
+process_priority = 100
+layer = 10
+scale = Vector2(0.33333334, 0.33333334)
+transform = Transform2D(0.33333334, 0, 0, 0.33333334, 0, 0)
+follow_viewport_enabled = true
+script = ExtResource("4_world_canvas")
+
+[node name="TagLabel" type="Label" parent="UILayer" unique_id=2075302981]
 texture_filter = 2
-offset_left = -10.999999
-offset_top = 4.9999995
-offset_right = 55.0
-offset_bottom = 23.0
-scale = Vector2(0.333333, 0.333333)
-theme_override_font_sizes/font_size = 13
+offset_left = -32.999992
+offset_top = 15.0
+offset_right = 33.000008
+offset_bottom = 33.0
+theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_tag")
 text = "UPG"
 horizontal_alignment = 1
 vertical_alignment = 1
-clip_text = true
 uppercase = true
