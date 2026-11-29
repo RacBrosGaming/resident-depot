@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://jp38da8or0lc" path="res://Levels/puzzle_level.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://boi0um27upc0k" path="res://Entities/Puzzle/puzzle_grid.tscn" id="2_grid"]
-[ext_resource type="PackedScene" path="res://Entities/Puzzle/puzzle_player.tscn" id="3_player"]
+[ext_resource type="PackedScene" uid="uid://qwffswvv0q2u" path="res://Entities/Puzzle/puzzle_player.tscn" id="3_player"]
 [ext_resource type="Texture2D" uid="uid://b3f5xh8ksyc85" path="res://Art/window.png" id="5_oxxbc"]
 [ext_resource type="Texture2D" uid="uid://dcl75y00clwxg" path="res://Art/sign.png" id="6_lo1as"]
 [ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="7_camera"]
@@ -135,12 +135,6 @@ color = Color(0.23137255, 0.3019608, 0.41960785, 1)
 
 [node name="PuzzleGrid" parent="." unique_id=2040477256 instance=ExtResource("2_grid")]
 
-[node name="Entities" type="Node2D" parent="." unique_id=24679010]
-y_sort_enabled = true
-
-[node name="PuzzlePlayer" parent="Entities" unique_id=1328054681 instance=ExtResource("3_player")]
-position = Vector2(154, 324)
-
 [node name="Window" type="AnimatedSprite2D" parent="." unique_id=1708916526]
 position = Vector2(72, 36)
 sprite_frames = SubResource("SpriteFrames_rudey")
@@ -152,4 +146,10 @@ frame_progress = 0.41212615
 position = Vector2(240, 36)
 texture = ExtResource("6_lo1as")
 
-[node name="PixelCamera" parent="." instance=ExtResource("7_camera")]
+[node name="Entities" type="Node2D" parent="." unique_id=24679010]
+y_sort_enabled = true
+
+[node name="PuzzlePlayer" parent="Entities" unique_id=1328054681 instance=ExtResource("3_player")]
+position = Vector2(154, 324)
+
+[node name="PixelCamera" parent="." unique_id=1431813982 instance=ExtResource("7_camera")]
