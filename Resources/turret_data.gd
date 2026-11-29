@@ -56,6 +56,16 @@ const MAX_LEVEL: int = 5
 		rotate_top = value
 		emit_changed()
 
+@export_group("Audio")
+## Sound effect played when firing (one-shot per projectile/zap, or looped while a BEAM turret fires).
+@export var fire_sfx: AudioStream
+## Base playback volume in decibels for fire_sfx.
+@export_range(-40.0, 12.0, 0.5) var fire_sfx_volume_db: float = 0.0
+## Random pitch variation (+/-) applied to one-shot fire_sfx playback (0 = fixed pitch).
+@export_range(0.0, 0.5, 0.01) var fire_sfx_pitch_variation: float = 0.08
+## Duration in seconds to fade out looping beam audio when a BEAM turret stops firing.
+@export_range(0.0, 2.0, 0.05) var beam_fade_out_duration: float = 0.25
+
 ## Runtime level of this turret instance (1..MAX_LEVEL).
 var level: int = MIN_LEVEL
 ## Stable runtime identifier preserved across clones to match identical turret types for merging.

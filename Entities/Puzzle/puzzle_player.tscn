@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://di7f0saidx0xs" path="res://Art/Player/storage_dude_walk_up_2.png" id="16_up_2"]
 [ext_resource type="Texture2D" uid="uid://b5vf3i6veows7" path="res://Art/Player/storage_dude_walk_up_3.png" id="17_up_3"]
 [ext_resource type="Texture2D" uid="uid://hx8hcjncwhgw" path="res://Art/Player/storage_dude_walk_up_4.png" id="18_up_4"]
+[ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="19_health"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
 radius = 8.0
@@ -910,3 +911,8 @@ monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=621081093]
 shape = SubResource("RectangleShape2D_hitbox")
+
+[node name="HealthComponent" parent="." unique_id=1871067774 instance=ExtResource("19_health")]
+
+[node name="HurtAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=649709878]
+bus = &"SFX"

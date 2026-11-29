@@ -1,8 +1,14 @@
 class_name PuzzlePlayer
 extends CharacterBody2D
 ## Combined puzzle-side player and upgrade cart entity.
-## Moves freely along 2-wide aisles via CharacterBody2D (8-way normalized input while held)
-## and switches cart animations based on carried upgrade count (0..4).
+## Moves freely along 2-wide aisles via CharacterBody2D (8-way normalized input while held),
+## tracks health via HealthComponent, plays sequential hurt SFX on hit, and switches cart
+## animations based on carried upgrade count (0..4).
+
+## Emitted whenever the player's health changes.
+signal health_changed(current_health: int, max_health: int)
+## Emitted when the player's health reaches zero.
+signal died()
 
 const ACTION_UP: StringName = &"puzzle_up"
 const ACTION_DOWN: StringName = &"puzzle_down"
@@ -14,7 +20,17 @@ const MAX_VISUAL_UPGRADES: int = 4
 ## Top-down walking speed in pixels per second (diagonals are normalized).
 @export_range(20.0, 250.0, 5.0) var move_speed: float = 95.0
 
+@export_group("Audio")
+## Hurt sound effects played sequentially (1 -> 2 -> 3) each time the player is hit.
+@export var hurt_sounds: Array[AudioStream] = [
+	preload("res://Music/SFX/storage_dude_hurt_1.wav"),
+	preload("res://Music/SFX/storage_dude_hurt_2.wav"),
+	preload("res://Music/SFX/storage_dude_hurt_3.wav"),
+]
+
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var health_component: HealthComponent = $HealthComponent
+@onready var hurt_audio_player: AudioStreamPlayer2D = $HurtAudioPlayer
 
 ## Last non-zero movement direction (snapped to cardinal axis for sprite facing).
 var facing_direction: Vector2 = Vector2.DOWN
@@ -23,10 +39,18 @@ var carried_upgrade_count: int = 0
 
 var _movement_enabled: bool = true
 var _hit_tween: Tween = null
+var _hurt_sound_index: int = 0
 
 
 func _ready() -> void:
 	motion_mode = MOTION_MODE_FLOATING
+	if health_component != null:
+		if not health_component.damaged.is_connected(_on_health_damaged):
+			health_component.damaged.connect(_on_health_damaged)
+		if not health_component.health_changed.is_connected(_on_health_changed):
+			health_component.health_changed.connect(_on_health_changed)
+		if not health_component.depleted.is_connected(_on_health_depleted):
+			health_component.depleted.connect(_on_health_depleted)
 	_update_animation(false)
 
 
@@ -63,6 +87,26 @@ func set_carried_upgrade_count(count: int) -> void:
 	_update_animation(velocity.length_squared() > 0.001)
 
 
+## Applies damage to the player via HealthComponent, triggering hit feedback, sequential hurt SFX,
+## and emitting `died` when health reaches zero.
+func take_damage(amount: int = 1) -> void:
+	if health_component == null or health_component.is_depleted():
+		return
+	health_component.take_damage(amount)
+
+
+## Restores health back to max_health and resets the hurt SFX sequence back to sound 1.
+func reset_health() -> void:
+	_hurt_sound_index = 0
+	if health_component != null:
+		health_component.reset_health()
+
+
+## Returns the player's current remaining health.
+func get_current_health() -> int:
+	return health_component.current_health if health_component != null else 0
+
+
 ## Plays a brief red flash when a PuzzleZombie hits the player.
 func play_hit_feedback() -> void:
 	if _hit_tween != null and _hit_tween.is_valid():
@@ -70,6 +114,30 @@ func play_hit_feedback() -> void:
 	sprite.modulate = Color(1.0, 0.35, 0.35, 1.0)
 	_hit_tween = create_tween()
 	_hit_tween.tween_property(sprite, ^"modulate", Color.WHITE, 0.2)
+
+
+func _play_next_hurt_sound() -> void:
+	if hurt_audio_player == null or hurt_sounds.is_empty():
+		return
+	var stream: AudioStream = hurt_sounds[_hurt_sound_index]
+	_hurt_sound_index = (_hurt_sound_index + 1) % hurt_sounds.size()
+	if stream != null:
+		hurt_audio_player.stream = stream
+		hurt_audio_player.play()
+
+
+func _on_health_damaged(_amount: int, _remaining_health: int) -> void:
+	play_hit_feedback()
+	_play_next_hurt_sound()
+
+
+func _on_health_changed(current_health: int, max_health: int) -> void:
+	health_changed.emit(current_health, max_health)
+
+
+func _on_health_depleted() -> void:
+	set_movement_enabled(false)
+	died.emit()
 
 
 ## Clears velocity, resets carried cart visuals, and snaps to the specified world position.

@@ -29,3 +29,7 @@ position = Vector2(0, -12)
 [node name="TurretBeam" parent="TopSprite/Muzzle" instance=ExtResource("5_beam")]
 
 [node name="TurretAttackComponent" parent="." unique_id=119937588 instance=ExtResource("3_ssp4v")]
+
+[node name="FireAudioPlayer" type="AudioStreamPlayer2D" parent="."]
+max_polyphony = 12
+bus = &"SFX"

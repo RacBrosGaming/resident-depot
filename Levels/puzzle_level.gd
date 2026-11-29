@@ -17,6 +17,8 @@ signal branch_bonus_collected(branch_index: int, total_upgrades: int)
 signal puzzle_zombie_spawned(zombie: PuzzleZombie)
 ## Emitted when a PuzzleZombie hits PuzzlePlayer (zombie is killed on contact).
 signal puzzle_player_hit()
+## Emitted when PuzzlePlayer's health reaches zero.
+signal puzzle_player_died()
 
 @export_group("Difficulty Scaling")
 ## Cell size change applied every cell_size_levels_per_step levels (0 keeps the fixed grid).
@@ -87,6 +89,8 @@ func _ready() -> void:
 		GameEvents.zombie_escaped.connect(_on_defense_zombie_escaped)
 	if not GameEvents.game_over.is_connected(_on_game_over):
 		GameEvents.game_over.connect(_on_game_over)
+	if is_instance_valid(player) and not player.died.is_connected(_on_player_died):
+		player.died.connect(_on_player_died)
 	_start_new_run(false)
 
 
@@ -388,10 +392,15 @@ func _check_active_zombies_against_player(player_cell: Vector2i) -> void:
 
 func _hit_player_with_zombie(zombie: PuzzleZombie) -> void:
 	_remove_puzzle_zombie(zombie)
-	if is_instance_valid(player):
-		player.play_hit_feedback()
 	puzzle_player_hit.emit()
 	GameEvents.puzzle_player_hit.emit()
+	if is_instance_valid(player):
+		player.take_damage(1)
+
+
+func _on_player_died() -> void:
+	puzzle_player_died.emit()
+	GameEvents.puzzle_player_died.emit()
 
 
 func _remove_puzzle_zombie(zombie: PuzzleZombie) -> void:

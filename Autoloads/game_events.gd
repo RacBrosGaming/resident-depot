@@ -11,8 +11,11 @@ signal zombie_escaped()
 signal upgrades_delivered(items: Array[UpgradeItemData])
 
 ## Emitted when a PuzzleZombie makes contact with PuzzlePlayer (the zombie is killed on contact).
-## Game listens to this signal to track hits or trigger game over.
 signal puzzle_player_hit()
+
+## Emitted when PuzzlePlayer's health reaches zero.
+## Game listens to this signal to trigger game over.
+signal puzzle_player_died()
 
 ## Emitted when the game ends.
 signal game_over()
