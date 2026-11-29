@@ -8,6 +8,10 @@ extends Node2D
 
 ## Emitted when a zombie reaches the bottom-center exit.
 signal zombie_escaped()
+## Emitted when a new zombie wave begins spawning.
+signal wave_started(wave_number: int, zombie_count: int, zombie_max_health: int)
+## Emitted when every zombie in the current wave has been killed or escaped.
+signal wave_cleared(wave_number: int)
 ## Emitted when the player places a new turret on a buildable cell.
 signal turret_placed(cell: Vector2i, turret: Turret)
 ## Emitted when an identical turret copy is merged onto a placed turret to level it up.
@@ -45,10 +49,8 @@ signal carried_item_changed(item: UpgradeItemData)
 @export_range(12.0, 96.0, 2.0) var turret_pickup_radius: float = 28.0
 ## Maximum reach in grid cells for placing spike traps onto adjacent path cells or barricades onto entrances.
 @export_range(1.0, 3.0, 0.1) var trap_placement_reach_cells: float = 1.65
-## Automatically spawn zombies periodically so the defense lane is active immediately.
+## Automatically start zombie waves when the defense level loads.
 @export var auto_spawn_enabled: bool = true
-## Delay in seconds between spawned zombies.
-@export_range(0.25, 15.0, 0.25) var spawn_interval: float = 2.5
 ## Scales player, zombies, turrets, traps, pickups, and projectiles to match GridConfig.
 @export var scale_entities_to_cell_size: bool = true
 
@@ -90,7 +92,8 @@ const PREVIEW_BLOCKED_MODULATE: Color = Color(1.0, 0.35, 0.35, 0.45)
 @onready var right_upgrade_zone: UpgradeZone = $PlatformEntities/RightUpgradeZone
 @onready var turrets_container: Node2D = $PlatformEntities/Turrets
 @onready var projectiles_container: Node2D = $Projectiles
-@onready var spawn_timer: Timer = $SpawnTimer
+@onready var wave_manager: ZombieWaveManager = $ZombieWaveManager
+@onready var wave_label: Label = $WaveHUD/TopBar/WaveLabel
 
 ## Single-item inventory slot currently carried by the defense player (null when hands are empty).
 var carried_item: UpgradeItemData = null
@@ -144,11 +147,16 @@ func _ready() -> void:
 	if not GameEvents.upgrades_delivered.is_connected(_on_upgrades_delivered):
 		GameEvents.upgrades_delivered.connect(_on_upgrades_delivered)
 
-	spawn_timer.wait_time = spawn_interval
-	spawn_timer.timeout.connect(_on_spawn_timer_timeout)
-	if auto_spawn_enabled:
-		spawn_zombie(0)
-		spawn_timer.start()
+	if wave_manager != null:
+		wave_manager.spawn_requested.connect(_on_wave_spawn_requested)
+		wave_manager.wave_started.connect(_on_wave_started)
+		wave_manager.wave_cleared.connect(_on_wave_cleared)
+		wave_manager.wave_progress_changed.connect(_on_wave_progress_changed)
+		wave_manager.inter_wave_countdown_updated.connect(_on_inter_wave_countdown_updated)
+		if auto_spawn_enabled:
+			wave_manager.start_waves()
+		elif wave_label != null:
+			wave_label.visible = false
 
 
 func _process(_delta: float) -> void:
@@ -236,7 +244,8 @@ func deliver_upgrades(count: int, max_tier: int = 5) -> int:
 
 
 ## Spawns a zombie on the given entry lane (0 = top-left, 1 = top, 2 = top-right; -1 = cycle).
-func spawn_zombie(entry_index: int = -1) -> Zombie:
+## When max_health > 0, overrides the zombie's default HealthComponent max health.
+func spawn_zombie(entry_index: int = -1, max_health: int = -1) -> Zombie:
 	if zombie_scene == null or _entry_paths.is_empty():
 		return null
 
@@ -256,6 +265,10 @@ func spawn_zombie(entry_index: int = -1) -> Zombie:
 	zombie.scale = Vector2(scale_factor, scale_factor)
 	zombie.reached_exit.connect(_on_zombie_reached_exit)
 	target_path.add_child(zombie)
+	if max_health > 0:
+		zombie.set_max_health(max_health)
+	if wave_manager != null:
+		wave_manager.register_zombie(zombie)
 	return zombie
 
 
@@ -378,8 +391,39 @@ func _on_zone_upgrade_spawned(cell: Vector2i, item: UpgradeItemData) -> void:
 	upgrade_delivered_spawned.emit(cell, item)
 
 
-func _on_spawn_timer_timeout() -> void:
-	spawn_zombie(-1)
+func _on_wave_spawn_requested(entry_index: int, max_health: int) -> void:
+	spawn_zombie(entry_index, max_health)
+
+
+func _on_wave_started(wave_number: int, zombie_count: int, zombie_max_health: int) -> void:
+	if wave_label != null:
+		wave_label.visible = true
+		wave_label.text = "WAVE %d  (%d)" % [wave_number, zombie_count]
+	wave_started.emit(wave_number, zombie_count, zombie_max_health)
+
+
+func _on_wave_cleared(wave_number: int) -> void:
+	wave_cleared.emit(wave_number)
+
+
+func _on_wave_progress_changed(wave_number: int, alive_count: int, remaining_to_spawn: int) -> void:
+	if wave_label == null or wave_number <= 0:
+		return
+	var total_left: int = alive_count + remaining_to_spawn
+	if total_left > 0:
+		wave_label.visible = true
+		wave_label.text = "WAVE %d  (%d)" % [wave_number, total_left]
+
+
+func _on_inter_wave_countdown_updated(next_wave_number: int, seconds_remaining: float) -> void:
+	if wave_label == null:
+		return
+	var secs: int = maxi(1, int(ceil(seconds_remaining)))
+	wave_label.visible = true
+	if next_wave_number <= 1:
+		wave_label.text = "WAVE 1 IN %ds" % secs
+	else:
+		wave_label.text = "WAVE %d IN %ds" % [next_wave_number, secs]
 
 
 func _on_zombie_reached_exit(_zombie: Zombie) -> void:

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Entities/Defense/zombie_wave_manager.gd" id="1_script"]
+
+[node name="ZombieWaveManager" type="Node"]
+script = ExtResource("1_script")
+
+[node name="HurtAudioPlayer" type="AudioStreamPlayer" parent="."]
+max_polyphony = 4
+bus = &"SFX"
+
+[node name="GroanAudioPlayer" type="AudioStreamPlayer" parent="."]
+max_polyphony = 2
+bus = &"SFX"

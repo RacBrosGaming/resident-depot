@@ -5,6 +5,8 @@ extends PathFollow2D
 
 ## Emitted when the zombie reaches the end of its Path2D (bottom-center exit).
 signal reached_exit(zombie: Zombie)
+## Emitted whenever the zombie takes damage (direct hit, DoT tick, or lethal blow).
+signal damaged(zombie: Zombie, amount: int, remaining_health: int)
 ## Emitted when the zombie's health reaches zero.
 signal died(zombie: Zombie)
 
@@ -68,6 +70,13 @@ func _physics_process(delta: float) -> void:
 ## Applies damage to this zombie via its composed HealthComponent.
 func take_damage(amount: int = 1) -> void:
 	health_component.take_damage(amount)
+
+
+## Sets this zombie's max and current health (used by ZombieWaveManager for per-wave scaling).
+func set_max_health(new_max_health: int) -> void:
+	var clamped: int = maxi(1, new_max_health)
+	if health_component != null:
+		health_component.set_health_values(clamped, clamped)
 
 
 ## Immediately kills this zombie without emitting reached_exit.
@@ -162,7 +171,8 @@ func _update_base_tint() -> void:
 		sprite.modulate = _base_tint
 
 
-func _on_damaged(_amount: int, _remaining_health: int) -> void:
+func _on_damaged(amount: int, remaining_health: int) -> void:
+	damaged.emit(self, amount, remaining_health)
 	if sprite == null:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
