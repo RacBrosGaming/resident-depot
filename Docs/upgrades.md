@@ -8,9 +8,10 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 
 - `signal zombie_escaped()` — emitted by `DefenseLevel` when a zombie exits; `PuzzleLevel` spawns a `PuzzleZombie` at `ExitDoor`.
 - `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `UpgradePickup` crates in the bottom `4×2` staging zones.
-- `signal puzzle_player_hit()` — emitted by `PuzzleLevel` when a `PuzzleZombie` contacts `PuzzlePlayer` (zombie is killed on contact); `Game` (`Levels/game.gd`) listens to handle shared hit/game-over logic.
+- `signal puzzle_player_hit()` — emitted by `PuzzleLevel` when a `PuzzleZombie` contacts `PuzzlePlayer` (zombie is killed on contact); `Game` (`Levels/game.gd`) listens and emits `GameEvents.game_over`.
 - `signal game_over()` — emitted when the game ends; `PuzzleLevel` disables player movement and freezes active `PuzzleZombie`s.
 - `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
+- `signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)` — managed via `set_door_channel_health()` / `get_door_channel_health()` to keep linked `ExitDoor` health, damage flash/shake, `death` (`door-sploded.png`), and `+HP`/`MAX` repairs synced across Defense and Puzzle sides.
 
 ## Shared Visual Resource (`SpriteVisualData`)
 
@@ -26,7 +27,7 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 | `Resources/turret_level_data.gd` | `TurretLevelData` | Per-level perk entry stored in `TurretData.level_upgrades` (Lv2–Lv5): `fire_cooldown_multiplier`, `damage_multiplier`, `extra_bullets`, `projectile_speed_bonus`, `splash_radius_bonus`, `splash_damage_bonus`, `beam_length_bonus`, `beam_width_bonus` (stacked cumulatively on top of automatic linear `N×` base damage & DoT scaling). |
 | `Resources/projectile_data.gd` | `ProjectileData` | Shared attack payload for `TurretProjectile` (`DeliveryMode.PROJECTILE`), `TurretBeam` (`DeliveryMode.BEAM`), and `TurretZap` (`DeliveryMode.ZAP`): damage, speed, lifetime, beam/zap dimensions (`beam_length`, `beam_width`, `beam_loop_start_frame`, `zap_max_hold_delay`, `zap_sense_margin`), `visuals: SpriteVisualData`, splash AoE, built-in DoT (`dot_*`), crowd control (`knockback_distance`, `slow_multiplier`, `slow_duration`, `stun_duration`), and shared `apply_hit_to_zombie()` / `apply_dots_to_zombie()` / `apply_crowd_control_to_zombie()` helpers. |
 | `Resources/upgrade_trap_data.gd` | `UpgradeTrapData extends UpgradeItemData` | Placeable defense hazards (`placement_type`: `PATH` or `ENTRANCE`, `kill_capacity`, `trap_visuals: SpriteVisualData`). |
-| `Resources/upgrade_player_data.gd` | `UpgradePlayerData extends UpgradeItemData` | Instant player consumables (`heal_amount`, `max_health_bonus`, `speed_boost_multiplier`, `speed_boost_duration`) triggered automatically as soon as they are delivered to `DefenseLevel`. |
+| `Resources/upgrade_player_data.gd` | `UpgradePlayerData extends UpgradeItemData` | Instant consumables triggered automatically on delivery: `heal_amount` / `max_health_bonus` repair/upgrade `ExitDoor` (reviving it if destroyed and adding health with max-health increases); `speed_boost_multiplier` / `speed_boost_duration` boost `DefensePlayer`. |
 | `Resources/tier_odds_entry.gd` | `TierOddsEntry` | Per-level tier spawn weights (`tier_1_percent`..`tier_5_percent`) for `PuzzleLevel.tier_spawn_odds`. |
 
 ## Preset Resources
@@ -41,4 +42,4 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 1. `PuzzleLevel` rolls tier-weighted upgrades onto active branches (1 on Levels 1–2, +1 every 2 levels up to 4) and spawns shared `UpgradePickup` (`Entities/upgrade_pickup.tscn`) instances on `PuzzleGrid` branch tips.
 2. Pushing `UpgradeBox` to a lit branch tip collects that upgrade as pending and dims the branch.
 3. Breaking `UpgradeBox` resets collected upgrades back to their branch tips and resets player/box to start.
-4. Reaching `ExitDoor` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` immediately triggers any `UpgradePlayerData` consumables on `DefensePlayer` and spawns `TurretData`/`UpgradeTrapData` `UpgradePickup` crates in whichever bottom `4×2` staging zone has open space → `DefensePlayer` picks up and places/merges them with `defense_interact`.
+4. Reaching `ExitDoor` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` immediately triggers any `UpgradePlayerData` consumables (`+HP`/`MAX` on `ExitDoor`, `MOV` on `DefensePlayer`) and spawns `TurretData`/`UpgradeTrapData` `UpgradePickup` crates in whichever bottom `4×2` staging zone has open space → `DefensePlayer` picks up and places/merges them with `defense_interact`.

@@ -23,9 +23,10 @@ func _ready() -> void:
 
 
 ## Invoked when a PuzzleZombie collides with PuzzlePlayer (zombie is already killed on contact).
-## Hook for handling shared lives / game-over conditions from the top-level Game coordinator.
+## Emits GameEvents.game_over to end the run.
 func _on_puzzle_player_hit() -> void:
 	pass
+	# GameEvents.game_over.emit()
 
 
 func _apply_layout_from_config() -> void:

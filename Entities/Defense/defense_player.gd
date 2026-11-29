@@ -10,7 +10,7 @@ signal jump_started(from_pos: Vector2, to_pos: Vector2)
 signal jump_landed(landing_pos: Vector2)
 ## Emitted when the player presses defense_interact to pick up, place, equip, or consume an item.
 signal interact_requested(world_pos: Vector2)
-## Emitted when a player consumable upgrade (health/speed) is applied.
+## Emitted when a player consumable upgrade (speed boost) is applied.
 signal consumable_applied(upgrade: UpgradeItemData)
 
 @export_group("Movement")
@@ -37,7 +37,6 @@ const JUMP_COOLDOWN_DURATION: float = 0.08
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
-@onready var health_component: HealthComponent = $HealthComponent
 @onready var carried_tag_label: Label = $UILayer/CarriedTagLabel
 
 ## Last non-zero normalized facing direction (used for path-trap targeting and future melee attacks).
@@ -110,20 +109,12 @@ func set_carried_item_display(item: UpgradeItemData) -> void:
 	_apply_carried_tag_label()
 
 
-## Applies an UpgradePlayerData consumable (health recovery, max health increase, and/or speed boost).
+## Applies an UpgradePlayerData speed-boost consumable to DefensePlayer.
 func apply_consumable_upgrade(upgrade: UpgradePlayerData) -> bool:
-	if upgrade == null:
+	if upgrade == null or upgrade.speed_boost_multiplier <= 1.0:
 		return false
 
-	if health_component != null:
-		if upgrade.max_health_bonus > 0:
-			health_component.increase_max_health(upgrade.max_health_bonus, upgrade.heal_amount)
-		elif upgrade.heal_amount > 0:
-			health_component.heal(upgrade.heal_amount)
-
-	if upgrade.speed_boost_multiplier > 1.0:
-		apply_speed_boost(upgrade.speed_boost_multiplier, upgrade.speed_boost_duration)
-
+	apply_speed_boost(upgrade.speed_boost_multiplier, upgrade.speed_boost_duration)
 	_play_buff_flash(upgrade.accent_color)
 	_spawn_floating_text(_format_consumable_text(upgrade), upgrade.accent_color)
 	consumable_applied.emit(upgrade)
@@ -332,16 +323,9 @@ func _play_buff_flash(color: Color) -> void:
 
 
 func _format_consumable_text(upgrade: UpgradePlayerData) -> String:
-	var parts: Array[String] = []
-	if upgrade.max_health_bonus > 0:
-		parts.append("+%d Max HP" % upgrade.max_health_bonus)
-	elif upgrade.heal_amount > 0:
-		parts.append("+%d HP" % upgrade.heal_amount)
 	if upgrade.speed_boost_multiplier > 1.0:
-		parts.append("+Speed")
-	if parts.is_empty():
-		return upgrade.short_tag
-	return " ".join(parts)
+		return "+Speed"
+	return upgrade.short_tag
 
 
 func _spawn_floating_text(text: String, color: Color) -> void:

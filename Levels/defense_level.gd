@@ -185,7 +185,7 @@ func clear_carried_item() -> void:
 
 
 ## Delivers UpgradeItemData items from the puzzle side:
-## - UpgradePlayerData consumables trigger immediately on DefensePlayer.
+## - UpgradePlayerData consumables trigger immediately (health/max-health on ExitDoor, speed boosts on DefensePlayer).
 ## - TurretData and UpgradeTrapData spawn in whichever staging zone has free space (evicting oldest FIFO only when all zones are full).
 ## Returns the number of delivered items handled (applied or spawned).
 func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
@@ -197,7 +197,7 @@ func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
 		if item == null:
 			continue
 		if item is UpgradePlayerData:
-			if defense_player != null and defense_player.apply_consumable_upgrade(item as UpgradePlayerData):
+			if _apply_consumable_upgrade(item as UpgradePlayerData):
 				delivered_count += 1
 			continue
 
@@ -205,6 +205,20 @@ func deliver_upgrade_items(items: Array[UpgradeItemData]) -> int:
 		if target_zone != null and target_zone.spawn_item(item, _placed_turrets) != null:
 			delivered_count += 1
 	return delivered_count
+
+
+func _apply_consumable_upgrade(upgrade: UpgradePlayerData) -> bool:
+	if upgrade == null:
+		return false
+	var applied: bool = false
+	if upgrade.max_health_bonus > 0 or upgrade.heal_amount > 0:
+		var exit_door: ExitDoor = defense_grid.get_exit_door() as ExitDoor if defense_grid != null else null
+		if exit_door != null and exit_door.apply_health_upgrade(upgrade):
+			applied = true
+	if upgrade.speed_boost_multiplier > 1.0:
+		if defense_player != null and defense_player.apply_consumable_upgrade(upgrade):
+			applied = true
+	return applied
 
 
 ## Spawns `count` random eligible upgrade boxes from `upgrade_pool` into unoccupied staging cells
@@ -580,7 +594,7 @@ func _handle_use_carried_item(world_pos: Vector2) -> void:
 	elif carried_item is UpgradeTrapData:
 		_handle_place_trap(world_pos, carried_item as UpgradeTrapData)
 	elif carried_item is UpgradePlayerData:
-		if defense_player.apply_consumable_upgrade(carried_item as UpgradePlayerData):
+		if _apply_consumable_upgrade(carried_item as UpgradePlayerData):
 			_set_carried_item(null)
 
 
@@ -733,7 +747,7 @@ func _handle_pickup_item(world_pos: Vector2) -> void:
 		var item_data: UpgradeItemData = pickup_zone.take_pickup(pickup_cell)
 		if item_data != null:
 			if item_data is UpgradePlayerData:
-				defense_player.apply_consumable_upgrade(item_data as UpgradePlayerData)
+				_apply_consumable_upgrade(item_data as UpgradePlayerData)
 			else:
 				_set_carried_item(item_data)
 

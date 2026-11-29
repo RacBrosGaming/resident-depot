@@ -1,7 +1,13 @@
 [gd_scene format=3 uid="uid://bq1nk1kjn57b3"]
 
-[ext_resource type="Script" uid="uid://w0pm1smw05aq" path="res://Entities/Defense/defense_door.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://hodvc831lca5" path="res://Entities/exit_door.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cxpyw4rof2ur0" path="res://Art/door_storage.png" id="2_door_tex"]
+[ext_resource type="Texture2D" uid="uid://dt84gxukum331" path="res://Art/door-sploded.png" id="3_sploded_tex"]
+[ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="4_health"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sploded"]
+atlas = ExtResource("3_sploded_tex")
+region = Rect2(0, 0, 72, 48)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mskt3"]
 atlas = ExtResource("2_door_tex")
@@ -27,6 +33,14 @@ region = Rect2(288, 0, 72, 48)
 animations = [{
 "frames": [{
 "duration": 1.0,
+"texture": SubResource("AtlasTexture_sploded")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
 "texture": SubResource("AtlasTexture_mskt3")
 }, {
 "duration": 1.0,
@@ -49,6 +63,9 @@ animations = [{
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_detector"]
 size = Vector2(36, 72)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_impact"]
+size = Vector2(36, 24)
+
 [node name="ExitDoor" type="Node2D" unique_id=811978696]
 script = ExtResource("1_script")
 sync_channel = &"storage_door"
@@ -64,3 +81,15 @@ monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ZombieDetector" unique_id=964655432]
 shape = SubResource("RectangleShape2D_detector")
+
+[node name="ImpactDetector" type="Area2D" parent="." unique_id=1529384711]
+position = Vector2(0, 22)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ImpactDetector" unique_id=1748291034]
+shape = SubResource("RectangleShape2D_impact")
+
+[node name="HealthComponent" parent="." unique_id=1928374651 instance=ExtResource("4_health")]
+max_health = 5

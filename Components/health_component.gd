@@ -33,8 +33,9 @@ func take_damage(amount: int = 1) -> void:
 
 
 ## Restores up to `amount` health without exceeding max_health.
-func heal(amount: int) -> void:
-	if amount <= 0 or current_health <= 0:
+## Set `allow_revive = true` to permit healing back from 0 health.
+func heal(amount: int, allow_revive: bool = false) -> void:
+	if amount <= 0 or (current_health <= 0 and not allow_revive):
 		return
 	var next_health: int = mini(max_health, current_health + amount)
 	if next_health != current_health:
@@ -50,6 +51,17 @@ func increase_max_health(amount: int, heal_by: int = 0) -> void:
 	if heal_by > 0:
 		current_health = mini(max_health, current_health + heal_by)
 	health_changed.emit(current_health, max_health)
+
+
+## Directly sets current and max health (used for syncing mirrored health components).
+func set_health_values(new_current: int, new_max: int) -> void:
+	var clamped_max: int = maxi(1, new_max)
+	var clamped_current: int = clampi(new_current, 0, clamped_max)
+	var changed: bool = (clamped_max != max_health or clamped_current != current_health)
+	max_health = clamped_max
+	current_health = clamped_current
+	if changed:
+		health_changed.emit(current_health, max_health)
 
 
 ## Restores health back to max_health.

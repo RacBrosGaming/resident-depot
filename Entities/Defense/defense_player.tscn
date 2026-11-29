@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" uid="uid://h5nhvhlmeruq" path="res://Art/Player/employee_walk_down.png" id="5_e0pmk"]
 [ext_resource type="Texture2D" uid="uid://boa2wccavbv6o" path="res://Art/Player/employee_walk_left.png" id="6_8k344"]
 [ext_resource type="Texture2D" uid="uid://c6algrchm56l" path="res://Art/Player/employee_walk_up.png" id="7_l006b"]
-[ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="8_health"]
 [ext_resource type="Script" uid="uid://rjjg5ukabxxp" path="res://Components/world_canvas_layer.gd" id="9_world_canvas"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
@@ -247,9 +246,6 @@ position = Vector2(0, -24)
 sprite_frames = SubResource("SpriteFrames_defense_player")
 animation = &"idle_down"
 autoplay = "idle_down"
-
-[node name="HealthComponent" parent="." unique_id=1844291042 instance=ExtResource("8_health")]
-max_health = 5
 
 [node name="UILayer" type="CanvasLayer" parent="."]
 layer = 12

@@ -70,6 +70,16 @@ func take_damage(amount: int = 1) -> void:
 	health_component.take_damage(amount)
 
 
+## Immediately kills this zombie without emitting reached_exit.
+func kill() -> void:
+	if _exited:
+		return
+	if health_component != null and not health_component.is_depleted():
+		health_component.take_damage(health_component.current_health)
+	else:
+		_on_health_depleted()
+
+
 ## Applies a Damage-over-Time effect via the composed StatusEffectComponent.
 func apply_dot(
 	damage_per_tick: int,

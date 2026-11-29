@@ -20,7 +20,11 @@ signal game_over()
 ## Emitted whenever a synced door channel transitions between closed (false) and open (true).
 signal door_state_changed(channel: StringName, is_open: bool)
 
+## Emitted whenever a synced door channel's health changes (damage, heal, max_health, or initial sync).
+signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)
+
 var _door_channel_holders: Dictionary = {}
+var _door_channel_health: Dictionary = {}
 
 
 ## Updates whether a door (identified by its instance_id) currently wants `channel` held open.
@@ -46,3 +50,28 @@ func is_door_channel_open(channel: StringName) -> bool:
 		return false
 	var holders: Dictionary = _door_channel_holders.get(channel, {})
 	return not holders.is_empty()
+
+
+## Updates and broadcasts the shared health state for all doors on `channel`.
+func set_door_channel_health(
+	channel: StringName,
+	current_health: int,
+	max_health: int,
+	reason: StringName = &"sync"
+) -> void:
+	if channel == &"":
+		return
+	var clamped_max: int = maxi(1, max_health)
+	var clamped_current: int = clampi(current_health, 0, clamped_max)
+	_door_channel_health[channel] = {
+		"current": clamped_current,
+		"max": clamped_max,
+	}
+	door_health_changed.emit(channel, clamped_current, clamped_max, reason)
+
+
+## Returns the cached health dictionary (`{"current": int, "max": int}`) for `channel`, or `{}` if unset.
+func get_door_channel_health(channel: StringName) -> Dictionary:
+	if channel == &"":
+		return {}
+	return _door_channel_health.get(channel, {})
