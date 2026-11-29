@@ -12,6 +12,7 @@ metadata/_custom_type_script = "uid://bamm3e0oerox6"
 
 [resource]
 script = ExtResource("1_script")
+damage = 0
 trap_visuals = SubResource("Resource_yv0xd")
 item_name = "Spike Trap"
 short_tag = "SPK"

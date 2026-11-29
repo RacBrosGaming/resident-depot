@@ -3,9 +3,13 @@
 [ext_resource type="Script" uid="uid://bpj2ule24it7a" path="res://Entities/Zombie/zombie.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://b7fueuk2ycoct" path="res://Art/zombie_walk_left.png" id="2_eg0v1"]
 [ext_resource type="Texture2D" uid="uid://hwnqyjs0qx3b" path="res://Art/zombie_walk_down.png" id="2_ka7bn"]
-[ext_resource type="PackedScene" path="res://Components/health_component.tscn" id="3_health"]
+[ext_resource type="PackedScene" uid="uid://7vf7n4p3fbc2" path="res://Components/health_component.tscn" id="3_health"]
 [ext_resource type="Texture2D" uid="uid://c44fgdc32n0mc" path="res://Art/zombie_walk_up.png" id="4_10fo4"]
 [ext_resource type="PackedScene" path="res://Components/status_effect_component.tscn" id="4_status"]
+[ext_resource type="StyleBox" uid="uid://bheyv7umw3smm" path="res://Resources/UI/zombie_health_bg.tres" id="5_zombie_hp_bg"]
+[ext_resource type="StyleBox" uid="uid://dboifb350emxx" path="res://Resources/UI/zombie_health_full.tres" id="6_zombie_hp_full"]
+[ext_resource type="StyleBox" path="res://Resources/UI/zombie_health_med.tres" id="7_zombie_hp_med"]
+[ext_resource type="StyleBox" path="res://Resources/UI/zombie_health_low.tres" id="8_zombie_hp_low"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_axu4a"]
 atlas = ExtResource("2_ka7bn")
@@ -205,5 +209,16 @@ monitoring = false
 shape = SubResource("RectangleShape2D_hitbox")
 
 [node name="HealthComponent" parent="." unique_id=2040983613 instance=ExtResource("3_health")]
+offset_left = -12.0
+offset_top = -46.0
+offset_right = 12.0
+offset_bottom = -39.0
+show_health_bar = true
+show_health_bar_when_full = false
+show_health_text = false
+background_style = ExtResource("5_zombie_hp_bg")
+full_fill_style = ExtResource("6_zombie_hp_full")
+med_fill_style = ExtResource("7_zombie_hp_med")
+low_fill_style = ExtResource("8_zombie_hp_low")
 
 [node name="StatusEffectComponent" parent="." unique_id=1409279806 instance=ExtResource("4_status")]

@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bl5wp2kxrnt1c"]
 
-[ext_resource type="Script" path="res://Entities/Defense/zombie_wave_manager.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dt5m0isl2p7g" path="res://Entities/Defense/zombie_wave_manager.gd" id="1_script"]
 
-[node name="ZombieWaveManager" type="Node"]
+[node name="ZombieWaveManager" type="Node" unique_id=1393734593]
 script = ExtResource("1_script")
 
-[node name="HurtAudioPlayer" type="AudioStreamPlayer" parent="."]
+[node name="HurtAudioPlayer" type="AudioStreamPlayer" parent="." unique_id=649307162]
 max_polyphony = 4
 bus = &"SFX"
 
-[node name="GroanAudioPlayer" type="AudioStreamPlayer" parent="."]
+[node name="GroanAudioPlayer" type="AudioStreamPlayer" parent="." unique_id=1303668853]
 max_polyphony = 2
 bus = &"SFX"
