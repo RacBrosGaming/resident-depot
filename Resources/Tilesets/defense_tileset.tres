@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://birtu5t3mji03" path="res://Art/Tilesets/defense_floor_autotile.png" id="1_1m5tm"]
 [ext_resource type="Texture2D" uid="uid://b51bm0a7kebdk" path="res://Art/Tilesets/defense_platform_autotile.png" id="2_8rty2"]
+[ext_resource type="Texture2D" uid="uid://b4lx3rc524388" path="res://Art/Tilesets/walls.png" id="2_ahceg"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_7d5wt"]
 texture = ExtResource("1_1m5tm")
@@ -716,6 +717,12 @@ texture_region_size = Vector2i(24, 36)
 10:2/0/terrains_peering_bit/top_left_corner = 0
 10:2/0/terrains_peering_bit/top_side = 0
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1m5tm"]
+texture = ExtResource("2_ahceg")
+texture_region_size = Vector2i(24, 24)
+0:0/0 = 0
+1:0/0 = 0
+
 [resource]
 tile_size = Vector2i(24, 24)
 terrain_set_0/mode = 0
@@ -725,4 +732,5 @@ terrain_set_1/mode = 0
 terrain_set_1/terrain_0/name = "Platform"
 terrain_set_1/terrain_0/color = Color(0.22277029, 0.121504374, 0.94921875, 1)
 sources/0 = SubResource("TileSetAtlasSource_7d5wt")
-sources/2 = SubResource("TileSetAtlasSource_we67h")
+sources/3 = SubResource("TileSetAtlasSource_1m5tm")
+sources/1 = SubResource("TileSetAtlasSource_we67h")
