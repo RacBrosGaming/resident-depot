@@ -881,7 +881,7 @@ func _refresh_carried_item_overlay() -> void:
 	if carried_item is TurretData:
 		var t_data: TurretData = carried_item as TurretData
 		if placement_overlay != null:
-			placement_overlay.z_index = 1
+			placement_overlay.z_index = 0
 			placement_overlay.set_highlighted_cells(_compute_valid_turret_cell_rects(t_data))
 		_update_upgrade_turret_highlights(t_data, null)
 		return

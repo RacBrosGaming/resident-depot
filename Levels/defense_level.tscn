@@ -61,12 +61,11 @@ curve = SubResource("Curve2D_axcur")
 
 [node name="PlacementOverlay" type="Node2D" parent="." unique_id=569745316]
 visible = false
-z_index = 1
+y_sort_enabled = true
 z_as_relative = false
 script = ExtResource("21_placement_overlay")
 
 [node name="PlatformEntities" type="Node2D" parent="." unique_id=60621608]
-z_index = 2
 y_sort_enabled = true
 
 [node name="DefensePlayer" parent="PlatformEntities" unique_id=523514341 instance=ExtResource("3_player")]

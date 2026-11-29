@@ -34,6 +34,7 @@ window/size/window_height_override=720
 
 common/auto_focus_strategy=1
 theme/custom="res://Resources/ui_theme.tres"
+theme/default_font_multichannel_signed_distance_field=true
 
 [input]
 

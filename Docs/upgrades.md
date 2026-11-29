@@ -14,6 +14,7 @@ Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
 - `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
 - `signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)` — managed via `set_door_channel_health()` / `get_door_channel_health()` to keep linked `ExitDoor` health, damage flash/shake, `death` (`door-sploded.png`), and `+HP`/`MAX` repairs synced across Defense and Puzzle sides.
 - `signal defense_waves_completed_changed(waves_completed: int)` — managed via `set_defense_waves_completed()` / `defense_waves_completed`; `DefenseLevel` sets `0` at start and updates on each wave clear so `PuzzleLevel.get_current_tier_odds()` gates upgrade tiers by defense waves completed (falling back to `completed_levels` when running `puzzle_level.tscn` standalone).
+- `reset_run_state()` — clears per-run cached state (`defense_waves_completed`, door channel holders, and door channel health) before `Game` reloads the scene on Restart.
 
 ## Shared Visual Resource (`SpriteVisualData`)
 

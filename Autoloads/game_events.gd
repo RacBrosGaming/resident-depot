@@ -93,3 +93,10 @@ func get_door_channel_health(channel: StringName) -> Dictionary:
 	if channel == &"":
 		return {}
 	return _door_channel_health.get(channel, {})
+
+
+## Clears per-run cached cross-mode state before restarting a run.
+func reset_run_state() -> void:
+	defense_waves_completed = -1
+	_door_channel_holders.clear()
+	_door_channel_health.clear()

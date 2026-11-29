@@ -1,0 +1,239 @@
+[gd_scene format=3 uid="uid://brgbfx2s4a0i0"]
+
+[ext_resource type="Script" uid="uid://cd36sxawgyln2" path="res://UI/pause_menu.gd" id="1_pause_menu_script"]
+
+[node name="PauseMenu" type="Control" unique_id=1646884216]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_pause_menu_script")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=577171615]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.04, 0.05, 0.08, 0.72)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1475369636]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MenuPanel" type="PanelContainer" parent="CenterContainer" unique_id=1162676889]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/MenuPanel" unique_id=1800543119]
+layout_mode = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 34
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 34
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer" unique_id=1975234957]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=1885553196]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 48
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="ButtonsRow" type="HBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=656583868]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="ResumeButton" type="Button" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ButtonsRow" unique_id=622186470]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "Resume"
+
+[node name="RestartButton" type="Button" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ButtonsRow" unique_id=642244870]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "Restart"
+
+[node name="AudioDivider" type="HSeparator" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=965663218]
+layout_mode = 2
+
+[node name="AudioSection" type="VBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=593410272]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="AudioHeader" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection" unique_id=1748847212]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 24
+text = "AUDIO"
+horizontal_alignment = 1
+
+[node name="MusicRow" type="HBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection" unique_id=1866010775]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MusicLabel" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/MusicRow" unique_id=1565157046]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/MusicRow" unique_id=741087170]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="MusicValueLabel" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/MusicRow" unique_id=169642215]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "100%"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection" unique_id=922663052]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SfxLabel" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/SfxRow" unique_id=1978697757]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "SFX"
+
+[node name="SfxSlider" type="HSlider" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/SfxRow" unique_id=386002626]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="SfxValueLabel" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/SfxRow" unique_id=1357526007]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "100%"
+horizontal_alignment = 2
+
+[node name="ControlsDivider" type="HSeparator" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=754945387]
+layout_mode = 2
+
+[node name="ControlsSection" type="VBoxContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer" unique_id=342641449]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsHeader" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection" unique_id=766556591]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 24
+text = "CONTROLS"
+horizontal_alignment = 1
+
+[node name="ControlsPanel" type="PanelContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection" unique_id=363000512]
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="ControlsGrid" type="GridContainer" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel" unique_id=2013822684]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="DefenseMoveAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=588289460]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Defense Move"
+
+[node name="DefenseMoveKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=607751036]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "W A S D"
+horizontal_alignment = 2
+
+[node name="DefenseInteractAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1839232381]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Defense Interact"
+
+[node name="DefenseInteractKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1372776045]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "E"
+horizontal_alignment = 2
+
+[node name="DefenseAttackAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=152258742]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Defense Attack"
+
+[node name="DefenseAttackKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=658395907]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "Space / Left Click"
+horizontal_alignment = 2
+
+[node name="DefenseBreakAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1020321849]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Defense Break"
+
+[node name="DefenseBreakKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1432664581]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "F"
+horizontal_alignment = 2
+
+[node name="PuzzleMoveAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1437476278]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Puzzle Move"
+
+[node name="PuzzleMoveKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=327352769]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "Arrow Keys"
+horizontal_alignment = 2
+
+[node name="PauseAction" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1291125178]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Pause / Resume"
+
+[node name="PauseKey" type="Label" parent="CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ControlsSection/ControlsPanel/ControlsGrid" unique_id=1554013722]
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+theme_override_font_sizes/font_size = 22
+text = "Esc"
+horizontal_alignment = 2

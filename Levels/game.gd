@@ -10,7 +10,12 @@ extends Node
 @onready var left_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/LeftViewportContainer
 @onready var right_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/RightViewportContainer
 @onready var center_separator: Control = $SplitScreenContainer/SplitScreenRoot/CenterSeparator
+@onready var hud_container: AspectRatioContainer = $HUD/HUDContainer
+@onready var pause_button: Button = $HUD/HUDContainer/HUDViewportContainer/HUDViewport/PauseButton
+@onready var pause_menu: PauseMenu = $HUD/HUDContainer/HUDViewportContainer/HUDViewport/PauseMenu
 @onready var background_music: AudioStreamPlayer = $BackgroundMusic
+
+var _is_game_over: bool = false
 
 
 func _ready() -> void:
@@ -25,8 +30,57 @@ func _ready() -> void:
 			GameEvents.puzzle_player_hit.connect(_on_puzzle_player_hit)
 		if not GameEvents.puzzle_player_died.is_connected(_on_puzzle_player_died):
 			GameEvents.puzzle_player_died.connect(_on_puzzle_player_died)
+		if not GameEvents.game_over.is_connected(_on_game_over):
+			GameEvents.game_over.connect(_on_game_over)
+		if pause_button != null and not pause_button.pressed.is_connected(_on_pause_button_pressed):
+			pause_button.pressed.connect(_on_pause_button_pressed)
+		if pause_menu != null:
+			if not pause_menu.resume_requested.is_connected(_on_resume_requested):
+				pause_menu.resume_requested.connect(_on_resume_requested)
+			if not pause_menu.restart_requested.is_connected(_on_restart_requested):
+				pause_menu.restart_requested.connect(_on_restart_requested)
+		set_paused(false)
 		_start_background_music()
 	_apply_layout_from_config()
+
+
+func _exit_tree() -> void:
+	if not Engine.is_editor_hint():
+		if background_music != null:
+			background_music.stop()
+			background_music.stream = null
+		if get_tree() != null:
+			get_tree().paused = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or _is_game_over:
+		return
+	if event.is_action_pressed(&"pause") and not event.is_echo():
+		toggle_pause()
+		var vp: Viewport = get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+
+
+## Toggles the paused state of the game (ignored once Game Over has triggered).
+func toggle_pause() -> void:
+	if _is_game_over or get_tree() == null:
+		return
+	set_paused(not get_tree().paused)
+
+
+## Explicitly sets the game's paused state and opens or closes the PauseMenu overlay.
+func set_paused(should_pause: bool) -> void:
+	if get_tree() == null:
+		return
+	var target_paused: bool = should_pause and not _is_game_over
+	get_tree().paused = target_paused
+	if pause_menu != null:
+		if target_paused:
+			pause_menu.open_menu()
+		else:
+			pause_menu.close_menu()
 
 
 ## Plays the BackgroundMusic intro stream at start and seamlessly transitions to
@@ -71,14 +125,39 @@ func _on_puzzle_player_died() -> void:
 	GameEvents.game_over.emit()
 
 
+func _on_game_over() -> void:
+	_is_game_over = true
+	set_paused(false)
+	if pause_button != null:
+		pause_button.visible = false
+
+
+func _on_pause_button_pressed() -> void:
+	toggle_pause()
+
+
+func _on_resume_requested() -> void:
+	set_paused(false)
+
+
+func _on_restart_requested() -> void:
+	set_paused(false)
+	GameEvents.reset_run_state()
+	if get_tree() != null:
+		get_tree().reload_current_scene()
+
+
 func _apply_layout_from_config() -> void:
 	if not is_node_ready():
 		return
 
 	var cfg: GridConfig = GridConfig.get_shared()
+	var logical_full: Vector2i = cfg.get_logical_full_size()
+	var aspect_ratio: float = float(logical_full.x) / float(maxi(1, logical_full.y))
 	if split_screen_container != null:
-		var logical_full: Vector2i = cfg.get_logical_full_size()
-		split_screen_container.ratio = float(logical_full.x) / float(maxi(1, logical_full.y))
+		split_screen_container.ratio = aspect_ratio
+	if hud_container != null:
+		hud_container.ratio = aspect_ratio
 
 	var scale_factor: float = float(maxi(1, cfg.viewport_pixel_scale))
 	if not Engine.is_editor_hint():
