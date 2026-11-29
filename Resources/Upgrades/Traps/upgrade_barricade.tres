@@ -14,6 +14,7 @@ metadata/_custom_type_script = "uid://bamm3e0oerox6"
 script = ExtResource("1_script")
 placement_type = 1
 kill_capacity = 5
+blocks_enemies = true
 trap_visuals = SubResource("Resource_1axu8")
 item_name = "Entrance Barricade"
 short_tag = "BAR"

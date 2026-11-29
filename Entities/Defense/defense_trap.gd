@@ -12,10 +12,14 @@ signal trap_broken(cell: Vector2i)
 var grid_cell: Vector2i = Vector2i(-1, -1)
 ## Placement type (PATH for spike traps, ENTRANCE for barricades).
 var placement_type: UpgradeTrapData.PlacementType = UpgradeTrapData.PlacementType.PATH
-## Maximum zombies killed before breaking.
+## Maximum zombies this trap can trigger on before breaking.
 var max_kills: int = 3
-## Remaining zombies this trap can kill before breaking.
+## Remaining zombies this trap can trigger on before breaking.
 var remaining_kills: int = 3
+## Whether colliding zombies are blocked (killed on contact) or only damaged.
+var blocks_enemies: bool = false
+## Damage dealt per zombie when blocks_enemies is false.
+var damage: int = 1
 ## Accent color used for fallback tinting and remaining-kill pip indicators.
 var accent_color: Color = Color(0.8, 0.85, 0.9, 1.0)
 ## Active sprite visuals (UpgradeTrapData.trap_visuals, falling back to ground_visuals).
@@ -55,6 +59,8 @@ func setup(cell: Vector2i, data: UpgradeTrapData) -> void:
 		placement_type = data.placement_type
 		max_kills = maxi(1, data.kill_capacity)
 		remaining_kills = max_kills
+		blocks_enemies = data.blocks_enemies
+		damage = maxi(1, data.damage)
 		accent_color = data.accent_color
 		if data.trap_visuals != null and data.trap_visuals.texture != null:
 			active_visuals = data.trap_visuals
@@ -105,7 +111,10 @@ func _on_area_entered(area: Area2D) -> void:
 		return
 	_triggered_zombie_ids[z_id] = true
 
-	zombie.take_damage(1)
+	if blocks_enemies:
+		zombie.kill()
+	else:
+		zombie.take_damage(damage)
 	remaining_kills -= 1
 	queue_redraw()
 
