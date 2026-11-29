@@ -18,6 +18,7 @@ extends Node
 @onready var fade_overlay: ColorRect = $TransitionLayer/FadeOverlay
 
 var _is_game_over: bool = false
+var _is_restarting: bool = false
 
 
 func _ready() -> void:
@@ -163,7 +164,14 @@ func _on_resume_requested() -> void:
 
 
 func _on_restart_requested() -> void:
+	if _is_restarting:
+		return
+	_is_restarting = true
 	set_paused(false)
+	_perform_restart.call_deferred()
+
+
+func _perform_restart() -> void:
 	GameEvents.reset_run_state()
 	if get_tree() != null:
 		get_tree().reload_current_scene()
