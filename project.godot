@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Uncreative Shift"
-run/main_scene="uid://civokwm4fm3js"
+config/name="Resident Depot"
+run/main_scene="res://UI/splash_screen.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -33,8 +33,8 @@ window/size/window_height_override=720
 [gui]
 
 common/auto_focus_strategy=1
-theme/custom="res://Resources/ui_theme.tres"
 theme/default_font_multichannel_signed_distance_field=true
+theme/custom="res://Resources/ui_theme.tres"
 
 [input]
 

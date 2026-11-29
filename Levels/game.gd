@@ -5,6 +5,7 @@ extends Node
 ## separated by a configurable tile-wide divider read directly from GridConfig.
 
 @export var background_music_loop: AudioStream = preload("res://Music/theme_loop.ogg")
+@export var intro_fade_duration: float = 0.6
 
 @onready var split_screen_container: AspectRatioContainer = $SplitScreenContainer
 @onready var left_viewport_container: SubViewportContainer = $SplitScreenContainer/SplitScreenRoot/LeftViewportContainer
@@ -14,6 +15,7 @@ extends Node
 @onready var pause_button: Button = $HUD/HUDContainer/HUDViewportContainer/HUDViewport/PauseButton
 @onready var pause_menu: PauseMenu = $HUD/HUDContainer/HUDViewportContainer/HUDViewport/PauseMenu
 @onready var background_music: AudioStreamPlayer = $BackgroundMusic
+@onready var fade_overlay: ColorRect = $TransitionLayer/FadeOverlay
 
 var _is_game_over: bool = false
 
@@ -41,6 +43,7 @@ func _ready() -> void:
 				pause_menu.restart_requested.connect(_on_restart_requested)
 		set_paused(false)
 		_start_background_music()
+		_play_intro_fade_in()
 	_apply_layout_from_config()
 
 
@@ -112,6 +115,25 @@ func _start_background_music() -> void:
 		background_music.stream = background_music_loop
 	if background_music.stream != null:
 		background_music.play()
+
+
+## Fades the screen smoothly in from solid black when the game scene opens.
+func _play_intro_fade_in() -> void:
+	if fade_overlay == null:
+		return
+	if intro_fade_duration <= 0.0:
+		fade_overlay.visible = false
+		return
+	fade_overlay.visible = true
+	fade_overlay.modulate.a = 1.0
+	var fade_tween: Tween = create_tween()
+	fade_tween.tween_property(fade_overlay, "modulate:a", 0.0, intro_fade_duration) \
+		.set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_OUT)
+	fade_tween.tween_callback(func() -> void:
+		if fade_overlay != null:
+			fade_overlay.visible = false
+	)
 
 
 ## Invoked when a PuzzleZombie collides with PuzzlePlayer (zombie is already killed on contact).

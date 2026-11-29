@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UpgradeItemData" format=3]
+[gd_resource type="Resource" script_class="UpgradeItemData" format=3 uid="uid://ctd0b7wlgq6q7"]
 
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_visual"]
