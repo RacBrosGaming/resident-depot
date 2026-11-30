@@ -5,17 +5,21 @@ extends Node
 
 ## Emitted when a zombie reaches the bottom-center exit on the defense side.
 ## PuzzleLevel listens to this signal and spawns a PuzzleZombie at the puzzle door.
+@warning_ignore("unused_signal")
 signal zombie_escaped()
 
 ## Emitted when the puzzle player delivers upgrade boxes through the puzzle door.
 ## DefenseLevel listens to this signal and spawns those exact upgrade boxes in the bottom staging bays.
+@warning_ignore("unused_signal")
 signal upgrades_delivered(items: Array[UpgradeItemData])
 
 ## Emitted when PuzzlePlayer's health reaches zero.
 ## Game listens to this signal to trigger game over.
+@warning_ignore("unused_signal")
 signal puzzle_player_died()
 
 ## Emitted when the game ends.
+@warning_ignore("unused_signal")
 signal game_over()
 
 ## Emitted whenever a synced door channel transitions between closed (false) and open (true).

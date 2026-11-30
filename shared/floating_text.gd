@@ -1,3 +1,4 @@
+@tool
 class_name FloatingText
 extends WorldUI
 ## Reusable HD world-space floating popup label (e.g. "+2", "-1", "+1 Max", "+Speed").
