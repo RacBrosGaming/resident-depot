@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bqu3sbiwsn86u"]
 
-[ext_resource type="Script" uid="uid://bw181paysgrqu" path="res://UI/splash_screen.gd" id="1_splash_script"]
-[ext_resource type="PackedScene" path="res://UI/storefront_backdrop.tscn" id="2_storefront_backdrop"]
-[ext_resource type="AudioStream" uid="uid://d3c8sybsrry50" path="res://Music/splash_theme.ogg" id="3_splash_theme"]
-[ext_resource type="AudioStream" uid="uid://chwgtl8t5w1nu" path="res://Music/SFX/zombie_groan_1.wav" id="4_zombie_groan"]
+[ext_resource type="Script" uid="uid://bw181paysgrqu" path="res://ui/splash_screen.gd" id="1_splash_script"]
+[ext_resource type="PackedScene" path="res://ui/storefront_backdrop.tscn" id="2_storefront_backdrop"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/splash_theme.ogg" id="3_splash_theme"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_groan_1.wav" id="4_zombie_groan"]
 
 [node name="SplashScreen" type="Control" unique_id=691621349]
 layout_mode = 3
@@ -15,31 +15,26 @@ grow_vertical = 2
 script = ExtResource("1_splash_script")
 
 [node name="StorefrontBackdrop" parent="." unique_id=1361770140 instance=ExtResource("2_storefront_backdrop")]
+unique_name_in_owner = true
 layout_mode = 1
-
-[node name="FadeOverlay" type="ColorRect" parent="." unique_id=486992345]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0, 0, 0, 1)
 
 [node name="SplashMusic" type="AudioStreamPlayer" parent="." unique_id=789818157]
+unique_name_in_owner = true
 stream = ExtResource("3_splash_theme")
 volume_db = 12.0
 bus = &"Background"
 
 [node name="ZombieGroanPlayer" type="AudioStreamPlayer" parent="." unique_id=972733739]
+unique_name_in_owner = true
 stream = ExtResource("4_zombie_groan")
 volume_db = -10.0
 pitch_scale = 0.88
 bus = &"SFX"
 
 [node name="SkipGraceTimer" type="Timer" parent="." unique_id=275510978]
+unique_name_in_owner = true
 one_shot = true
 
 [node name="GroanTimer" type="Timer" parent="." unique_id=110090555]
+unique_name_in_owner = true
 one_shot = true

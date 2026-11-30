@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://cyibho32aeppy"]
+
+[ext_resource type="Resource" path="res://data/attacks/zap_bug_zapper.tres" id="1_l5bac"]
+[ext_resource type="AudioStream" uid="uid://c5cc1xft3mh4g" path="res://assets/audio/sfx/zap.wav" id="2_5c6lk"]
+[ext_resource type="Texture2D" uid="uid://cwaxkflncslxd" path="res://assets/art/towers/towers_crate_large.png" id="3_g82re"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://data/upgrades/tower_level_data.gd" id="4_f8efm"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://data/upgrades/tower_data.gd" id="5_uf0bc"]
+[ext_resource type="SpriteFrames" uid="uid://c1frhqr1ek6oq" path="res://data/sprites/tower_bug_zapper_frames.tres" id="6_t72bm"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_ee25s"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("2_5c6lk")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_excaa"]
+atlas = ExtResource("3_g82re")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="Resource" id="Resource_2dc7v"]
+script = ExtResource("4_f8efm")
+fire_cooldown_multiplier = 0.9
+stun_duration_bonus = 0.05
+
+[sub_resource type="Resource" id="Resource_fnmo7"]
+script = ExtResource("4_f8efm")
+damage_multiplier = 1.15
+beam_width_bonus = 4.0
+
+[sub_resource type="Resource" id="Resource_2lq7j"]
+script = ExtResource("4_f8efm")
+fire_cooldown_multiplier = 0.85
+stun_duration_bonus = 0.05
+
+[sub_resource type="Resource" id="Resource_sye6q"]
+script = ExtResource("4_f8efm")
+fire_cooldown_multiplier = 0.9
+damage_multiplier = 1.25
+stun_duration_bonus = 0.1
+
+[resource]
+script = ExtResource("5_uf0bc")
+fire_cooldown = 1.1
+detection_range = 64.0
+attack_data = ExtResource("1_l5bac")
+level_upgrades = Array[ExtResource("4_f8efm")]([SubResource("Resource_2dc7v"), SubResource("Resource_fnmo7"), SubResource("Resource_2lq7j"), SubResource("Resource_sye6q")])
+top_sprite_frames = ExtResource("6_t72bm")
+top_offset = Vector2(0, 0)
+muzzle_offset = Vector2(0, 0)
+rotate_top = false
+fire_sfx = SubResource("AudioStreamRandomizer_ee25s")
+item_name = "Bug Zapper"
+short_tag = "ZAP"
+tier = 5
+accent_color = Color(0.35, 0.92, 1, 1)
+footprint_size = Vector2i(2, 2)
+ground_texture = SubResource("AtlasTexture_excaa")

@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://dw14lx10nehcr"]
+
+[ext_resource type="Script" uid="uid://bpj2ule24it7a" path="res://defense/defense_zombie.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://tnomrv7unuj3" path="res://data/sprites/zombie_sprite_frames.tres" id="2_frames"]
+[ext_resource type="PackedScene" uid="uid://7vf7n4p3fbc2" path="res://shared/health_component.tscn" id="3_health"]
+[ext_resource type="PackedScene" path="res://shared/health_bar_ui.tscn" id="4_health_bar"]
+[ext_resource type="PackedScene" path="res://shared/status_effect_component.tscn" id="5_status"]
+[ext_resource type="StyleBox" uid="uid://bheyv7umw3smm" path="res://data/theme/health_bars/zombie_health_bg.tres" id="6_zombie_hp_bg"]
+[ext_resource type="StyleBox" uid="uid://dboifb350emxx" path="res://data/theme/health_bars/zombie_health_full.tres" id="7_zombie_hp_full"]
+[ext_resource type="StyleBox" path="res://data/theme/health_bars/zombie_health_med.tres" id="8_zombie_hp_med"]
+[ext_resource type="StyleBox" path="res://data/theme/health_bars/zombie_health_low.tres" id="9_zombie_hp_low"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
+size = Vector2(24, 48)
+
+[node name="Zombie" type="PathFollow2D" unique_id=930408224 groups=["zombies"]]
+rotates = false
+cubic_interp = false
+loop = false
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=730248095]
+position = Vector2(0, -20)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"
+autoplay = "idle_down"
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=623003517]
+position = Vector2(0, -12)
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=1022945832]
+shape = SubResource("RectangleShape2D_hitbox")
+
+[node name="HealthComponent" parent="." unique_id=2040983613 instance=ExtResource("3_health")]
+
+[node name="HealthBarUI" parent="." unique_id=2109308225 node_paths=PackedStringArray("health_component") instance=ExtResource("4_health_bar")]
+offset_left = -12.0
+offset_top = -46.0
+offset_right = 12.0
+offset_bottom = -39.0
+health_component = NodePath("../HealthComponent")
+show_health_bar_when_full = false
+show_health_text = false
+background_style = ExtResource("6_zombie_hp_bg")
+full_fill_style = ExtResource("7_zombie_hp_full")
+med_fill_style = ExtResource("8_zombie_hp_med")
+low_fill_style = ExtResource("9_zombie_hp_low")
+
+[node name="StatusEffectComponent" parent="." unique_id=1409279806 instance=ExtResource("5_status")]

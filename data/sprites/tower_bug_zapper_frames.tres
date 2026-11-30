@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://c1frhqr1ek6oq"]
+
+[ext_resource type="Texture2D" uid="uid://dlw0nm1f72bw6" path="res://assets/art/towers/towers_large.png" id="1_samhr"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_csaet"]
+atlas = ExtResource("1_samhr")
+region = Rect2(168, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qgu5s"]
+atlas = ExtResource("1_samhr")
+region = Rect2(210, 0, 42, 42)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_csaet")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qgu5s")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 3.0
+}]

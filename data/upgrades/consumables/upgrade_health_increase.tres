@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UpgradeConsumableData" format=3 uid="uid://n20cbj614voq"]
+
+[ext_resource type="Texture2D" uid="uid://bunrpsjdxnr6d" path="res://assets/art/towers/extra_crates_large.png" id="1_b4shm"]
+[ext_resource type="Script" uid="uid://bbuu5j1gmnru0" path="res://data/upgrades/upgrade_consumable_data.gd" id="2_16yk5"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ndv85"]
+atlas = ExtResource("1_b4shm")
+region = Rect2(0, 0, 48, 48)
+
+[resource]
+script = ExtResource("2_16yk5")
+heal_amount = 1
+max_health_bonus = 1
+item_name = "Max Health Boost"
+short_tag = "MAX"
+tier = 3
+accent_color = Color(0.95, 0.45, 0.8, 1)
+footprint_size = Vector2i(2, 2)
+ground_texture = SubResource("AtlasTexture_ndv85")

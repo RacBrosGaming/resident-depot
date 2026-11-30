@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BulletAttackData" format=3 uid="uid://dfhg5txidno62"]
+
+[ext_resource type="Script" uid="uid://dkuu2u4orkk1c" path="res://data/attacks/bullet_attack_data.gd" id="1_ttgh4"]
+[ext_resource type="SpriteFrames" uid="uid://ixjy076hkyd1" path="res://data/sprites/bullet_sawblade_frames.tres" id="2_mht2n"]
+
+[resource]
+script = ExtResource("1_ttgh4")
+speed = 95.0
+max_lifetime = 3.0
+pierce_count = 2
+damage = 3
+sprite_frames = ExtResource("2_mht2n")

@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://ixjy076hkyd1"]
+
+[ext_resource type="Texture2D" uid="uid://kehye0y84x32" path="res://assets/art/bullets/sawblade.png" id="1_ysqhh"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kntli"]
+atlas = ExtResource("1_ysqhh")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2culv"]
+atlas = ExtResource("1_ysqhh")
+region = Rect2(24, 0, 24, 24)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kntli")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2culv")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 24.0
+}]

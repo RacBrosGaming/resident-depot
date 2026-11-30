@@ -1,50 +1,71 @@
-# Upgrades, Visuals & Cross-Mode Delivery
+# Upgrades, Autoloads & Cross-Mode Delivery
 
-Shared `Resource` architecture (`Resources/`) and autoload signal bus (`Autoloads/game_events.gd`) connecting `PuzzleLevel` and `DefenseLevel`.
+Shared `Resource` architecture (`data/`), native Godot 4 visual/audio resources, and decoupled autoloads (`autoloads/`) connecting `PuzzleLevel`, `DefenseLevel`, `Game`, and `UI`.
 
-## Cross-Mode Signal Bus (`GameEvents`)
+## Autoloads (`autoloads/`)
 
-Registered as an autoload in `project.godot` (`Autoloads/game_events.gd`):
+Registered in `project.godot`:
 
-- `signal zombie_escaped()` — emitted by `DefenseLevel` when a zombie exits; `PuzzleLevel` spawns a `PuzzleZombie` at `ExitDoor`.
-- `signal upgrades_delivered(items: Array[UpgradeItemData])` — emitted by `PuzzleLevel` at `ExitDoor`; `DefenseLevel` spawns `UpgradePickup` crates in the bottom `4×2` staging zones.
-- `signal puzzle_player_hit()` — emitted by `PuzzleLevel` when a `PuzzleZombie` contacts `PuzzlePlayer` (zombie is killed on contact, player takes 1 damage and plays the next hurt SFX).
-- `signal puzzle_player_died()` — emitted by `PuzzleLevel` when `PuzzlePlayer`'s `HealthComponent` reaches 0; `Game` (`Levels/game.gd`) listens and emits `GameEvents.game_over`.
-- `signal game_over()` — emitted when the game ends; `PuzzleLevel` disables player movement and freezes active `PuzzleZombie`s, and `Game` fades out into `UI/game_over_screen.tscn`.
-- `signal door_state_changed(channel: StringName, is_open: bool)` — managed via `set_door_channel_hold()` / `is_door_channel_open()` to keep linked doors synced.
-- `signal door_health_changed(channel: StringName, current_health: int, max_health: int, reason: StringName)` — managed via `set_door_channel_health()` / `get_door_channel_health()` to keep linked `ExitDoor` health, damage flash/shake, `death` (`door-sploded.png`), and `+HP`/`MAX` repairs synced across Defense and Puzzle sides.
-- `signal defense_waves_completed_changed(waves_completed: int)` — managed via `set_defense_waves_completed()` / `defense_waves_completed`; `DefenseLevel` sets `0` at start and updates on each wave clear so `PuzzleLevel.get_current_tier_odds()` gates upgrade tiers by defense waves completed (falling back to `completed_levels` when running `puzzle_level.tscn` standalone).
-- Run stats tracking (`record_zombie_kill(source_name)`, `add_run_elapsed_time(delta)`, `get_run_stats_snapshot()`, plus internal listeners on `zombie_escaped` and `upgrades_delivered`) — records waves cleared, unpaused time survived, total zombies killed/escaped, kills by source (tower `item_name`, trap `item_name`, or `"Employee Hammer"`), and delivered item counts for `UI/game_over_screen.tscn`.
-- `reset_run_state()` — clears per-run cached state (`defense_waves_completed`, door channel holders/health, and run stats) before returning to `UI/splash_screen.tscn` on Restart.
+1. **`GameEvents` (`autoloads/game_events.gd`) — Pure Cross-Mode Signal Bus & Door Sync:**
+   - `signal zombie_escaped()` — `DefenseLevel` → `PuzzleLevel` spawns a `PuzzleZombie`.
+   - `signal upgrades_delivered(items: Array[UpgradeItemData])` — `PuzzleLevel` → `DefenseLevel` applies consumables / stages pickups.
+   - `signal puzzle_player_died()` — `PuzzleLevel` → `Game` emits `game_over`.
+   - `signal game_over()` — ends the run; `PuzzleLevel` freezes entities and `Game` transitions via `SceneTransition` to `ui/game_over_screen.tscn`.
+   - `signal door_state_changed(channel, is_open)` & `signal door_health_changed(channel, current, max, reason)` — synchronizes linked `Door`/`ExitDoor` state, damage flash/shake, `death`, and repairs across both halves.
+   - `signal defense_waves_completed_changed(waves_completed)` + `defense_waves_completed` — gates `PuzzleLevel` tier odds.
+   - `reset_run_state()` — clears door channels and `defense_waves_completed`.
 
-## Shared Visual Resource (`SpriteVisualData`)
+2. **`RunStats` (`autoloads/run_stats.gd`) — Run Telemetry:**
+   - Tracks `elapsed_seconds`, `total_zombies_killed`, `total_zombies_escaped`, `kills_by_source`, `total_items_delivered`, and `delivered_items_by_name`.
+   - Listens automatically to `GameEvents.zombie_escaped` and `GameEvents.upgrades_delivered`; `DefenseLevel` calls `record_zombie_kill(source_name)` on `Zombie.died`, `Game` calls `add_elapsed_time(delta)`, and `GameOverScreen` reads `get_snapshot()`.
 
-- `Resources/sprite_visual_data.gd` (`SpriteVisualData extends Resource`) — reusable sprite sheet & looping animation sub-resource (`texture`, `tint`, `offset`, `hframes`, `vframes`, `frame`, `random_frame_pool`, `animate`, `animation_frame_count`, `animation_fps`) with helpers `clone()`, `apply_to_sprite()`, `apply_stretched_to_sprite()`, static `clear_sprite()`, `is_animated()`, and `get_frame_at_time(elapsed_time, loop_start_frame)`. When `random_frame_pool` is non-empty, `clone()` / `apply_to_sprite()` picks a random static frame at runtime.
-- Used across `UpgradeItemData.ground_visuals`, `UpgradeTrapData.trap_visuals`, `TowerData.base_visuals`, `TowerData.top_visuals`, and `ProjectileData.visuals`.
+3. **`SceneTransition` (`autoloads/scene_transition.tscn` + `.gd`) — Global Fade Transitions:**
+   - Persistent `CanvasLayer` (`layer = 10`, `process_mode = 3`) providing `fade_in(duration)` and `fade_to_scene(target_scene_path, fade_out_duration, delay, audio_players, before_change)` shared by `SplashScreen`, `Game`, and `GameOverScreen`.
 
-## Typed Upgrade Resource Hierarchy (`Resources/`)
+## Shared Visual & Audio Resources
 
-| Resource Script | Class | Purpose |
+- **`data/sprites/*.tres` (`SpriteFrames`):** Native shared animation resources replacing legacy `SpriteVisualData` manual frame stepping:
+  - `zombie_sprite_frames.tres` (shared by `DefenseZombie`, `PuzzleZombie`, and `StorefrontBackdrop` via `backdrop_side`/`backdrop_front`)
+  - `defense_player_sprite_frames.tres`, `puzzle_player_sprite_frames.tres`
+  - `beam_flame_frames.tres` (`ignite` → `loop`), `beam_water_frames.tres` (`ignite` → `loop`), `beam_air_frames.tres` (`loop`)
+  - `bullet_sawblade_frames.tres`, `zap_arc_frames.tres`, `tower_bug_zapper_frames.tres`
+- **`assets/audio/bgm_theme_interactive.tres` (`AudioStreamInteractive`):** Scene-assigned BGM resource transitioning seamlessly from `theme_intro.ogg` (clip 0) into self-looping `theme_loop.ogg` (clip 1).
+- **`AudioStreamRandomizer`:** Authored directly in `.tscn`/`.tres` for one-shot towers, `DefensePlayer/HammerAudioPlayer`, `ZombieWaveManager` (`PLAYBACK_RANDOM_NO_REPEATS`), and `PuzzlePlayer/HurtAudioPlayer` (`PLAYBACK_SEQUENTIAL`).
+
+## Typed Data Resource Hierarchy (`data/`)
+
+### Attacks (`data/attacks/`)
+| Script | Class | Purpose |
 | --- | --- | --- |
-| `Resources/upgrade_item_data.gd` | `UpgradeItemData` | Base resource: `item_name`, `short_tag`, `tier` (0–5; 0 = unpickable junk), `can_pickup`, `accent_color`, `footprint_size` (`Vector2i`, default `1×1`, `2×2` for 48×48 large crates/towers), `ground_visuals: SpriteVisualData`, virtual `clone_item()`. |
-| `Resources/tower_data.gd` | `TowerData extends UpgradeItemData` | Unified tower config & Lv1–Lv5 progression: base Lv1 combat stats, `level_upgrades: Array[TowerLevelData]` (Lv2–Lv5), `projectile_data`, `base_visuals`, `top_visuals`, `muzzle_offset`, `rotate_top`, audio (`fire_sfx`, `fire_sfx_volume_db`, `fire_sfx_pitch_variation`, `beam_fade_out_duration`), stable `tower_id` / `is_same_tower_type()`, and `build_for_level(level)`. Placing on empty cells builds a Lv1 tower; placing an identical copy on an existing tower merges it (+1 level up to Lv5). |
-| `Resources/tower_level_data.gd` | `TowerLevelData` | Per-level perk entry stored in `TowerData.level_upgrades` (Lv2–Lv5): `fire_cooldown_multiplier`, `damage_multiplier`, `extra_bullets` (also fans `BEAM` towers into multi-beam streams), `projectile_speed_bonus`, `pierce_bonus`, `splash_radius_bonus`, `splash_damage_bonus`, `beam_length_bonus`, `beam_width_bonus`, `slow_strength_bonus`, `knockback_bonus`, `stun_duration_bonus` (stacked cumulatively on top of automatic linear `N×` base damage & DoT scaling). |
-| `Resources/projectile_data.gd` | `ProjectileData` | Shared attack payload for `TowerProjectile` (`DeliveryMode.PROJECTILE`), `TowerBeam` (`DeliveryMode.BEAM`), and `TowerZap` (`DeliveryMode.ZAP`): damage (0+ for CC-only), speed, lifetime, `pierce_count`, beam/zap dimensions (`beam_length`, `beam_width`, `beam_loop_start_frame`, `@export_group("Zap")` `zap_min_charge_time`, `zap_max_hold_delay`, `zap_sense_margin`), centralized clamp helpers (`get_clamped_length()`, `get_clamped_width()`), `apply_level_scaling()`, `visuals: SpriteVisualData`, splash AoE, built-in DoT (`dot_*`), crowd control (`knockback_distance`, `slow_multiplier`, `slow_duration`, `stun_duration`), and shared `apply_hit_to_zombie()` / `apply_dots_to_zombie()` / `apply_crowd_control_to_zombie()` helpers. |
-| `Resources/upgrade_trap_data.gd` | `UpgradeTrapData extends UpgradeItemData` | Placeable defense hazards (`placement_type`: `PATH` or `ENTRANCE`, `kill_capacity`, `blocks_enemies`, `damage`, `trap_visuals: SpriteVisualData`). |
-| `Resources/upgrade_player_data.gd` | `UpgradePlayerData extends UpgradeItemData` | Instant consumables triggered automatically on delivery: `heal_amount` / `max_health_bonus` repair/upgrade `ExitDoor` (reviving it if destroyed and adding health with max-health increases); `speed_boost_multiplier` / `speed_boost_duration` boost `DefensePlayer`. |
-| `Resources/tier_odds_entry.gd` | `TierOddsEntry` | Per-level tier spawn weights (`tier_0_percent`..`tier_5_percent`) for `PuzzleLevel.tier_spawn_odds`. |
+| `data/attacks/attack_data.gd` | `AttackData` | Base combat payload: `damage`, native `sprite_frames`/`texture`/`tint`, DoT (`dot_*`), CC (`knockback_distance`, `slow_*`, `stun_duration`), `apply_level_scaling()`, `apply_hit_to_zombie(target)`. |
+| `data/attacks/bullet_attack_data.gd` | `BulletAttackData` | Flying projectile stats (`speed`, `max_lifetime`, `pierce_count`) for `TowerProjectile`. |
+| `data/attacks/beam_attack_data.gd` | `BeamAttackData` | Continuous stream geometry (`beam_length`, `beam_width`) for `TowerBeam`. |
+| `data/attacks/zap_attack_data.gd` | `ZapAttackData` | Periodic burst geometry & charge/hold timing (`zap_length`, `zap_width`, `max_lifetime`, `zap_min_charge_time`, `zap_max_hold_delay`, `zap_sense_margin`) for `TowerZap`. |
+
+### Upgrades (`data/upgrades/`)
+| Script | Class | Purpose |
+| --- | --- | --- |
+| `data/upgrades/upgrade_item_data.gd` | `UpgradeItemData` | Base deliverable: `item_name`, `short_tag`, `tier` (0–5), `can_pickup`, `accent_color`, `footprint_size`, native `ground_texture: Texture2D` + `ground_texture_variants: Array[Texture2D]`, `resolve_ground_texture()`, `clone_item()`. |
+| `data/upgrades/tower_data.gd` | `TowerData` | Tower archetype & Lv1–Lv5 progression: combat stats, `attack_data: AttackData`, `level_upgrades: Array[TowerLevelData]`, native `base_texture`/`top_sprite_frames`/`top_texture`, `fire_sfx`, `build_for_level(level)`. |
+| `data/upgrades/tower_level_data.gd` | `TowerLevelData` | Per-level perks (Lv2–Lv5) with `static accumulate()` helper. |
+| `data/upgrades/upgrade_trap_data.gd` | `UpgradeTrapData` | Path/entrance hazards (`placement_type`, `kill_capacity`, `blocks_enemies`, `damage`, `trap_texture`, `trap_sprite_frames`). |
+| `data/upgrades/upgrade_consumable_data.gd` | `UpgradeConsumableData` | Instant delivery consumables (`heal_amount`, `max_health_bonus` on `ExitDoor`; `speed_boost_multiplier`, `speed_boost_duration` on `DefensePlayer`). |
+
+### Config (`data/config/`)
+- `grid_config.gd` + `grid_config.tres` (`GridConfig`): shared resolution, cell size, viewport scale, and grid dimension constants.
+- `tier_odds_entry.gd` + `tier_progression.gd` + `tier_progression.tres` (`TierProgression`): wave-gated Tier 0–5 odds table.
+- `puzzle_obstacle_entry.gd` + `puzzle_obstacle_catalog.gd` + `puzzle_obstacle_catalog.tres` (`PuzzleObstacleCatalog`): data-driven store fixture and barricade catalog.
 
 ## Preset Resources
 
-- `Resources/Bullets/`: `bullet_default.tres`, `bullet_sawblade.tres`, `bullet_air.tres` (`DeliveryMode.BEAM`, Short Beam + Slow), `bullet_flame.tres` (`DeliveryMode.BEAM`, Fire DoT), `bullet_water.tres` (`DeliveryMode.BEAM`, Knockback + Slow), `bullet_zap.tres` (`DeliveryMode.ZAP`, 32px Burst + Micro-Stun)
-- `Resources/Towers/`: `tower_default.tres` (Starter / Tier 1, `TUR`, Lv2–Lv5 rapid 1→3 nail volley), `tower_sawblade.tres` (Tier 1, `SAW`, pierces 2/3/5/9/17 enemies at Lv1–Lv5), `tower_vacuum.tres` (Tier 2, `VAC`, 0-dmg pure slow beam fanning 1→2→3 streams with up to 50% slow at Lv5), `tower_flamethrower.tres` (Tier 3, 2×2, `FLM`, Lv2–Lv5 burn beam), `tower_pressure_washer.tres` (Tier 4, 2×2, `WSH`, Lv2–Lv5 knockback + slow beam), `tower_bug_zapper.tres` (Tier 5, 2×2, `ZAP`, non-rotating animated cage, Lv2–Lv5 burst + micro-stun)
-- `Resources/Upgrades/Junk/`: `upgrade_broken_crate_small.tres` (Tier 0, `1×1`, `can_pickup = false`, hidden tag, random frame from `towers_crate_small.png` frames `3..6`), `upgrade_broken_crate_large.tres` (Tier 0, `2×2`, `can_pickup = false`, hidden tag, random frame from `towers_crate_large.png` frames `5..7`)
-- `Resources/Upgrades/Traps/`: `upgrade_spike_trap.tres` (Tier 1, `SPK`), `upgrade_barricade.tres` (Tier 3, `BAR`)
-- `Resources/Upgrades/Player/`: `upgrade_health_recovery.tres` (Tier 1, `+HP`), `upgrade_speed_boost.tres` (Tier 2, `MOV`), `upgrade_health_increase.tres` (Tier 3, `MAX`)
+- `data/attacks/`: `bullet_nail.tres`, `bullet_sawblade.tres`, `beam_air.tres`, `beam_flame.tres`, `beam_water.tres`, `zap_bug_zapper.tres`
+- `data/upgrades/towers/`: `tower_nailgun.tres` (T1 `TUR`), `tower_sawblade.tres` (T1 `SAW`), `tower_vacuum.tres` (T2 `VAC`), `tower_flamethrower.tres` (T3 `FLM`, 2×2), `tower_pressure_washer.tres` (T4 `WSH`, 2×2), `tower_bug_zapper.tres` (T5 `ZAP`, 2×2)
+- `data/upgrades/traps/`: `upgrade_spike_trap.tres` (T1 `SPK`), `upgrade_barricade.tres` (T3 `BAR`)
+- `data/upgrades/consumables/`: `upgrade_health_recovery.tres` (T1 `+HP`), `upgrade_speed_boost.tres` (T2 `MOV`), `upgrade_health_increase.tres` (T3 `MAX`)
+- `data/upgrades/junk/`: `upgrade_broken_crate_small.tres` (T0 1×1), `upgrade_broken_crate_large.tres` (T0 2×2)
 
 ## End-to-End Delivery Flow
 
-1. `PuzzleLevel` rolls wave-gated, tier-weighted upgrades onto active branches (1 on Levels 1–4, +1 every 4 levels up to 4; at least 1 branch is always guaranteed a Tier 1–5 pickable upgrade while remaining branches can roll Tier 0 broken junk crates with late-game dilution from `0%` on Wave 1 up to `25%` on Wave 7+; no duplicate towers on the same puzzle, and rolling a tower drops its tier's weight to `1%` for remaining branches) and spawns shared `UpgradePickup` (`Entities/upgrade_pickup.tscn`) instances on `PuzzleGrid` branch tips.
-2. Walking into a branch tip with a pickable (`can_pickup = true`) upgrade collects it into the cart; Tier 0 broken crates (`can_pickup = false`) stay on the branch tip as unpickable duds and are never delivered.
-3. Breaking `UpgradeBox` resets collected upgrades back to their branch tips and resets player/box to start.
-4. Reaching `ExitDoor` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` immediately triggers any `UpgradePlayerData` consumables (`+HP`/`MAX` on `ExitDoor`, `MOV` on `DefensePlayer`) and spawns `TowerData`/`UpgradeTrapData` `UpgradePickup` crates in whichever bottom `4×2` staging zone has open space → `DefensePlayer` picks up and places/merges them with `defense_interact`.
+1. `PuzzleLevel` rolls wave-gated, tier-weighted upgrades from `tier_progression.tres` onto active branches (1 on Levels 1–4, +1 every 4 levels up to 4; at least 1 real Tier 1–5 upgrade guaranteed per puzzle) and spawns `UpgradePickup` instances on `PuzzleGrid` branch tips.
+2. Overlapping an `UpgradePickup/PickupArea` collects pickable (`can_pickup = true`) items onto `PuzzlePlayer`'s cart (`0..4` visual stacks); Tier 0 junk crates (`can_pickup = false`) remain unpickable duds.
+3. Reaching `ExitDoor/DeliveryDetector` emits `GameEvents.upgrades_delivered(items)` → `DefenseLevel` immediately triggers `UpgradeConsumableData` (`+HP`/`MAX` on `ExitDoor`, `MOV` on `DefensePlayer`) and stages `TowerData`/`UpgradeTrapData` `UpgradePickup` crates across `LeftUpgradeZone`/`RightUpgradeZone` → `DefensePlayer` picks up, places, merges, or dismantles towers via `DefensePlacementController`.

@@ -1,0 +1,107 @@
+[gd_scene format=3 uid="uid://t8xwfkyw6hmm"]
+
+[ext_resource type="Script" uid="uid://dywhaac217t27" path="res://defense/defense_player.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://dxdc4qqddvfbm" path="res://data/sprites/defense_player_sprite_frames.tres" id="2_frames"]
+[ext_resource type="AudioStream" uid="uid://1uki0wfexnwa" path="res://assets/audio/sfx/hammer.wav" id="3_hammer_sfx"]
+[ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="4_world_ui"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
+radius = 7.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_carried_tag"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 6.0
+content_margin_bottom = 2.0
+bg_color = Color(0.08, 0.1, 0.14, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.9, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_hammer"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("3_hammer_sfx")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hammer"]
+size = Vector2(40, 32)
+
+[node name="DefensePlayer" type="CharacterBody2D" unique_id=581853979]
+collision_layer = 0
+motion_mode = 1
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1570444914]
+shape = SubResource("CircleShape2D_foot")
+
+[node name="Shadow" type="Polygon2D" parent="." unique_id=694063528]
+color = Color(0, 0, 0, 0.55)
+polygon = PackedVector2Array(-8, 0, -7, -2, -4, -3, 0, -3.5, 4, -3, 7, -2, 8, 0, 7, 2, 4, 3, 0, 3.5, -4, 3, -7, 2)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=709789449]
+position = Vector2(0, -32)
+sprite_frames = ExtResource("2_frames")
+animation = &"idle_down"
+autoplay = "idle_down"
+
+[node name="UILayer" type="Node2D" parent="." unique_id=309051193]
+scale = Vector2(0.33333334, 0.33333334)
+script = ExtResource("4_world_ui")
+
+[node name="CarriedTagLabel" type="Label" parent="UILayer" unique_id=1396592995]
+texture_filter = 2
+offset_left = -28.0
+offset_top = -186.0
+offset_right = 28.0
+offset_bottom = -162.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_carried_tag")
+text = "UPG"
+horizontal_alignment = 1
+vertical_alignment = 1
+uppercase = true
+
+[node name="HammerAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=1701923619]
+stream = SubResource("AudioStreamRandomizer_hammer")
+volume_db = -4.0
+bus = &"SFX"
+
+[node name="HammerPivot" type="Node2D" parent="." unique_id=311782203]
+position = Vector2(0, -12)
+
+[node name="HammerHitbox" type="Area2D" parent="HammerPivot" unique_id=1486330446]
+position = Vector2(0, 20)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HammerPivot/HammerHitbox" unique_id=1274043199]
+shape = SubResource("RectangleShape2D_hammer")
+
+[node name="JumpCooldownTimer" type="Timer" parent="." unique_id=745007220]
+wait_time = 0.25
+one_shot = true
+
+[node name="DoubleTapTimer" type="Timer" parent="." unique_id=1302194231]
+wait_time = 0.28
+one_shot = true
+
+[node name="AttackLockTimer" type="Timer" parent="." unique_id=1323068610]
+wait_time = 0.28
+one_shot = true
+
+[node name="AttackCooldownTimer" type="Timer" parent="." unique_id=155908236]
+wait_time = 0.45
+one_shot = true
+
+[node name="SpeedBoostTimer" type="Timer" parent="." unique_id=1416020262]
+one_shot = true

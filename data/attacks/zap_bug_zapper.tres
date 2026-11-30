@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ZapAttackData" format=3 uid="uid://cjy0d5uqrfv3y"]
+
+[ext_resource type="Script" uid="uid://2jiu8garahy2" path="res://data/attacks/zap_attack_data.gd" id="1_ca6qk"]
+[ext_resource type="SpriteFrames" uid="uid://bm0d12lf7fa5l" path="res://data/sprites/zap_arc_frames.tres" id="2_3hfjd"]
+
+[resource]
+script = ExtResource("1_ca6qk")
+zap_min_charge_time = 0.2
+zap_max_hold_delay = 0.45
+zap_sense_margin = 36.0
+damage = 6
+sprite_frames = ExtResource("2_3hfjd")
+stun_duration = 0.25

@@ -1,10 +1,10 @@
 class_name SplashScreen
 extends Control
 ## Atmospheric horror-themed splash screen composing StorefrontBackdrop with splash_theme.ogg
-## and a subtle zombie groan SFX. Auto-advances into the main game scene when the theme finishes,
-## or on skip input after skip_grace_period.
+## and a subtle zombie groan SFX. Auto-advances into the main game scene via SceneTransition
+## when the theme finishes, or on skip input after skip_grace_period.
 
-@export_file("*.tscn") var next_scene_path: String = "res://Levels/game.tscn"
+@export_file("*.tscn") var next_scene_path: String = "res://main/game.tscn"
 @export var skip_grace_period: float = 0.5
 @export var sign_fade_delay: float = 0.2
 @export var sign_fade_duration: float = 1.4
@@ -17,22 +17,18 @@ extends Control
 @export var end_fade_out_duration: float = 0.85
 @export var skip_fade_out_duration: float = 0.45
 
-@onready var storefront_backdrop: StorefrontBackdrop = $StorefrontBackdrop
-@onready var fade_overlay: ColorRect = $FadeOverlay
-@onready var splash_music: AudioStreamPlayer = $SplashMusic
-@onready var zombie_groan_player: AudioStreamPlayer = $ZombieGroanPlayer
-@onready var skip_grace_timer: Timer = $SkipGraceTimer
-@onready var groan_timer: Timer = $GroanTimer
+@onready var storefront_backdrop: StorefrontBackdrop = %StorefrontBackdrop
+@onready var splash_music: AudioStreamPlayer = %SplashMusic
+@onready var zombie_groan_player: AudioStreamPlayer = %ZombieGroanPlayer
+@onready var skip_grace_timer: Timer = %SkipGraceTimer
+@onready var groan_timer: Timer = %GroanTimer
 
 var _can_skip: bool = false
 var _is_transitioning: bool = false
-var _transition_tween: Tween = null
 
 
 func _ready() -> void:
-	fade_overlay.visible = true
-	fade_overlay.modulate.a = 0.0
-
+	SceneTransition.fade_in(0.0)
 	splash_music.finished.connect(_on_splash_music_finished)
 	skip_grace_timer.timeout.connect(_on_skip_grace_timeout)
 	groan_timer.timeout.connect(_on_groan_timeout)
@@ -57,8 +53,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _transition_tween != null and _transition_tween.is_valid():
-		_transition_tween.kill()
 	if storefront_backdrop != null:
 		storefront_backdrop.stop_effects()
 	if splash_music != null:
@@ -121,23 +115,7 @@ func _begin_transition(is_skip: bool) -> void:
 	storefront_backdrop.stop_effects()
 
 	var duration: float = skip_fade_out_duration if is_skip else end_fade_out_duration
-	_transition_tween = create_tween()
-	_transition_tween.set_parallel(true)
-	_transition_tween.tween_property(fade_overlay, "modulate:a", 1.0, duration) \
-		.set_trans(Tween.TRANS_SINE) \
-		.set_ease(Tween.EASE_IN)
-
+	var audio_players: Array[AudioStreamPlayer] = []
 	if is_skip:
-		if splash_music.playing:
-			_transition_tween.tween_property(splash_music, "volume_db", -40.0, duration)
-		if zombie_groan_player.playing:
-			_transition_tween.tween_property(zombie_groan_player, "volume_db", -40.0, duration)
-
-	_transition_tween.chain().tween_callback(_load_next_scene)
-
-
-func _load_next_scene() -> void:
-	splash_music.stop()
-	zombie_groan_player.stop()
-	if get_tree() != null and not next_scene_path.is_empty():
-		get_tree().change_scene_to_file(next_scene_path)
+		audio_players = [splash_music, zombie_groan_player]
+	SceneTransition.fade_to_scene(next_scene_path, duration, 0.0, audio_players)

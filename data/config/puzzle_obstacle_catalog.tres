@@ -1,0 +1,102 @@
+[gd_resource type="Resource" script_class="PuzzleObstacleCatalog" format=3 uid="uid://ctwt5u8tm3455"]
+
+[ext_resource type="Texture2D" uid="uid://dug561spf5htb" path="res://assets/art/barricade.png" id="1_hjbum"]
+[ext_resource type="Script" uid="uid://dug8xwb4qmhq4" path="res://data/config/puzzle_obstacle_entry.gd" id="2_ot1bs"]
+[ext_resource type="Texture2D" uid="uid://cqjkme5oxvei" path="res://assets/art/obstacles/obstacle_racks.png" id="3_w7kjk"]
+[ext_resource type="Texture2D" uid="uid://c731pvnx5to48" path="res://assets/art/obstacles/obstacle_shelf_paint.png" id="4_hwvws"]
+[ext_resource type="Texture2D" uid="uid://b7teirlidvvwa" path="res://assets/art/obstacles/obstacle_pallet_drywall.png" id="5_5h00o"]
+[ext_resource type="Texture2D" uid="uid://butr1ikkawy8j" path="res://assets/art/obstacles/obstacle_pallet_salt.png" id="6_bx6gp"]
+[ext_resource type="Texture2D" uid="uid://c5mgrr5gbcaxa" path="res://assets/art/obstacles/obstacle_appliance_fridge.png" id="7_0rpql"]
+[ext_resource type="Texture2D" uid="uid://cg156ccqqelcc" path="res://assets/art/obstacles/obstacle_appliance_washer.png" id="8_g2coj"]
+[ext_resource type="Texture2D" uid="uid://d1ifgjrud2uba" path="res://assets/art/obstacles/obstacle_barrel.png" id="9_t0j4t"]
+[ext_resource type="Texture2D" uid="uid://didv1wbvefy0r" path="res://assets/art/obstacles/obstacle_barrel_yellow.png" id="10_5c353"]
+[ext_resource type="Texture2D" uid="uid://ba0mppxhne110" path="res://assets/art/obstacles/obstacle_toolbox.png" id="11_3e2tv"]
+[ext_resource type="Texture2D" uid="uid://bcgv1wuxey547" path="res://assets/art/obstacles/obstacle_box.png" id="12_jccdi"]
+[ext_resource type="Script" uid="uid://b83cn2xjdccwl" path="res://data/config/puzzle_obstacle_catalog.gd" id="13_sk2ft"]
+
+[sub_resource type="Resource" id="Resource_au1th"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(4, 3)
+custom_cells = Array[Vector2i]([Vector2i(2, 0), Vector2i(3, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2)])
+texture = ExtResource("3_w7kjk")
+region = Rect2(0, 0, 96, 72)
+
+[sub_resource type="Resource" id="Resource_222i0"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(4, 3)
+custom_cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2)])
+flip_h = true
+texture = ExtResource("3_w7kjk")
+region = Rect2(0, 0, 96, 72)
+
+[sub_resource type="Resource" id="Resource_mxael"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(3, 3)
+texture = ExtResource("4_hwvws")
+region = Rect2(0, 0, 72, 72)
+
+[sub_resource type="Resource" id="Resource_n1h1q"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(3, 2)
+texture = ExtResource("5_5h00o")
+region = Rect2(0, 0, 72, 48)
+
+[sub_resource type="Resource" id="Resource_se7nl"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(3, 2)
+texture = ExtResource("6_bx6gp")
+region = Rect2(0, 0, 72, 48)
+
+[sub_resource type="Resource" id="Resource_n4qgu"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(2, 3)
+texture = ExtResource("7_0rpql")
+region = Rect2(0, 0, 48, 72)
+
+[sub_resource type="Resource" id="Resource_28v8t"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(2, 2)
+texture = ExtResource("8_g2coj")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="Resource" id="Resource_14i1n"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(1, 2)
+texture = ExtResource("9_t0j4t")
+region = Rect2(0, 0, 24, 48)
+
+[sub_resource type="Resource" id="Resource_o76vi"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(1, 2)
+texture = ExtResource("10_5c353")
+region = Rect2(0, 0, 24, 48)
+
+[sub_resource type="Resource" id="Resource_3ccyv"]
+script = ExtResource("2_ot1bs")
+footprint = Vector2i(2, 1)
+texture = ExtResource("11_3e2tv")
+region = Rect2(0, 0, 48, 24)
+
+[sub_resource type="Resource" id="Resource_rb7tc"]
+script = ExtResource("2_ot1bs")
+texture = ExtResource("12_jccdi")
+
+[sub_resource type="Resource" id="Resource_1f446"]
+script = ExtResource("2_ot1bs")
+texture = ExtResource("12_jccdi")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="Resource" id="Resource_qlojp"]
+script = ExtResource("2_ot1bs")
+texture = ExtResource("12_jccdi")
+region = Rect2(48, 0, 24, 24)
+
+[sub_resource type="Resource" id="Resource_61ola"]
+script = ExtResource("2_ot1bs")
+texture = ExtResource("12_jccdi")
+region = Rect2(72, 0, 24, 24)
+
+[resource]
+script = ExtResource("13_sk2ft")
+barricade_texture = ExtResource("1_hjbum")
+entries = Array[ExtResource("2_ot1bs")]([SubResource("Resource_au1th"), SubResource("Resource_222i0"), SubResource("Resource_mxael"), SubResource("Resource_n1h1q"), SubResource("Resource_se7nl"), SubResource("Resource_n4qgu"), SubResource("Resource_28v8t"), SubResource("Resource_14i1n"), SubResource("Resource_o76vi"), SubResource("Resource_3ccyv"), SubResource("Resource_rb7tc"), SubResource("Resource_1f446"), SubResource("Resource_qlojp"), SubResource("Resource_61ola")])

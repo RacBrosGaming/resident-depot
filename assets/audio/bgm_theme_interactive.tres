@@ -1,0 +1,29 @@
+[gd_resource type="AudioStreamInteractive" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/music/theme_intro.ogg" id="1_re7nn"]
+[ext_resource type="AudioStream" path="res://assets/audio/music/theme_loop.ogg" id="2_draru"]
+
+[resource]
+clip_count = 2
+clip_0/name = &"intro"
+clip_0/stream = ExtResource("1_re7nn")
+clip_0/auto_advance = 1
+clip_0/next_clip = 1
+clip_1/name = &"loop"
+clip_1/stream = ExtResource("2_draru")
+clip_1/auto_advance = 1
+clip_1/next_clip = 1
+_transitions = {
+Vector2i(0, 1): {
+"fade_beats": 0.0,
+"fade_mode": 0,
+"from_time": 3,
+"to_time": 1
+},
+Vector2i(1, 1): {
+"fade_beats": 0.0,
+"fade_mode": 0,
+"from_time": 3,
+"to_time": 1
+}
+}

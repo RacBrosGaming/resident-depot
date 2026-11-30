@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://d1xhbjhoobene"]
+
+[ext_resource type="Resource" path="res://data/attacks/bullet_nail.tres" id="1_gg8cm"]
+[ext_resource type="Texture2D" uid="uid://dli6w7y703rjm" path="res://assets/art/towers/towers_small.png" id="2_xrx2k"]
+[ext_resource type="AudioStream" uid="uid://dn1b18yj1lr8x" path="res://assets/audio/sfx/nail.wav" id="3_870b6"]
+[ext_resource type="Texture2D" uid="uid://ck7g4rk03d08k" path="res://assets/art/towers/towers_crate_small.png" id="4_6l54p"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://data/upgrades/tower_level_data.gd" id="5_1xqnp"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://data/upgrades/tower_data.gd" id="6_x1hej"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8c60q"]
+atlas = ExtResource("2_xrx2k")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_oogmm"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("3_870b6")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4fjbe"]
+atlas = ExtResource("4_6l54p")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="Resource" id="Resource_yr4p8"]
+script = ExtResource("5_1xqnp")
+fire_cooldown_multiplier = 0.9
+
+[sub_resource type="Resource" id="Resource_tg2ei"]
+script = ExtResource("5_1xqnp")
+damage_multiplier = 0.8
+extra_bullets = 1
+
+[sub_resource type="Resource" id="Resource_kxq8a"]
+script = ExtResource("5_1xqnp")
+fire_cooldown_multiplier = 0.85
+projectile_speed_bonus = 40.0
+
+[sub_resource type="Resource" id="Resource_4mncs"]
+script = ExtResource("5_1xqnp")
+damage_multiplier = 0.9
+extra_bullets = 1
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cui20"]
+atlas = ExtResource("2_xrx2k")
+region = Rect2(0, 0, 24, 24)
+
+[resource]
+script = ExtResource("6_x1hej")
+fire_cooldown = 0.7
+spread_angle_degrees = 10.0
+attack_data = ExtResource("1_gg8cm")
+level_upgrades = Array[ExtResource("5_1xqnp")]([SubResource("Resource_yr4p8"), SubResource("Resource_tg2ei"), SubResource("Resource_kxq8a"), SubResource("Resource_4mncs")])
+base_texture = SubResource("AtlasTexture_8c60q")
+top_texture = SubResource("AtlasTexture_cui20")
+fire_sfx = SubResource("AudioStreamRandomizer_oogmm")
+item_name = "Nailgun"
+short_tag = "NAL"
+accent_color = Color(0.55, 0.85, 1, 1)
+ground_texture = SubResource("AtlasTexture_4fjbe")

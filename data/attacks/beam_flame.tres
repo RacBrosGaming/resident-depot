@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BeamAttackData" format=3 uid="uid://hkdnqe0ms1yw"]
+
+[ext_resource type="Script" uid="uid://dojrpbt7e2ias" path="res://data/attacks/beam_attack_data.gd" id="1_ovahm"]
+[ext_resource type="SpriteFrames" uid="uid://f2bcg5me4kij" path="res://data/sprites/beam_flame_frames.tres" id="2_gk8ed"]
+
+[resource]
+script = ExtResource("1_ovahm")
+beam_width = 22.0
+sprite_frames = ExtResource("2_gk8ed")
+dot_damage_per_tick = 1
+dot_duration = 3.0

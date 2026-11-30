@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://civokwm4fm3js"]
+
+[ext_resource type="Script" uid="uid://d2ot6w3hehugh" path="res://main/game.gd" id="1_game_script"]
+[ext_resource type="PackedScene" uid="uid://oqswsftj5h6y" path="res://puzzle/puzzle_level.tscn" id="2_puzzle_level"]
+[ext_resource type="PackedScene" uid="uid://dicn51ws868n0" path="res://defense/defense_level.tscn" id="3_defense_level"]
+[ext_resource type="AudioStream" path="res://assets/audio/bgm_theme_interactive.tres" id="4_bgm"]
+[ext_resource type="PackedScene" uid="uid://brgbfx2s4a0i0" path="res://ui/pause_menu.tscn" id="5_pause_menu"]
+
+[node name="Game" type="Node" unique_id=685257393]
+process_mode = 3
+script = ExtResource("1_game_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=1248079743]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.1, 0.14, 1)
+
+[node name="SplitScreenRoot" type="HBoxContainer" parent="." unique_id=1234553257]
+process_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="LeftViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=85480224]
+physics_interpolation_mode = 1
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+stretch = true
+
+[node name="LeftViewport" type="SubViewport" parent="SplitScreenRoot/LeftViewportContainer" unique_id=92099070]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+audio_listener_enable_2d = true
+size = Vector2i(936, 1080)
+render_target_update_mode = 4
+
+[node name="DefenseLevel" parent="SplitScreenRoot/LeftViewportContainer/LeftViewport" unique_id=863100870 instance=ExtResource("3_defense_level")]
+
+[node name="CenterSeparator" type="ColorRect" parent="SplitScreenRoot" unique_id=817323406]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+size_flags_vertical = 3
+color = Color(0.08, 0.1, 0.14, 1)
+
+[node name="RightViewportContainer" type="SubViewportContainer" parent="SplitScreenRoot" unique_id=639837205]
+physics_interpolation_mode = 1
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+stretch = true
+
+[node name="RightViewport" type="SubViewport" parent="SplitScreenRoot/RightViewportContainer" unique_id=241997087]
+handle_input_locally = false
+snap_2d_transforms_to_pixel = true
+canvas_item_default_texture_filter = 0
+audio_listener_enable_2d = true
+size = Vector2i(936, 1080)
+render_target_update_mode = 4
+
+[node name="PuzzleLevel" parent="SplitScreenRoot/RightViewportContainer/RightViewport" unique_id=896890763 instance=ExtResource("2_puzzle_level")]
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1187928451]
+process_mode = 3
+
+[node name="PauseButton" type="Button" parent="HUD" unique_id=226333049]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_top = 8.0
+offset_right = 20.0
+offset_bottom = 46.0
+grow_horizontal = 2
+tooltip_text = "Pause (Esc)"
+focus_mode = 0
+theme_type_variation = &"CompactButton"
+theme_override_font_sizes/font_size = 18
+text = "||"
+
+[node name="PauseMenu" parent="HUD" unique_id=2137531250 instance=ExtResource("5_pause_menu")]
+unique_name_in_owner = true
+visible = false
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=604865209]
+unique_name_in_owner = true
+process_mode = 3
+stream = ExtResource("4_bgm")
+bus = &"Background"

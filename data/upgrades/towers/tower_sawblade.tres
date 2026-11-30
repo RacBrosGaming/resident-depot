@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bj882w0qwl3l"]
+
+[ext_resource type="Resource" path="res://data/attacks/bullet_sawblade.tres" id="1_215v2"]
+[ext_resource type="Texture2D" uid="uid://dli6w7y703rjm" path="res://assets/art/towers/towers_small.png" id="2_d2gf6"]
+[ext_resource type="AudioStream" uid="uid://cbkul170g3n1y" path="res://assets/audio/sfx/saw.wav" id="3_7qp8l"]
+[ext_resource type="Texture2D" uid="uid://ck7g4rk03d08k" path="res://assets/art/towers/towers_crate_small.png" id="4_xb44s"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://data/upgrades/tower_level_data.gd" id="5_kxvm5"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://data/upgrades/tower_data.gd" id="6_ffakw"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8c60q"]
+atlas = ExtResource("2_d2gf6")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_7ojt8"]
+random_pitch = 1.08
+streams_count = 1
+stream_0/stream = ExtResource("3_7qp8l")
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1alup"]
+atlas = ExtResource("4_xb44s")
+region = Rect2(24, 0, 24, 24)
+
+[sub_resource type="Resource" id="Resource_xdcne"]
+script = ExtResource("5_kxvm5")
+fire_cooldown_multiplier = 0.92
+pierce_bonus = 1
+
+[sub_resource type="Resource" id="Resource_vhfcj"]
+script = ExtResource("5_kxvm5")
+projectile_speed_bonus = 20.0
+pierce_bonus = 2
+
+[sub_resource type="Resource" id="Resource_jvsoh"]
+script = ExtResource("5_kxvm5")
+fire_cooldown_multiplier = 0.9
+pierce_bonus = 4
+
+[sub_resource type="Resource" id="Resource_hqsyt"]
+script = ExtResource("5_kxvm5")
+projectile_speed_bonus = 25.0
+pierce_bonus = 8
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wa3ra"]
+atlas = ExtResource("2_d2gf6")
+region = Rect2(48, 0, 24, 24)
+
+[resource]
+script = ExtResource("6_ffakw")
+fire_cooldown = 1.1
+detection_range = 104.0
+attack_data = ExtResource("1_215v2")
+level_upgrades = Array[ExtResource("5_kxvm5")]([SubResource("Resource_xdcne"), SubResource("Resource_vhfcj"), SubResource("Resource_jvsoh"), SubResource("Resource_hqsyt")])
+base_texture = SubResource("AtlasTexture_8c60q")
+top_texture = SubResource("AtlasTexture_wa3ra")
+fire_sfx = SubResource("AudioStreamRandomizer_7ojt8")
+item_name = "Saw Blade"
+short_tag = "SAW"
+accent_color = Color(0.55, 0.85, 1, 1)
+ground_texture = SubResource("AtlasTexture_1alup")

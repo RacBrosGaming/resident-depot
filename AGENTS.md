@@ -6,43 +6,53 @@ Guidelines for AI coding agents working in this Godot 4 repository (`Uncreative 
 
 - **Project:** `Uncreative Shift` — a split-screen hero tower defense (left) + store-aisle puzzle (right) game. Solving puzzles delivers upgrades to the defense side; escaped defense zombies invade the puzzle side.
 - **Engine:** Godot 4.8 (GL Compatibility renderer, `config_version=5`)
-- **Resolution & Grid (`Resources/grid_config.tres` / `GridConfig`):** `1920×1080` window scaled `3×` (`viewport_pixel_scale = 3`) over a `640×360` logical pixel-art canvas. A `16px` logical (`48px` screen) `CenterSeparator` splits the two `SubViewport`s to `312×360` (`13×15` cells at `24px` `cell_size` / `art_tile_size`). Both sides and all entities rescale automatically from `GridConfig.get_shared()`.
+- **Resolution & Grid (`data/config/grid_config.tres` / `GridConfig`):** `1920×1080` window using native `display/window/stretch/mode = "canvas_items"` + `stretch/aspect = "keep"` for sharp HD UI & font oversampling. `main/game.tscn` splits two `936×1080` `SubViewport`s around a `48px` `CenterSeparator`; each level uses `PixelCamera` (`zoom = 3×`, `snap_2d_transforms_to_pixel = true`) over a `312×360` logical pixel-art canvas (`13×15` cells at `24px` `cell_size` / `art_tile_size`).
+- **Named 2D Physics Layers (`project.godot`):**
+  - Layer 1 (`1`): `Walls` (`TopPlatformLayer` platform edges + `PuzzleGrid/WallColliderLayer`)
+  - Layer 2 (`2`): `DefenseZombies` (`Zombie/Hitbox`)
+  - Layer 3 (`4`): `PuzzlePlayer` (`PuzzlePlayer/Hitbox`)
+  - Layer 4 (`8`): `PuzzleZombies` (`PuzzleZombie/Hitbox`)
+  - Layer 5 (`16`): `Pickups` (`UpgradePickup/PickupArea`)
 - **Godot Binary:** `.\.binary\Godot.exe` (relative to project root)
 - **Local Godot 4.x Docs:** `..\..\Examples\godot-docs-clean-md` (relative to project root)
 - **Input Actions (`project.godot`):**
-  - Defense: `defense_up`, `defense_down`, `defense_left`, `defense_right`, `defense_interact`, `defense_attack`
+  - Defense: `defense_up`, `defense_down`, `defense_left`, `defense_right`, `defense_interact`, `defense_attack`, `defense_break`
   - Puzzle: `puzzle_up`, `puzzle_down`, `puzzle_left`, `puzzle_right`
+  - Global: `pause`
 
 ### Folder Structure
 
-Co-locate `.tscn` and `.gd` together — do not split into separate `Scenes/` and `Scripts/` folders:
+All folders use `snake_case` feature-based organization with `.tscn` and `.gd` strictly co-located (and resource `.gd` scripts co-located next to `.tres` presets in `data/`):
 
-- `Autoloads/` — global singletons (`GameEvents` signal bus)
-- `Components/` — reusable attachable component scenes + scripts (`HealthComponent`, `GridMovementComponent`, `TowerAttackComponent`, `StatusEffectComponent`)
-- `Entities/` — game actors and interactive objects (`Entities/Defense/`, `Entities/Puzzle/`, `Entities/Towers/`, `Entities/Zombie/`, `Entities/exit_door.tscn`)
-- `Levels/` — independently runnable `defense_level.tscn`, `puzzle_level.tscn`, and split-screen `game.tscn`
-- `Resources/` — custom `Resource` scripts (`GridConfig`, `SpriteVisualData`, `UpgradeItemData` hierarchy, `ProjectileData`, `TierOddsEntry`) and `.tres` presets (`Bullets/`, `Towers/`, `Upgrades/`, `Tilesets/`)
-- `Art/` — sprites, tilesets, and store obstacles (`Art/Obstacles/`)
-- `Docs/` — modular architecture & contract docs (read on demand)
+- `autoloads/` — global singletons (`GameEvents`, `RunStats`, `SceneTransition`)
+- `main/` — split-screen coordinator (`game.tscn` + `game.gd`)
+- `shared/` — cross-mode components & entities (`Door`, `ExitDoor`, `UpgradePickup`, `HealthComponent`, `HealthBarUI`, `StatusEffectComponent`, `FocusHighlightComponent`, `FloatingText`, `WorldUI`, `PixelCamera`)
+- `defense/` — defense mode (`defense_level.*`, `defense_grid.*`, `defense_player.*`, `defense_placement_controller.gd`, `defense_zombie.*`, `defense_trap.*`, `zombie_wave_manager.*`, `upgrade_zone.*`, `placement_overlay.gd`)
+- `defense/towers/` — tower combat (`tower.*`, `tower_attack_component.*`, `tower_audio_player.gd`, `tower_projectile.*`, `tower_beam.*`, `tower_zap.*`)
+- `puzzle/` — puzzle mode (`puzzle_level.*`, `puzzle_grid.*`, `puzzle_path_layer.gd`, `puzzle_maze_generator.gd`, `puzzle_player.*`, `puzzle_zombie.*`)
+- `ui/` — menus and backdrops (`splash_screen.*`, `game_over_screen.*`, `pause_menu.*`, `storefront_backdrop.*`)
+- `data/` — custom `Resource` scripts & `.tres` presets (`data/config/`, `data/sprites/`, `data/attacks/`, `data/upgrades/`, `data/tilesets/`, `data/theme/`)
+- `assets/` — art (`assets/art/`) and audio (`assets/audio/`, including `bgm_theme_interactive.tres`)
+- `docs/` — modular architecture & contract docs (with `.gdignore`; read on demand)
 
 ---
 
-## Architecture Docs (`Docs/`)
+## Architecture Docs (`docs/`)
 
-Read the relevant doc before modifying a subsystem, and **keep the matching `Docs/*.md` file updated whenever architecture, scenes, signals, or resources change**:
+Read the relevant doc before modifying a subsystem, and **keep the matching `docs/*.md` file updated whenever architecture, scenes, signals, or resources change**:
 
-- [Docs/defense.md](Docs/defense.md) — Defense side (`DefenseLevel`, `DefenseGrid`, `DefensePlayer`, `DefenseTrap`, `DeliveryPickup`, `DefenseDoor`, `Tower`, `TowerProjectile`, `Zombie`)
-- [Docs/puzzle.md](Docs/puzzle.md) — Puzzle side (`PuzzleLevel`, `PuzzleGrid` 2-wide winding path / 4 branches / junk entrance barricades / store obstacles, `PuzzlePlayer`, `PuzzleZombie`)
-- [Docs/upgrades.md](Docs/upgrades.md) — Cross-mode `GameEvents` bus, `SpriteVisualData`, `UpgradeItemData` hierarchy, presets, and end-to-end delivery flow
+- [docs/defense.md](docs/defense.md) — Defense side (`DefenseLevel`, `DefenseGrid`, `DefensePlayer`, `DefensePlacementController`, `DefenseTrap`, `UpgradeZone`, `ZombieWaveManager`, `Tower`, `TowerAttackComponent`, `TowerProjectile`, `TowerBeam`, `TowerZap`, `Zombie`)
+- [docs/puzzle.md](docs/puzzle.md) — Puzzle side (`PuzzleLevel`, `PuzzleGrid`, `PuzzleMazeGenerator`, `PuzzlePathLayer`, `PuzzlePlayer`, `PuzzleZombie` with `NavigationAgent2D`)
+- [docs/upgrades.md](docs/upgrades.md) — Autoloads (`GameEvents`, `RunStats`, `SceneTransition`), native `SpriteFrames`/`Texture2D` visuals, `AttackData` & `UpgradeItemData` hierarchies, presets, and end-to-end delivery flow
 
 ### Core Architectural Invariants
 
-- **Independent Split-Screen Scenes:** `Levels/defense_level.tscn` and `Levels/puzzle_level.tscn` must remain independently runnable on their own without `Levels/game.tscn`.
-- **Cross-Mode Decoupling:** All Defense ↔ Puzzle communication must go through `GameEvents` (`Autoloads/game_events.gd`).
+- **Independent Split-Screen Scenes:** `defense/defense_level.tscn` and `puzzle/puzzle_level.tscn` must remain independently runnable on their own without `main/game.tscn`.
+- **Cross-Mode Decoupling:** All Defense ↔ Puzzle communication must go through `GameEvents` (`autoloads/game_events.gd`).
 - **Signal UP, Call DOWN:** Within a scene tree, child nodes/components emit signals upward and parents call methods downward.
-- **Prefer Composition over Inheritance:** Compose reusable child components (`HealthComponent`, `GridMovementComponent`, etc.) rather than deep inheritance trees.
+- **Prefer Composition over Inheritance:** Compose reusable child components (`HealthComponent`, `HealthBarUI`, `StatusEffectComponent`, `FocusHighlightComponent`, `TowerAttackComponent`, etc.) rather than deep inheritance trees.
 - **Prefer Built-In Inspector Properties:** Use native Godot node properties (`modulate`, `texture_filter`, `z_index`, `visible`, etc.) directly on scene nodes rather than adding duplicate `@export` variables in scripts that overwrite Inspector edits.
-- **Prefer Built-In Scene Nodes Over Code-Constructed Nodes:** Author persistent child nodes of all types (`Area2D` + `CollisionShape2D`, `Timer`, `AudioStreamPlayer2D`, `Control`/UI, `GPUParticles2D`/`CPUParticles2D`, `Marker2D`, `RayCast2D`, etc.) directly in `.tscn` scenes rather than constructing them with `.new()` or reimplementing their behavior in GDScript, and instantiate `.tscn` `PackedScene`s rather than assembling nodes via `.new()` for dynamically spawned objects, so everything remains visible and editable in the Godot editor.
+- **Prefer Built-In Scene Nodes & Native Resources Over Code Construction:** Author persistent child nodes (`Area2D` + `CollisionShape2D`, `Timer`, `AudioStreamPlayer2D`, `Control`/UI, `NavigationAgent2D`, `Marker2D`, etc.) and native resources (`SpriteFrames`, `AudioStreamInteractive`, `AudioStreamRandomizer`, `TileSet` physics/navigation/terrains) directly in `.tscn`/`.tres` files rather than constructing them with `.new()` or reimplementing them in GDScript.
 
 ---
 
@@ -102,18 +112,18 @@ Start-Process -FilePath ".\.binary\Godot.exe" -ArgumentList "--headless","--path
 
 - **Strict static typing everywhere:** Explicitly type all variables, parameters, and return types (including `-> void`). Use `:=` only when the inferred type is unambiguous.
 - **Naming:**
-  - Files: `snake_case` (`health_component.gd`)
+  - Folders & files: `snake_case` (`health_component.gd`, `defense/towers/`)
   - Nodes & `class_name`: `PascalCase` (`HealthComponent`)
   - Variables, functions, signals: `snake_case`; prefix private members with `_`
   - Constants & enum members: `UPPER_SNAKE_CASE`
-- **Formatting:** Tabs for indentation (UTF-8), `##` doc comments for scripts and public methods, `StringName` literals (`&"action_name"`) for input actions and dynamic method checks.
+- **Formatting:** Tabs for indentation (UTF-8), `##` doc comments for scripts and public methods, `StringName` literals (`&"action_name"`) for input actions and dynamic method checks, `%UniqueName` for UI node references.
 
 ---
 
 ## Placeholder Art & `.tscn` Editing
 
-- **Placeholder Art:** Base placeholder SVGs on Godot's `icon.svg`, scaling the SVG's own `width`/`height`/`viewBox` to the target pixel size (keep `Sprite2D.scale = Vector2.ONE`), save as `Art/placeholder-<name>-<W>x<H>.svg`, and run headless `--import`.
-- **Editing `.tscn` files directly:** Permitted with care — preserve existing `uid://` references, `ext_resource`/`sub_resource` IDs, and node paths; keep `load_steps` accurate; validate immediately after editing; ask the user to use the Godot editor when generating UIDs or complex scene instances is cleaner.
+- **Placeholder Art:** Base placeholder SVGs on Godot's `icon.svg`, scaling the SVG's own `width`/`height`/`viewBox` to the target pixel size (keep `Sprite2D.scale = Vector2.ONE`), save as `assets/art/placeholder-<name>-<W>x<H>.svg`, and run headless `--import`.
+- **Editing `.tscn` files directly:** Permitted with care — preserve existing `uid://` references, `ext_resource`/`sub_resource` IDs, and node paths; validate immediately after editing; ask the user to use the Godot editor when generating UIDs or complex scene instances is cleaner.
 
 ---
 

@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://dm7grqkexhb32"]
+
+[ext_resource type="Resource" path="res://data/attacks/beam_flame.tres" id="1_8hxew"]
+[ext_resource type="Texture2D" uid="uid://dlw0nm1f72bw6" path="res://assets/art/towers/towers_large.png" id="2_ms55g"]
+[ext_resource type="AudioStream" uid="uid://c2fuabk2gucwd" path="res://assets/audio/sfx/fire.wav" id="3_i6ru0"]
+[ext_resource type="Texture2D" uid="uid://cwaxkflncslxd" path="res://assets/art/towers/towers_crate_large.png" id="4_l4n14"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://data/upgrades/tower_level_data.gd" id="5_kpldl"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://data/upgrades/tower_data.gd" id="6_vnh8g"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4y6x4"]
+atlas = ExtResource("2_ms55g")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nlxf2"]
+atlas = ExtResource("4_l4n14")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="Resource" id="Resource_en7ah"]
+script = ExtResource("5_kpldl")
+fire_cooldown_multiplier = 0.9
+beam_length_bonus = 8.0
+
+[sub_resource type="Resource" id="Resource_mnl5m"]
+script = ExtResource("5_kpldl")
+damage_multiplier = 1.1
+beam_width_bonus = 6.0
+
+[sub_resource type="Resource" id="Resource_1i80r"]
+script = ExtResource("5_kpldl")
+fire_cooldown_multiplier = 0.9
+beam_length_bonus = 12.0
+
+[sub_resource type="Resource" id="Resource_p1c11"]
+script = ExtResource("5_kpldl")
+damage_multiplier = 1.15
+beam_width_bonus = 8.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_51b8e"]
+atlas = ExtResource("2_ms55g")
+region = Rect2(42, 0, 42, 42)
+
+[resource]
+script = ExtResource("6_vnh8g")
+fire_cooldown = 0.35
+detection_range = 104.0
+attack_data = ExtResource("1_8hxew")
+level_upgrades = Array[ExtResource("5_kpldl")]([SubResource("Resource_en7ah"), SubResource("Resource_mnl5m"), SubResource("Resource_1i80r"), SubResource("Resource_p1c11")])
+base_texture = SubResource("AtlasTexture_4y6x4")
+top_texture = SubResource("AtlasTexture_51b8e")
+top_offset = Vector2(0, -4)
+muzzle_offset = Vector2(0, -24)
+fire_sfx = ExtResource("3_i6ru0")
+item_name = "Flame Thrower"
+short_tag = "FLM"
+tier = 3
+accent_color = Color(1, 0.06, 0.15, 1)
+footprint_size = Vector2i(2, 2)
+ground_texture = SubResource("AtlasTexture_nlxf2")

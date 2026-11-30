@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BulletAttackData" format=3]
+
+[ext_resource type="Script" path="res://data/attacks/bullet_attack_data.gd" id="1_441vi"]
+[ext_resource type="Texture2D" path="res://assets/art/bullets/nail.png" id="2_om1sb"]
+
+[resource]
+script = ExtResource("1_441vi")
+speed = 220.0
+max_lifetime = 2.0
+damage = 2
+texture = ExtResource("2_om1sb")

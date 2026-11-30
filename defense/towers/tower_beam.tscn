@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://dgog0pt6emg5t"]
+
+[ext_resource type="Script" uid="uid://dl8y6w8maoy8m" path="res://defense/towers/tower_beam.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
+resource_local_to_scene = true
+size = Vector2(72, 20)
+
+[node name="TowerBeam" type="Area2D" unique_id=1946549757]
+visible = false
+z_index = 2
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1205016084]
+centered = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=277885477]
+position = Vector2(36, 0)
+shape = SubResource("RectangleShape2D_beam")
+
+[node name="FallbackLine" type="Line2D" parent="." unique_id=170361611]
+visible = false
+points = PackedVector2Array(0, 0, 72, 0)
+width = 20.0
+default_color = Color(1, 0.45, 0.15, 0.85)
+begin_cap_mode = 2
+end_cap_mode = 2

@@ -4,15 +4,15 @@ extends Control
 ## sign, broken doorway, barricades, cones, and shadowy creeping zombies on a solid black background.
 ## Shared by SplashScreen (staggered reveal) and GameOverScreen (immediate atmospheric backdrop).
 
-@onready var sign_group: Node2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/SignGroup
-@onready var sign_glow: Sprite2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/SignGroup/SignGlow
-@onready var props_layer: Node2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/PropsLayer
-@onready var zombies_layer: Node2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer
-@onready var zombie_left_far: AnimatedSprite2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer/ZombieLeftFar
-@onready var zombie_left_near: AnimatedSprite2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer/ZombieLeftNear
-@onready var zombie_right_far: AnimatedSprite2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer/ZombieRightFar
-@onready var zombie_doorway: AnimatedSprite2D = $StageContainer/StageViewportContainer/StageViewport/StageRoot/ZombiesLayer/ZombieDoorway
-@onready var flicker_timer: Timer = $FlickerTimer
+@onready var sign_group: Node2D = %SignGroup
+@onready var sign_glow: Sprite2D = %SignGlow
+@onready var props_layer: Node2D = %PropsLayer
+@onready var zombies_layer: Node2D = %ZombiesLayer
+@onready var zombie_left_far: AnimatedSprite2D = %ZombieLeftFar
+@onready var zombie_left_near: AnimatedSprite2D = %ZombieLeftNear
+@onready var zombie_right_far: AnimatedSprite2D = %ZombieRightFar
+@onready var zombie_doorway: AnimatedSprite2D = %ZombieDoorway
+@onready var flicker_timer: Timer = %FlickerTimer
 
 var _reveal_tween: Tween = null
 var _flicker_tween: Tween = null
@@ -49,18 +49,18 @@ func play_staggered_reveal(
 	_reveal_tween = create_tween()
 	_reveal_tween.set_parallel(true)
 
-	_reveal_tween.tween_property(sign_group, "modulate:a", 1.0, sign_fade_duration) \
+	_reveal_tween.tween_property(sign_group, ^"modulate:a", 1.0, sign_fade_duration) \
 		.set_delay(sign_fade_delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_OUT)
 	_reveal_tween.tween_callback(_start_sign_flicker).set_delay(sign_fade_delay + sign_fade_duration)
 
-	_reveal_tween.tween_property(props_layer, "modulate:a", 1.0, props_fade_duration) \
+	_reveal_tween.tween_property(props_layer, ^"modulate:a", 1.0, props_fade_duration) \
 		.set_delay(props_fade_delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_OUT)
 
-	_reveal_tween.tween_property(zombies_layer, "modulate:a", 1.0, zombies_fade_duration) \
+	_reveal_tween.tween_property(zombies_layer, ^"modulate:a", 1.0, zombies_fade_duration) \
 		.set_delay(zombies_fade_delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_OUT)
@@ -98,33 +98,33 @@ func stop_effects() -> void:
 
 
 func _add_zombie_creep_tracks(tween: Tween, delay: float, duration: float) -> void:
-	tween.tween_property(zombie_left_far, "position:x", zombie_left_far.position.x + 30.0, duration) \
+	tween.tween_property(zombie_left_far, ^"position:x", zombie_left_far.position.x + 30.0, duration) \
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(zombie_left_near, "position:x", zombie_left_near.position.x + 22.0, duration) \
+	tween.tween_property(zombie_left_near, ^"position:x", zombie_left_near.position.x + 22.0, duration) \
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(zombie_right_far, "position:x", zombie_right_far.position.x - 30.0, duration) \
+	tween.tween_property(zombie_right_far, ^"position:x", zombie_right_far.position.x - 30.0, duration) \
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(zombie_doorway, "position:y", zombie_doorway.position.y + 18.0, duration) \
+	tween.tween_property(zombie_doorway, ^"position:y", zombie_doorway.position.y + 18.0, duration) \
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
-	tween.tween_property(zombie_doorway, "scale", Vector2(1.85, 1.85), duration) \
+	tween.tween_property(zombie_doorway, ^"scale", Vector2(1.85, 1.85), duration) \
 		.set_delay(delay) \
 		.set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
 
 
 func _start_zombie_animations() -> void:
-	zombie_left_far.play(&"walk")
-	zombie_left_near.play(&"walk")
-	zombie_right_far.play(&"walk")
-	zombie_doorway.play(&"walk")
+	zombie_left_far.play(&"backdrop_side")
+	zombie_left_near.play(&"backdrop_side")
+	zombie_right_far.play(&"backdrop_side")
+	zombie_doorway.play(&"backdrop_front")
 
 
 func _start_sign_flicker() -> void:
@@ -140,18 +140,18 @@ func _play_sign_flicker_burst() -> void:
 	if _flicker_tween != null and _flicker_tween.is_valid():
 		_flicker_tween.kill()
 	_flicker_tween = create_tween()
-	_flicker_tween.tween_property(sign_group, "modulate:a", 0.35, 0.05)
-	_flicker_tween.tween_property(sign_group, "modulate:a", 0.95, 0.06)
-	_flicker_tween.tween_property(sign_group, "modulate:a", 0.2, 0.04)
-	_flicker_tween.tween_property(sign_group, "modulate:a", 1.0, 0.09)
+	_flicker_tween.tween_property(sign_group, ^"modulate:a", 0.35, 0.05)
+	_flicker_tween.tween_property(sign_group, ^"modulate:a", 0.95, 0.06)
+	_flicker_tween.tween_property(sign_group, ^"modulate:a", 0.2, 0.04)
+	_flicker_tween.tween_property(sign_group, ^"modulate:a", 1.0, 0.09)
 	if sign_glow != null:
 		if _glow_tween != null and _glow_tween.is_valid():
 			_glow_tween.kill()
 		_glow_tween = create_tween()
-		_glow_tween.tween_property(sign_glow, "modulate:a", 0.25, 0.05)
-		_glow_tween.tween_property(sign_glow, "modulate:a", 1.0, 0.06)
-		_glow_tween.tween_property(sign_glow, "modulate:a", 0.15, 0.04)
-		_glow_tween.tween_property(sign_glow, "modulate:a", 0.9, 0.09)
+		_glow_tween.tween_property(sign_glow, ^"modulate:a", 0.25, 0.05)
+		_glow_tween.tween_property(sign_glow, ^"modulate:a", 1.0, 0.06)
+		_glow_tween.tween_property(sign_glow, ^"modulate:a", 0.15, 0.04)
+		_glow_tween.tween_property(sign_glow, ^"modulate:a", 0.9, 0.09)
 
 
 func _on_flicker_timeout() -> void:

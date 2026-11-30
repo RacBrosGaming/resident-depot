@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UpgradeItemData" format=3 uid="uid://fjdrt53pf33e"]
+
+[ext_resource type="Texture2D" uid="uid://cwaxkflncslxd" path="res://assets/art/towers/towers_crate_large.png" id="1_04twr"]
+[ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://data/upgrades/upgrade_item_data.gd" id="2_11lat"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qm182"]
+atlas = ExtResource("1_04twr")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r7i1b"]
+atlas = ExtResource("1_04twr")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lo2go"]
+atlas = ExtResource("1_04twr")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gsuwi"]
+atlas = ExtResource("1_04twr")
+region = Rect2(336, 0, 48, 48)
+
+[resource]
+script = ExtResource("2_11lat")
+item_name = "Broken Large Crate"
+short_tag = ""
+tier = 0
+can_pickup = false
+accent_color = Color(0.55, 0.5, 0.45, 1)
+footprint_size = Vector2i(2, 2)
+ground_texture = SubResource("AtlasTexture_qm182")
+ground_texture_variants = Array[Texture2D]([SubResource("AtlasTexture_r7i1b"), SubResource("AtlasTexture_lo2go"), SubResource("AtlasTexture_gsuwi")])

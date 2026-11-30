@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="UpgradeConsumableData" format=3 uid="uid://b21rc7f4atyg6"]
+
+[ext_resource type="Texture2D" uid="uid://morqmpig4hgy" path="res://assets/art/towers/extra_crates.png" id="1_hjoqm"]
+[ext_resource type="Script" uid="uid://bbuu5j1gmnru0" path="res://data/upgrades/upgrade_consumable_data.gd" id="2_c7v8b"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ndv85"]
+atlas = ExtResource("1_hjoqm")
+region = Rect2(72, 0, 24, 24)
+
+[resource]
+script = ExtResource("2_c7v8b")
+speed_boost_multiplier = 1.35
+speed_boost_duration = 12.0
+item_name = "Speed Boost"
+short_tag = "SPD"
+tier = 2
+accent_color = Color(0.35, 1, 0.78, 1)
+ground_texture = SubResource("AtlasTexture_ndv85")

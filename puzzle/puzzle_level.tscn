@@ -1,0 +1,111 @@
+[gd_scene format=4 uid="uid://oqswsftj5h6y"]
+
+[ext_resource type="Script" uid="uid://jp38da8or0lc" path="res://puzzle/puzzle_level.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://boi0um27upc0k" path="res://puzzle/puzzle_grid.tscn" id="2_grid"]
+[ext_resource type="PackedScene" uid="uid://qwffswvv0q2u" path="res://puzzle/puzzle_player.tscn" id="3_player"]
+[ext_resource type="Texture2D" path="res://assets/art/window.png" id="5_oxxbc"]
+[ext_resource type="Texture2D" path="res://assets/art/sign.png" id="6_lo1as"]
+[ext_resource type="PackedScene" path="res://shared/pixel_camera.tscn" id="7_camera"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_0"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_1"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_2"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_3"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_4"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_5"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_6"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_7"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(336, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_8"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(384, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_win_9"]
+atlas = ExtResource("5_oxxbc")
+region = Rect2(432, 0, 48, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_rudey"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_4")
+}, {
+"duration": 3.0,
+"texture": SubResource("AtlasTexture_win_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_win_9")
+}, {
+"duration": 6.0,
+"texture": SubResource("AtlasTexture_win_0")
+}],
+"loop": true,
+"name": &"default",
+"speed": 4.0
+}]
+
+[node name="PuzzleLevel" type="Node2D" unique_id=1697284931]
+script = ExtResource("1_script")
+
+[node name="PuzzleGrid" parent="." unique_id=2040477256 instance=ExtResource("2_grid")]
+
+[node name="Window" type="AnimatedSprite2D" parent="." unique_id=1708916526]
+position = Vector2(72, 36)
+sprite_frames = SubResource("SpriteFrames_rudey")
+autoplay = "default"
+
+[node name="Sign" type="Sprite2D" parent="." unique_id=2067871653]
+position = Vector2(240, 36)
+texture = ExtResource("6_lo1as")
+
+[node name="Entities" type="Node2D" parent="." unique_id=24679010]
+y_sort_enabled = true
+
+[node name="PuzzlePlayer" parent="Entities" unique_id=1328054681 instance=ExtResource("3_player")]
+position = Vector2(154, 324)
+
+[node name="PixelCamera" parent="." unique_id=1431813982 instance=ExtResource("7_camera")]

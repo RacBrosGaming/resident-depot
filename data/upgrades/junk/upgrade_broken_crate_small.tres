@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="UpgradeItemData" format=3 uid="uid://c7rqd3i41b5o1"]
+
+[ext_resource type="Texture2D" uid="uid://ck7g4rk03d08k" path="res://assets/art/towers/towers_crate_small.png" id="1_hr1ij"]
+[ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://data/upgrades/upgrade_item_data.gd" id="2_xtxrv"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8h8yl"]
+atlas = ExtResource("1_hr1ij")
+region = Rect2(72, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3j6ak"]
+atlas = ExtResource("1_hr1ij")
+region = Rect2(72, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hx8nm"]
+atlas = ExtResource("1_hr1ij")
+region = Rect2(96, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_510vb"]
+atlas = ExtResource("1_hr1ij")
+region = Rect2(120, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ld2qo"]
+atlas = ExtResource("1_hr1ij")
+region = Rect2(144, 0, 24, 24)
+
+[resource]
+script = ExtResource("2_xtxrv")
+item_name = "Broken Small Crate"
+short_tag = ""
+tier = 0
+can_pickup = false
+accent_color = Color(0.55, 0.5, 0.45, 1)
+ground_texture = SubResource("AtlasTexture_8h8yl")
+ground_texture_variants = Array[Texture2D]([SubResource("AtlasTexture_3j6ak"), SubResource("AtlasTexture_hx8nm"), SubResource("AtlasTexture_510vb"), SubResource("AtlasTexture_ld2qo")])

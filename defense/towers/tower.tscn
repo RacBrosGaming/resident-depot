@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://dv1rp2eacgsn8"]
+
+[ext_resource type="Script" uid="uid://bo1if37gpto0a" path="res://defense/towers/tower.gd" id="1_nllni"]
+[ext_resource type="Texture2D" path="res://assets/art/towers/towers_small.png" id="2_small"]
+[ext_resource type="PackedScene" path="res://defense/towers/tower_attack_component.tscn" id="3_attack"]
+[ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://shared/focus_highlight_component.tscn" id="4_focus"]
+[ext_resource type="Script" uid="uid://bkkvjyrbvywas" path="res://defense/towers/tower_audio_player.gd" id="5_audio"]
+[ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="6_world_ui"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_range"]
+resource_local_to_scene = true
+radius = 108.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status_badge"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.06, 0.06, 0.08, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.45, 0.3, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Tower" type="Node2D" unique_id=1592218699]
+y_sort_enabled = true
+script = ExtResource("1_nllni")
+
+[node name="FocusHighlightComponent" parent="." unique_id=539792846 instance=ExtResource("4_focus")]
+
+[node name="RangeDetector" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RangeDetector"]
+shape = SubResource("CircleShape2D_range")
+
+[node name="Visuals" type="Node2D" parent="."]
+position = Vector2(0, -12)
+
+[node name="BaseSprite" type="Sprite2D" parent="Visuals" unique_id=634659706]
+position = Vector2(0, 12)
+texture = ExtResource("2_small")
+hframes = 5
+frame = 1
+
+[node name="TopPivot" type="Node2D" parent="Visuals"]
+position = Vector2(0, 12)
+
+[node name="TopSprite" type="Sprite2D" parent="Visuals/TopPivot" unique_id=2026130913]
+texture = ExtResource("2_small")
+offset = Vector2(0, -4)
+hframes = 5
+
+[node name="TopAnimatedSprite" type="AnimatedSprite2D" parent="Visuals/TopPivot"]
+visible = false
+offset = Vector2(0, -4)
+
+[node name="Muzzle" type="Marker2D" parent="Visuals/TopPivot" unique_id=2088805206]
+position = Vector2(0, -12)
+
+[node name="TowerAttackComponent" parent="." unique_id=119937588 instance=ExtResource("3_attack")]
+
+[node name="FireAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=564546088]
+max_polyphony = 12
+bus = &"SFX"
+script = ExtResource("5_audio")
+
+[node name="UILayer" type="Node2D" parent="." unique_id=1941239114]
+visible = false
+z_index = 5
+scale = Vector2(0.33333334, 0.33333334)
+script = ExtResource("6_world_ui")
+
+[node name="StatusBadgeLabel" type="Label" parent="UILayer" unique_id=274529779]
+texture_filter = 2
+offset_left = -36.0
+offset_top = -12.0
+offset_right = 36.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_status_badge")
+text = "+0 HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+uppercase = true

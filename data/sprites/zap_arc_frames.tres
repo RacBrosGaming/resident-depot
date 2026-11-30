@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://bm0d12lf7fa5l"]
+
+[ext_resource type="Texture2D" uid="uid://d0ydu4egu4d51" path="res://assets/art/bullets/zap.png" id="1_8y66c"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2n75h"]
+atlas = ExtResource("1_8y66c")
+region = Rect2(0, 0, 24, 24)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qo0lq"]
+atlas = ExtResource("1_8y66c")
+region = Rect2(24, 0, 24, 24)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2n75h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qo0lq")
+}],
+"loop": 1,
+"name": &"default",
+"speed": 18.0
+}]

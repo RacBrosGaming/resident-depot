@@ -9,12 +9,12 @@ signal restart_requested()
 const MUSIC_BUS_NAME: StringName = &"Background"
 const SFX_BUS_NAME: StringName = &"SFX"
 
-@onready var resume_button: Button = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ButtonsRow/ResumeButton
-@onready var restart_button: Button = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/ButtonsRow/RestartButton
-@onready var music_slider: HSlider = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/MusicRow/MusicSlider
-@onready var music_value_label: Label = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/MusicRow/MusicValueLabel
-@onready var sfx_slider: HSlider = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/SfxRow/SfxSlider
-@onready var sfx_value_label: Label = $CenterContainer/MenuPanel/MarginContainer/VBoxContainer/AudioSection/SfxRow/SfxValueLabel
+@onready var resume_button: Button = %ResumeButton
+@onready var restart_button: Button = %RestartButton
+@onready var music_slider: HSlider = %MusicSlider
+@onready var music_value_label: Label = %MusicValueLabel
+@onready var sfx_slider: HSlider = %SfxSlider
+@onready var sfx_value_label: Label = %SfxValueLabel
 
 
 func _ready() -> void:
@@ -72,7 +72,7 @@ func _apply_bus_volume(bus_name: StringName, linear_volume: float, value_label: 
 
 
 func _update_volume_label(value_label: Label, linear_volume: float) -> void:
-	var percent: int = int(round(linear_volume * 100.0))
+	var percent: int = roundi(linear_volume * 100.0)
 	value_label.text = "MUTE" if percent <= 0 else "%d%%" % percent
 
 

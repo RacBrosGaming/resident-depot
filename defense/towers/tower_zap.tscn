@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://defense/towers/tower_zap.gd" id="1_script"]
+
+[node name="TowerZap" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+centered = false
+
+[node name="LifetimeTimer" type="Timer" parent="."]
+one_shot = true

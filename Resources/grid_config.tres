@@ -1,6 +1,0 @@
-[gd_resource type="Resource" script_class="GridConfig" format=3 uid="uid://ck3gvh2sdx2yg"]
-
-[ext_resource type="Script" uid="uid://bulkxkk6oofy8" path="res://Resources/grid_config.gd" id="1_script"]
-
-[resource]
-script = ExtResource("1_script")

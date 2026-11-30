@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="UpgradeConsumableData" format=3 uid="uid://drp6n7khstqpy"]
+
+[ext_resource type="Texture2D" uid="uid://morqmpig4hgy" path="res://assets/art/towers/extra_crates.png" id="1_pudyg"]
+[ext_resource type="Script" uid="uid://bbuu5j1gmnru0" path="res://data/upgrades/upgrade_consumable_data.gd" id="2_kfdfd"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ndv85"]
+atlas = ExtResource("1_pudyg")
+region = Rect2(0, 0, 24, 24)
+
+[resource]
+script = ExtResource("2_kfdfd")
+heal_amount = 2
+item_name = "Health Recovery"
+short_tag = "+HP"
+accent_color = Color(1, 0.35, 0.45, 1)
+ground_texture = SubResource("AtlasTexture_ndv85")

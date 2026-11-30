@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://ky82i2q3u1pm"]
+
+[ext_resource type="Resource" path="res://data/attacks/beam_water.tres" id="1_vs47t"]
+[ext_resource type="Texture2D" uid="uid://dlw0nm1f72bw6" path="res://assets/art/towers/towers_large.png" id="2_ik5u1"]
+[ext_resource type="AudioStream" uid="uid://c0hykgrr8abfc" path="res://assets/audio/sfx/water.wav" id="3_bpwau"]
+[ext_resource type="Texture2D" uid="uid://cwaxkflncslxd" path="res://assets/art/towers/towers_crate_large.png" id="4_kujpf"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://data/upgrades/tower_level_data.gd" id="5_mvqrr"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://data/upgrades/tower_data.gd" id="6_gxbx2"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4y6x4"]
+atlas = ExtResource("2_ik5u1")
+region = Rect2(0, 0, 42, 42)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_y1dnn"]
+atlas = ExtResource("4_kujpf")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="Resource" id="Resource_iellw"]
+script = ExtResource("5_mvqrr")
+fire_cooldown_multiplier = 0.9
+beam_length_bonus = 10.0
+knockback_bonus = 0.75
+
+[sub_resource type="Resource" id="Resource_388yc"]
+script = ExtResource("5_mvqrr")
+damage_multiplier = 1.1
+beam_width_bonus = 6.0
+slow_strength_bonus = 0.05
+
+[sub_resource type="Resource" id="Resource_vg62s"]
+script = ExtResource("5_mvqrr")
+fire_cooldown_multiplier = 0.9
+beam_length_bonus = 12.0
+knockback_bonus = 0.75
+
+[sub_resource type="Resource" id="Resource_pv8r6"]
+script = ExtResource("5_mvqrr")
+damage_multiplier = 1.2
+beam_width_bonus = 8.0
+slow_strength_bonus = 0.05
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1i6bw"]
+atlas = ExtResource("2_ik5u1")
+region = Rect2(126, 0, 42, 42)
+
+[resource]
+script = ExtResource("6_gxbx2")
+fire_cooldown = 0.35
+detection_range = 112.0
+attack_data = ExtResource("1_vs47t")
+level_upgrades = Array[ExtResource("5_mvqrr")]([SubResource("Resource_iellw"), SubResource("Resource_388yc"), SubResource("Resource_vg62s"), SubResource("Resource_pv8r6")])
+base_texture = SubResource("AtlasTexture_4y6x4")
+top_texture = SubResource("AtlasTexture_1i6bw")
+top_offset = Vector2(0, -4)
+muzzle_offset = Vector2(0, -24)
+fire_sfx = ExtResource("3_bpwau")
+fire_sfx_volume_db = -10.0
+item_name = "Pressure Washer"
+short_tag = "WSH"
+tier = 4
+accent_color = Color(0.25, 0.72, 1, 1)
+footprint_size = Vector2i(2, 2)
+ground_texture = SubResource("AtlasTexture_y1dnn")

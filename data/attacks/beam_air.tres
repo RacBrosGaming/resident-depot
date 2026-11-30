@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BeamAttackData" format=3 uid="uid://bbogchgsuxlxl"]
+
+[ext_resource type="Script" uid="uid://dojrpbt7e2ias" path="res://data/attacks/beam_attack_data.gd" id="1_ssbls"]
+[ext_resource type="SpriteFrames" uid="uid://clnyuo0w6ld40" path="res://data/sprites/beam_air_frames.tres" id="2_pr263"]
+
+[resource]
+script = ExtResource("1_ssbls")
+beam_length = 24.0
+beam_width = 24.0
+damage = 0
+sprite_frames = ExtResource("2_pr263")
+slow_multiplier = 0.8
+slow_duration = 0.9
