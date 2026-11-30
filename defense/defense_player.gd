@@ -48,9 +48,9 @@ const FLOATING_TEXT_SCENE: PackedScene = preload("res://shared/floating_text.tsc
 
 @export_group("Hammer Combat")
 ## Fraction of each zombie's max HP dealt per hammer swing (clamped to at least 1 damage).
-@export_range(0.01, 1.0, 0.01) var hammer_damage_percent: float = 0.15
+@export_range(0.01, 1.0, 0.01) var hammer_damage_percent: float = 0.10
 ## Knockback distance in pixels pushed backward along the zombie's path on hit.
-@export_range(0.0, 32.0, 1.0) var hammer_knockback_px: float = 10.0
+@export_range(0.0, 32.0, 1.0) var hammer_knockback_px: float = 6.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var shadow: Polygon2D = $Shadow
