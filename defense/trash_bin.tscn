@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://hc1mput8grnj"]
 
 [ext_resource type="Script" uid="uid://pp46k5motn5u" path="res://defense/trash_bin.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bllbel6ly2s1v" path="res://assets/art/placeholder-trash_bin-48x24.svg" id="2_tex"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://shared/focus_highlight_component.tscn" id="3_focus"]
+[ext_resource type="Texture2D" uid="uid://cxj11kswqv28d" path="res://assets/art/recycle_bin.png" id="3_l4xe1"]
 [ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="4_world_ui"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l4xe1"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ydfle"]
 content_margin_left = 5.0
 content_margin_top = 2.0
 content_margin_right = 5.0
@@ -29,7 +29,7 @@ focus_radius = 36.0
 bracket_half_extent = 28.0
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1114521372]
-texture = ExtResource("2_tex")
+texture = ExtResource("3_l4xe1")
 
 [node name="UILayer" type="Node2D" parent="." unique_id=475560808]
 visible = false
@@ -46,7 +46,7 @@ offset_bottom = 12.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 22
-theme_override_styles/normal = SubResource("StyleBoxFlat_l4xe1")
+theme_override_styles/normal = SubResource("StyleBoxFlat_ydfle")
 text = "Delete"
 horizontal_alignment = 1
 vertical_alignment = 1

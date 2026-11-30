@@ -54,7 +54,7 @@ y_sort_enabled = true
 curve = SubResource("Curve2D_nuoqk")
 
 [node name="TrashBin" parent="WorldEntities" unique_id=1379175463 instance=ExtResource("12_trash_bin")]
-position = Vector2(72, 360)
+position = Vector2(36, 360)
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
@@ -92,18 +92,38 @@ initial_wave_delay = 5.0
 [node name="WaveHUD" type="Node2D" parent="." unique_id=308033188]
 z_index = 20
 z_as_relative = false
+texture_filter = 2
 scale = Vector2(0.33333334, 0.33333334)
 script = ExtResource("7_world_ui")
 
 [node name="TopBar" type="MarginContainer" parent="WaveHUD" unique_id=687025303]
-offset_left = 552.0
+offset_left = 564.0
 offset_top = 1044.0
 offset_right = 936.0
 offset_bottom = 1116.0
 mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
 
-[node name="WaveLabel" type="Label" parent="WaveHUD/TopBar" unique_id=611665471]
+[node name="WavePanel" type="PanelContainer" parent="WaveHUD/TopBar" unique_id=1187852524]
+unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+
+[node name="WaveMargin" type="MarginContainer" parent="WaveHUD/TopBar/WavePanel" unique_id=862046111]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 4
+
+[node name="WaveLabel" type="Label" parent="WaveHUD/TopBar/WavePanel/WaveMargin" unique_id=611665471]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
 theme_override_font_sizes/font_size = 28
 text = "WAVE 1"
 horizontal_alignment = 1

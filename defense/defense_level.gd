@@ -49,7 +49,8 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 @onready var projectiles_container: Node2D = $Projectiles
 @onready var placement_controller: DefensePlacementController = $PlacementController
 @onready var wave_manager: ZombieWaveManager = $ZombieWaveManager
-@onready var wave_label: Label = $WaveHUD/TopBar/WaveLabel
+@onready var wave_panel: PanelContainer = %WavePanel
+@onready var wave_label: Label = %WaveLabel
 
 var _entry_paths: Array[Path2D] = []
 var _upgrade_zones: Array[UpgradeZone] = []
@@ -102,8 +103,8 @@ func _ready() -> void:
 		wave_manager.inter_wave_countdown_updated.connect(_on_inter_wave_countdown_updated)
 		if auto_spawn_enabled:
 			wave_manager.start_waves()
-		elif wave_label != null:
-			wave_label.visible = false
+		else:
+			_set_wave_hud_visible(false)
 
 
 func _draw() -> void:
@@ -268,9 +269,16 @@ func _on_wave_spawn_requested(entry_index: int, max_health: int) -> void:
 	spawn_zombie(entry_index, max_health)
 
 
+func _set_wave_hud_visible(is_visible: bool) -> void:
+	if wave_panel != null:
+		wave_panel.visible = is_visible
+	if wave_label != null:
+		wave_label.visible = is_visible
+
+
 func _on_wave_started(wave_number: int, zombie_count: int, _zombie_max_health: int) -> void:
 	if wave_label != null:
-		wave_label.visible = true
+		_set_wave_hud_visible(true)
 		wave_label.text = "WAVE %d  (%d)" % [wave_number, zombie_count]
 
 
@@ -283,7 +291,7 @@ func _on_wave_progress_changed(wave_number: int, alive_count: int, remaining_to_
 		return
 	var total_left: int = alive_count + remaining_to_spawn
 	if total_left > 0:
-		wave_label.visible = true
+		_set_wave_hud_visible(true)
 		wave_label.text = "WAVE %d  (%d)" % [wave_number, total_left]
 
 
@@ -291,7 +299,7 @@ func _on_inter_wave_countdown_updated(next_wave_number: int, seconds_remaining: 
 	if wave_label == null:
 		return
 	var secs: int = maxi(1, int(ceil(seconds_remaining)))
-	wave_label.visible = true
+	_set_wave_hud_visible(true)
 	wave_label.text = "WAVE %d IN %ds" % [maxi(1, next_wave_number), secs]
 
 
