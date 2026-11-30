@@ -37,7 +37,7 @@ var run_elapsed_seconds: float = 0.0
 var total_zombies_killed: int = 0
 ## Total defense zombies that escaped to the puzzle side in the current run.
 var total_zombies_escaped: int = 0
-## Kill counts keyed by source name (turret item_name, trap item_name, or "Employee Hammer").
+## Kill counts keyed by source name (tower item_name, trap item_name, or "Employee Hammer").
 var kills_by_source: Dictionary = {}
 ## Total upgrade items delivered from the puzzle side in the current run.
 var total_items_delivered: int = 0
@@ -55,7 +55,7 @@ func _ready() -> void:
 		upgrades_delivered.connect(_on_upgrades_delivered)
 
 
-## Records a killed defense zombie attributed to source_name (turret, trap, or melee).
+## Records a killed defense zombie attributed to source_name (tower, trap, or melee).
 func record_zombie_kill(source_name: String = "") -> void:
 	total_zombies_killed += 1
 	var key: String = source_name.strip_edges()

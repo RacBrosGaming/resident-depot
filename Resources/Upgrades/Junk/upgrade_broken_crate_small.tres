@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_visual"]
-[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="3_tex"]
+[ext_resource type="Texture2D" uid="uid://cxit0d17opvml" path="res://Art/Towers/towers_crate_small.png" id="3_tex"]
 
 [sub_resource type="Resource" id="Resource_ground"]
 script = ExtResource("2_visual")

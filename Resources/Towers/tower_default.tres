@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://wu2jsbc6wv8h"]
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://wu2jsbc6wv8h"]
 
-[ext_resource type="Texture2D" uid="uid://brq72ww6mebqg" path="res://Art/Turrets/turrets_small.png" id="1_0126h"]
-[ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Turrets/turret_small_base.tres" id="1_fduyd"]
-[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://7xgdlenu2rem" path="res://Art/Towers/towers_small.png" id="1_0126h"]
+[ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Towers/tower_small_base.tres" id="1_fduyd"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/tower_data.gd" id="1_script"]
 [ext_resource type="AudioStream" uid="uid://ruxlcuvjvrsu" path="res://Music/SFX/nail.wav" id="2_fk0tg"]
-[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_jpv25"]
+[ext_resource type="Texture2D" uid="uid://cxit0d17opvml" path="res://Art/Towers/towers_crate_small.png" id="2_jpv25"]
 [ext_resource type="Resource" uid="uid://dyykrph0sv2d5" path="res://Resources/Bullets/bullet_default.tres" id="2_projectile"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="3_visual"]
-[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="4_ihs6a"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/tower_level_data.gd" id="4_ihs6a"]
 
 [sub_resource type="Resource" id="Resource_ground"]
 script = ExtResource("3_visual")
@@ -50,7 +50,7 @@ base_visuals = ExtResource("1_fduyd")
 top_visuals = SubResource("Resource_top")
 fire_sfx = ExtResource("2_fk0tg")
 fire_sfx_volume_db = 0.0
-item_name = "Basic Turret"
+item_name = "Basic Tower"
 short_tag = "TUR"
 accent_color = Color(0.55, 0.85, 1, 1)
 ground_visuals = SubResource("Resource_ground")

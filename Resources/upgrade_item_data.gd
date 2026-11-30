@@ -2,7 +2,7 @@
 class_name UpgradeItemData
 extends Resource
 ## Base data resource for any deliverable/carryable upgrade item.
-## Subclassed into TurretData, UpgradeTrapData, and UpgradePlayerData
+## Subclassed into TowerData, UpgradeTrapData, and UpgradePlayerData
 ## so each upgrade resource only exposes the Inspector fields relevant to its type.
 
 @export_group("Identity")
@@ -16,9 +16,9 @@ extends Resource
 @export var can_pickup: bool = true
 
 @export_group("Visuals")
-## Accent color used for delivery boxes, puzzle badges, carried indicators, and turret upgrade pips.
+## Accent color used for delivery boxes, puzzle badges, carried indicators, and tower upgrade pips.
 @export var accent_color: Color = Color(0.85, 0.9, 1.0, 1.0)
-## Grid footprint in cells (width x height). Use (1, 1) for standard 24x24 items and (2, 2) for 48x48 large turrets/crates.
+## Grid footprint in cells (width x height). Use (1, 1) for standard 24x24 items and (2, 2) for 48x48 large towers/crates.
 @export var footprint_size: Vector2i = Vector2i.ONE:
 	set(value):
 		footprint_size = Vector2i(maxi(1, value.x), maxi(1, value.y))

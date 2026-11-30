@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://bhauqr1wt3ppx"]
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bhauqr1wt3ppx"]
 
-[ext_resource type="Resource" uid="uid://cyj5tqeav8q3w" path="res://Resources/Turrets/turret_large_base.tres" id="1_base"]
+[ext_resource type="Resource" uid="uid://cyj5tqeav8q3w" path="res://Resources/Towers/tower_large_base.tres" id="1_base"]
 [ext_resource type="AudioStream" uid="uid://sioe3ehhdhx" path="res://Music/SFX/water.wav" id="2_l6im6"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="2_visual"]
-[ext_resource type="Texture2D" uid="uid://cl33aapfwova0" path="res://Art/Turrets/turrets_crate_large.png" id="3_crate"]
-[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="4_level"]
+[ext_resource type="Texture2D" uid="uid://csynwmityv8bh" path="res://Art/Towers/towers_crate_large.png" id="3_crate"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/tower_level_data.gd" id="4_level"]
 [ext_resource type="Resource" uid="uid://bq4wq2y03uika" path="res://Resources/Bullets/bullet_water.tres" id="5_bullet"]
-[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="6_turret"]
-[ext_resource type="Texture2D" uid="uid://213uxhf0k4jf" path="res://Art/Turrets/turrets_large.png" id="7_turrets"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/tower_data.gd" id="6_tower"]
+[ext_resource type="Texture2D" uid="uid://bstvtriebtrjd" path="res://Art/Towers/towers_large.png" id="7_towers"]
 
 [sub_resource type="Resource" id="Resource_ground"]
 script = ExtResource("2_visual")
@@ -41,13 +41,13 @@ slow_strength_bonus = 0.05
 
 [sub_resource type="Resource" id="Resource_top"]
 script = ExtResource("2_visual")
-texture = ExtResource("7_turrets")
+texture = ExtResource("7_towers")
 offset = Vector2(0, -4)
 hframes = 6
 frame = 3
 
 [resource]
-script = ExtResource("6_turret")
+script = ExtResource("6_tower")
 fire_cooldown = 0.35
 detection_range = 112.0
 projectile_data = ExtResource("5_bullet")
@@ -56,7 +56,7 @@ base_visuals = ExtResource("1_base")
 top_visuals = SubResource("Resource_top")
 muzzle_offset = Vector2(0, -24)
 fire_sfx = ExtResource("2_l6im6")
-item_name = "Pressure Washer Turret"
+item_name = "Pressure Washer Tower"
 short_tag = "WSH"
 tier = 4
 accent_color = Color(0.25, 0.72, 1, 1)

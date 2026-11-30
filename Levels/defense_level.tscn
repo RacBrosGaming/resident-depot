@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://t8xwfkyw6hmm" path="res://Entities/Defense/defense_player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://dnq6dedghl66s" path="res://Entities/Defense/upgrade_zone.tscn" id="4_upgrade_zone"]
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://Resources/upgrade_item_data.gd" id="5_jrb4o"]
-[ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Turrets/turret_default.tres" id="6_bgg2u"]
+[ext_resource type="Resource" uid="uid://wu2jsbc6wv8h" path="res://Resources/Towers/tower_default.tres" id="6_bgg2u"]
 [ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://Components/world_ui.gd" id="14_2wmwm"]
 [ext_resource type="PackedScene" path="res://Components/pixel_camera.tscn" id="19_camera"]
 [ext_resource type="PackedScene" uid="uid://bl5wp2kxrnt1c" path="res://Entities/Defense/zombie_wave_manager.tscn" id="20_wave_manager"]
@@ -80,7 +80,7 @@ starting_upgrades = Array[ExtResource("5_jrb4o")]([ExtResource("6_bgg2u")])
 y_sort_enabled = false
 position = Vector2(210, 288)
 
-[node name="Turrets" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
+[node name="Towers" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true
 
 [node name="Projectiles" type="Node2D" parent="." unique_id=726770688]

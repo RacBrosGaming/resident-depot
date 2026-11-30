@@ -1,4 +1,4 @@
-class_name TurretBeam
+class_name TowerBeam
 extends Area2D
 ## Continuous muzzle-attached beam/stream attack (e.g., flamethrower) driven by ProjectileData.
 ## Extends along local +X from the parent Muzzle, supports ignite + looping sprite animations

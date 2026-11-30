@@ -137,7 +137,7 @@ func apply_knockback(distance_px: float) -> void:
 	progress = maxf(0.0, progress - distance_px)
 
 
-## Returns the world-space center of the zombie's torso for turret aiming and splash distance checks.
+## Returns the world-space center of the zombie's torso for tower aiming and splash distance checks.
 func get_target_position() -> Vector2:
 	if hitbox != null:
 		return hitbox.global_position

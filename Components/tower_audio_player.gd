@@ -1,6 +1,6 @@
-class_name TurretAudioPlayer
+class_name TowerAudioPlayer
 extends AudioStreamPlayer2D
-## Dedicated turret firing SFX controller attached to Turret/FireAudioPlayer.
+## Dedicated tower firing SFX controller attached to Tower/FireAudioPlayer.
 ## Handles pitch-jittered one-shot firing sounds (PROJECTILE / ZAP) and
 ## continuous looping audio with tweened fade-out (BEAM).
 
@@ -8,7 +8,7 @@ const BEAM_FADE_OUT_SILENT_DB: float = -40.0
 const ONE_SHOT_MIN_INTERVAL_MSEC: int = 45
 
 var _is_beam_active: bool = false
-var _active_beam_data: TurretData = null
+var _active_beam_data: TowerData = null
 var _beam_fade_tween: Tween = null
 var _last_one_shot_msec: int = -1000
 
@@ -21,7 +21,7 @@ func _ready() -> void:
 
 
 ## Plays a single one-shot firing SFX with optional pitch jitter from data (throttled for multi-shot volleys/zaps).
-func play_one_shot(data: TurretData) -> void:
+func play_one_shot(data: TowerData) -> void:
 	if Engine.is_editor_hint() or data == null or data.fire_sfx == null:
 		return
 	var now_msec: int = Time.get_ticks_msec()
@@ -40,7 +40,7 @@ func play_one_shot(data: TurretData) -> void:
 
 
 ## Starts or smoothly fades out looping beam audio based on active.
-func set_beam_active(active: bool, data: TurretData) -> void:
+func set_beam_active(active: bool, data: TowerData) -> void:
 	if _is_beam_active == active:
 		return
 	_is_beam_active = active
@@ -77,7 +77,7 @@ func set_beam_active(active: bool, data: TurretData) -> void:
 
 
 ## Immediately stops playback and cancels any active fade-out tween.
-func stop_immediately(data: TurretData = null) -> void:
+func stop_immediately(data: TowerData = null) -> void:
 	_is_beam_active = false
 	_active_beam_data = null
 	_kill_fade_tween()

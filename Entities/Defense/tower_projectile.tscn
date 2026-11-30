@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://keow48svfkjf"]
 
-[ext_resource type="Script" uid="uid://0i1h4qjb18iu" path="res://Entities/Defense/turret_projectile.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://0i1h4qjb18iu" path="res://Entities/Defense/tower_projectile.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://d32s2cm6r2vq4" path="res://Art/Bullets/nail.png" id="2_fvgoa"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_bullet"]
 radius = 4.0
 
-[node name="TurretProjectile" type="Area2D" unique_id=682940709]
+[node name="TowerProjectile" type="Area2D" unique_id=682940709]
 collision_layer = 0
 collision_mask = 2
 monitorable = false

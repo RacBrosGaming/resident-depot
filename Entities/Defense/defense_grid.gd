@@ -231,7 +231,7 @@ func is_entry_cell(cell: Vector2i) -> bool:
 
 
 ## Registers explicit staging cells (typically provided by UpgradeZone instances in DefenseLevel)
-## so turret placement blocking stays synchronized with zone positions and sizes.
+## so tower placement blocking stays synchronized with zone positions and sizes.
 func set_staging_cells(cells: Array[Vector2i]) -> void:
 	_custom_staging_cells.clear()
 	for cell: Vector2i in cells:
@@ -245,7 +245,7 @@ func clear_custom_staging_cells() -> void:
 	_has_custom_staging_cells = false
 
 
-## Returns true if the given cell is inside a reserved upgrade staging zone (turrets cannot be placed here).
+## Returns true if the given cell is inside a reserved upgrade staging zone (towers cannot be placed here).
 func is_staging_cell(cell: Vector2i) -> bool:
 	if not is_buildable_cell(cell):
 		return false
@@ -260,8 +260,8 @@ func is_staging_cell(cell: Vector2i) -> bool:
 	return cell.x < left_limit or cell.x >= right_start
 
 
-## Returns true if a turret can be placed on this cell (buildable platform outside the upgrade staging zones).
-func is_turret_buildable_cell(cell: Vector2i) -> bool:
+## Returns true if a tower can be placed on this cell (buildable platform outside the upgrade staging zones).
+func is_tower_buildable_cell(cell: Vector2i) -> bool:
 	return is_buildable_cell(cell) and not is_staging_cell(cell)
 
 
@@ -293,9 +293,9 @@ func is_footprint_buildable(origin_cell: Vector2i, footprint: Vector2i) -> bool:
 
 
 ## Returns true if every cell in the footprint is buildable and outside reserved upgrade staging zones.
-func is_footprint_turret_buildable(origin_cell: Vector2i, footprint: Vector2i) -> bool:
+func is_footprint_tower_buildable(origin_cell: Vector2i, footprint: Vector2i) -> bool:
 	for cell: Vector2i in get_footprint_cells(origin_cell, footprint):
-		if not is_turret_buildable_cell(cell):
+		if not is_tower_buildable_cell(cell):
 			return false
 	return true
 
@@ -547,7 +547,7 @@ func _build_winding_trunk(
 ) -> Array[Vector2i]:
 	var trunk: Array[Vector2i] = [start_cell]
 	# Reserve the bottom 2 walkable rows (target_exit.y - 2 and target_exit.y - 1) so only the
-	# straight center exit lane crosses them, leaving both flanks open for turret box staging.
+	# straight center exit lane crosses them, leaving both flanks open for tower box staging.
 	var last_lane_max_y: int = mini(target_exit.y - min_step, target_exit.y - 3)
 
 	# Choose switchback lane rows spaced by at least min_step (leaves >= clearance empty rows).
@@ -700,7 +700,7 @@ func _rebuild_tilemaps() -> void:
 		top_platform_layer.set_cells_terrain_connect(platform_cells, platform_terrain_set, platform_terrain_id, false)
 
 		# Copy only south-ledge tiles (platform cells directly below a sunken path cell) to the
-		# Y-sorted PlatformLedgeLayer so zombies' feet tuck behind lower platforms while turrets,
+		# Y-sorted PlatformLedgeLayer so zombies' feet tuck behind lower platforms while towers,
 		# players, and crates on platforms are never occluded by floor tiles below them.
 		if platform_ledge_layer != null:
 			for cell: Vector2i in platform_cells:

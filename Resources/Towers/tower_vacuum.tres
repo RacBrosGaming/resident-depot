@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://buklsi25i47kk"]
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://buklsi25i47kk"]
 
-[ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Turrets/turret_small_base.tres" id="1_qrv2t"]
+[ext_resource type="Resource" uid="uid://2fpn2p3koob1" path="res://Resources/Towers/tower_small_base.tres" id="1_qrv2t"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="1_vyslp"]
 [ext_resource type="AudioStream" uid="uid://d1bintfxhu08r" path="res://Music/SFX/vacuum.wav" id="2_cvvut"]
-[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="3_dhbyw"]
-[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="4_dhbyw"]
+[ext_resource type="Texture2D" uid="uid://cxit0d17opvml" path="res://Art/Towers/towers_crate_small.png" id="3_dhbyw"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/tower_level_data.gd" id="4_dhbyw"]
 [ext_resource type="Resource" uid="uid://l522wdywprbg" path="res://Resources/Bullets/bullet_air.tres" id="4_qrv2t"]
-[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="5_xw6fh"]
-[ext_resource type="Texture2D" uid="uid://b03qrnyleogg1" path="res://Art/Turrets/turrets_vacuum.png" id="6_qrv2t"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/tower_data.gd" id="5_xw6fh"]
+[ext_resource type="Texture2D" uid="uid://dqaq7ytum5aeb" path="res://Art/Towers/towers_vacuum.png" id="6_qrv2t"]
 
 [sub_resource type="Resource" id="Resource_ground"]
 script = ExtResource("1_vyslp")
@@ -50,7 +50,7 @@ level_upgrades = Array[ExtResource("4_dhbyw")]([SubResource("Resource_lv2"), Sub
 base_visuals = ExtResource("1_qrv2t")
 top_visuals = SubResource("Resource_dhbyw")
 fire_sfx = ExtResource("2_cvvut")
-item_name = "Vacuum Turret"
+item_name = "Vacuum Tower"
 short_tag = "VAC"
 tier = 2
 accent_color = Color(0.98076326, 1, 0.8389412, 1)

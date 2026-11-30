@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c2do3ipwyevye"]
 
 [ext_resource type="Script" uid="uid://i7myq5q8n4wx" path="res://Entities/upgrade_pickup.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://cv7gnj7qnvher" path="res://Art/Turrets/turrets_crate_small.png" id="2_dvuxa"]
+[ext_resource type="Texture2D" uid="uid://cxit0d17opvml" path="res://Art/Towers/towers_crate_small.png" id="2_dvuxa"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://Components/focus_highlight_component.tscn" id="3_focus"]
 [ext_resource type="Script" path="res://Components/world_ui.gd" id="4_world_ui"]
 

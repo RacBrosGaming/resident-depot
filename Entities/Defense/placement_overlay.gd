@@ -1,10 +1,10 @@
 class_name PlacementOverlay
 extends Node2D
 ## Draws translucent tile highlights on valid placement cells (platforms, sunken paths, or entrances)
-## while the defense player is carrying a placeable turret or trap.
+## while the defense player is carrying a placeable tower or trap.
 ## Groups platform highlights into Y-sorted per-row drawers anchored just below each tile's top edge
 ## (0.5px below PlatformLedgeLayer's y_sort_origin) so highlights draw above south-ledge tiles while
-## staying cleanly underneath the player, turrets, and crates.
+## staying cleanly underneath the player, towers, and crates.
 
 ## Fill color drawn inside each valid placement cell.
 @export var fill_color: Color = Color(0.35, 0.92, 0.65, 0.22)

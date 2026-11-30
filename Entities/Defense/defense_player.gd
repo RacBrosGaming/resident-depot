@@ -16,7 +16,7 @@ signal consumable_applied(upgrade: UpgradeItemData)
 signal break_mode_changed(active: bool)
 ## Emitted when the player presses break outside Break Mode so DefenseLevel can pick up a nearby box or enter Break Mode.
 signal break_requested(world_pos: Vector2)
-## Emitted in Break Mode when the player presses break or defense_attack so DefenseLevel can break a targeted turret.
+## Emitted in Break Mode when the player presses break or defense_attack so DefenseLevel can break a targeted tower.
 signal break_action_requested(world_pos: Vector2, from_attack_key: bool)
 
 @export_group("Movement")
@@ -177,7 +177,7 @@ func is_attacking() -> bool:
 	return _is_attacking
 
 
-## Enters Break Mode (requires empty hands), keeping the hammer out until a turret is broken or cancelled.
+## Enters Break Mode (requires empty hands), keeping the hammer out until a tower is broken or cancelled.
 func enter_break_mode() -> void:
 	if _carried_display_item != null or _is_break_mode:
 		return

@@ -2,7 +2,7 @@
 class_name SpriteVisualData
 extends Resource
 ## Reusable sprite sheet & looping animation configuration resource.
-## Export this as a property on any data resource (traps, ground pickups, turrets, projectiles, etc.)
+## Export this as a property on any data resource (traps, ground pickups, towers, projectiles, etc.)
 ## so sprite sheet fields are defined and edited in one place.
 
 ## Sprite texture or sprite sheet to display.

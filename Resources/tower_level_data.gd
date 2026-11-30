@@ -1,9 +1,9 @@
 @tool
-class_name TurretLevelData
+class_name TowerLevelData
 extends Resource
-## Per-level perk configuration applied when a Turret reaches a given level (Lv2-Lv5).
-## Stored in TurretData.level_upgrades (index 0 = Lv2, index 1 = Lv3, index 2 = Lv4, index 3 = Lv5).
-## Perks stack cumulatively as the turret levels up, on top of automatic linear base damage scaling.
+## Per-level perk configuration applied when a Tower reaches a given level (Lv2-Lv5).
+## Stored in TowerData.level_upgrades (index 0 = Lv2, index 1 = Lv3, index 2 = Lv4, index 3 = Lv5).
+## Perks stack cumulatively as the tower levels up, on top of automatic linear base damage scaling.
 
 @export_group("Combat Perks")
 ## Multiplier applied to fire_cooldown at this level (< 1.0 fires faster).
@@ -39,5 +39,5 @@ extends Resource
 
 
 ## Creates a copy of this level perk entry.
-func clone_level_data() -> TurretLevelData:
-	return duplicate(false) as TurretLevelData
+func clone_level_data() -> TowerLevelData:
+	return duplicate(false) as TowerLevelData

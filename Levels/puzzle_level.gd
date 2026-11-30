@@ -47,12 +47,12 @@ signal puzzle_player_died()
 @export var upgrade_pool: Array[UpgradeItemData] = [
 	preload("res://Resources/Upgrades/Junk/upgrade_broken_crate_small.tres"),
 	preload("res://Resources/Upgrades/Junk/upgrade_broken_crate_large.tres"),
-	preload("res://Resources/Turrets/turret_default.tres"),
-	preload("res://Resources/Turrets/turret_sawblade.tres"),
-	preload("res://Resources/Turrets/turret_vacuum.tres"),
-	preload("res://Resources/Turrets/turret_flamethrower.tres"),
-	preload("res://Resources/Turrets/turret_pressure_washer.tres"),
-	preload("res://Resources/Turrets/turret_bug_zapper.tres"),
+	preload("res://Resources/Towers/tower_default.tres"),
+	preload("res://Resources/Towers/tower_sawblade.tres"),
+	preload("res://Resources/Towers/tower_vacuum.tres"),
+	preload("res://Resources/Towers/tower_flamethrower.tres"),
+	preload("res://Resources/Towers/tower_pressure_washer.tres"),
+	preload("res://Resources/Towers/tower_bug_zapper.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_spike_trap.tres"),
 	preload("res://Resources/Upgrades/Traps/upgrade_barricade.tres"),
 	preload("res://Resources/Upgrades/Player/upgrade_health_recovery.tres"),
@@ -240,7 +240,7 @@ func _is_branch_collectible(branch_index: int) -> bool:
 	return item != null and item.can_pickup
 
 
-const ROLLED_TURRET_TIER_WEIGHT: float = 1.0
+const ROLLED_TOWER_TIER_WEIGHT: float = 1.0
 
 
 func _roll_branch_upgrades() -> void:
@@ -260,26 +260,26 @@ func _roll_branch_upgrades() -> void:
 
 	var odds: TierOddsEntry = get_current_tier_odds()
 	var weights: Array[float] = odds.get_weights().duplicate() if odds != null else [0.0, 100.0, 0.0, 0.0, 0.0, 0.0]
-	var rolled_turret_ids: Dictionary = {}
+	var rolled_tower_ids: Dictionary = {}
 
 	var active_count: int = mini(get_current_active_branch_count(), total_branches)
 	for k: int in range(active_count):
 		# Guarantee at least 1 real (Tier 1-5) upgrade per puzzle; T0 junk can only roll on extra branches.
 		var allow_tier_zero: bool = (k > 0)
-		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds(weights, rolled_turret_ids, allow_tier_zero)
+		var pick: UpgradeItemData = _roll_upgrade_by_tier_odds(weights, rolled_tower_ids, allow_tier_zero)
 		if pick != null:
 			_branch_upgrades[indices[k]] = pick.clone_item()
-			if pick is TurretData:
-				var turret_pick: TurretData = pick as TurretData
-				rolled_turret_ids[turret_pick.get_turret_id()] = true
+			if pick is TowerData:
+				var tower_pick: TowerData = pick as TowerData
+				rolled_tower_ids[tower_pick.get_tower_id()] = true
 				var tier_slot: int = clampi(pick.tier, 0, 5)
 				if tier_slot < weights.size():
-					weights[tier_slot] = minf(weights[tier_slot], ROLLED_TURRET_TIER_WEIGHT)
+					weights[tier_slot] = minf(weights[tier_slot], ROLLED_TOWER_TIER_WEIGHT)
 
 
 func _roll_upgrade_by_tier_odds(
 	weights: Array[float],
-	excluded_turret_ids: Dictionary,
+	excluded_tower_ids: Dictionary,
 	allow_tier_zero: bool = true
 ) -> UpgradeItemData:
 	var buckets: Dictionary = {}
@@ -290,7 +290,7 @@ func _roll_upgrade_by_tier_odds(
 		var t: int = clampi(item.tier, 0, 5)
 		if t == 0 and not allow_tier_zero:
 			continue
-		if item is TurretData and excluded_turret_ids.has((item as TurretData).get_turret_id()):
+		if item is TowerData and excluded_tower_ids.has((item as TowerData).get_tower_id()):
 			continue
 		all_valid.append(item)
 		if not buckets.has(t):

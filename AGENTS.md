@@ -18,10 +18,10 @@ Guidelines for AI coding agents working in this Godot 4 repository (`Uncreative 
 Co-locate `.tscn` and `.gd` together — do not split into separate `Scenes/` and `Scripts/` folders:
 
 - `Autoloads/` — global singletons (`GameEvents` signal bus)
-- `Components/` — reusable attachable component scenes + scripts (`HealthComponent`, `GridMovementComponent`, `TurretAttackComponent`, `StatusEffectComponent`)
+- `Components/` — reusable attachable component scenes + scripts (`HealthComponent`, `GridMovementComponent`, `TowerAttackComponent`, `StatusEffectComponent`)
 - `Entities/` — game actors and interactive objects (`Entities/Defense/`, `Entities/Puzzle/`, `Entities/Towers/`, `Entities/Zombie/`, `Entities/exit_door.tscn`)
 - `Levels/` — independently runnable `defense_level.tscn`, `puzzle_level.tscn`, and split-screen `game.tscn`
-- `Resources/` — custom `Resource` scripts (`GridConfig`, `SpriteVisualData`, `UpgradeItemData` hierarchy, `ProjectileData`, `TierOddsEntry`) and `.tres` presets (`Bullets/`, `Turrets/`, `Upgrades/`, `Tilesets/`)
+- `Resources/` — custom `Resource` scripts (`GridConfig`, `SpriteVisualData`, `UpgradeItemData` hierarchy, `ProjectileData`, `TierOddsEntry`) and `.tres` presets (`Bullets/`, `Towers/`, `Upgrades/`, `Tilesets/`)
 - `Art/` — sprites, tilesets, and store obstacles (`Art/Obstacles/`)
 - `Docs/` — modular architecture & contract docs (read on demand)
 
@@ -31,7 +31,7 @@ Co-locate `.tscn` and `.gd` together — do not split into separate `Scenes/` an
 
 Read the relevant doc before modifying a subsystem, and **keep the matching `Docs/*.md` file updated whenever architecture, scenes, signals, or resources change**:
 
-- [Docs/defense.md](Docs/defense.md) — Defense side (`DefenseLevel`, `DefenseGrid`, `DefensePlayer`, `DefenseTrap`, `DeliveryPickup`, `DefenseDoor`, `Turret`, `TurretProjectile`, `Zombie`)
+- [Docs/defense.md](Docs/defense.md) — Defense side (`DefenseLevel`, `DefenseGrid`, `DefensePlayer`, `DefenseTrap`, `DeliveryPickup`, `DefenseDoor`, `Tower`, `TowerProjectile`, `Zombie`)
 - [Docs/puzzle.md](Docs/puzzle.md) — Puzzle side (`PuzzleLevel`, `PuzzleGrid` 2-wide winding path / 4 branches / junk entrance barricades / store obstacles, `PuzzlePlayer`, `PuzzleZombie`)
 - [Docs/upgrades.md](Docs/upgrades.md) — Cross-mode `GameEvents` bus, `SpriteVisualData`, `UpgradeItemData` hierarchy, presets, and end-to-end delivery flow
 

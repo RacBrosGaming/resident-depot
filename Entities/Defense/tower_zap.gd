@@ -1,6 +1,6 @@
-class_name TurretZap
+class_name TowerZap
 extends Node2D
-## Short-lived non-moving electric zap arc (DeliveryMode.ZAP) spawned at a turret's outer edge
+## Short-lived non-moving electric zap arc (DeliveryMode.ZAP) spawned at a tower's outer edge
 ## pointing toward a zapped zombie. Plays its SpriteVisualData animation for max_lifetime seconds
 ## and then frees itself.
 

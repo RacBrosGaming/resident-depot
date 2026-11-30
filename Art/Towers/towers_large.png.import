@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://213uxhf0k4jf"
-path="res://.godot/imported/turrets_large.png-0bd21f62d3ffb0d395f7346782a6bcb6.ctex"
+uid="uid://bstvtriebtrjd"
+path="res://.godot/imported/towers_large.png-8472f1e0efb676bff240cdcb24d265ac.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/Turrets/turrets_large.png"
-dest_files=["res://.godot/imported/turrets_large.png-0bd21f62d3ffb0d395f7346782a6bcb6.ctex"]
+source_file="res://Art/Towers/towers_large.png"
+dest_files=["res://.godot/imported/towers_large.png-8472f1e0efb676bff240cdcb24d265ac.ctex"]
 
 [params]
 

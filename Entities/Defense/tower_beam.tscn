@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://dgog0pt6emg5t"]
 
-[ext_resource type="Script" uid="uid://dl8y6w8maoy8m" path="res://Entities/Defense/turret_beam.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dl8y6w8maoy8m" path="res://Entities/Defense/tower_beam.gd" id="1_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_beam"]
 size = Vector2(72, 20)
 
-[node name="TurretBeam" type="Area2D" unique_id=1946549757]
+[node name="TowerBeam" type="Area2D" unique_id=1946549757]
 visible = false
 z_index = 2
 collision_layer = 0

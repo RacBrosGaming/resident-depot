@@ -1,9 +1,9 @@
 @tool
 class_name ProjectileData
 extends Resource
-## Data resource defining a turret attack's delivery mode (flying projectile or continuous muzzle beam),
+## Data resource defining a tower attack's delivery mode (flying projectile or continuous muzzle beam),
 ## damage, speed/dimensions, visuals, and special effects (splash AoE and stacked DoTs).
-## Shared across both TurretProjectile and TurretBeam so upgrades apply uniformly.
+## Shared across both TowerProjectile and TowerBeam so upgrades apply uniformly.
 
 enum DeliveryMode {
 	PROJECTILE,
@@ -44,9 +44,9 @@ const MAX_STUN_DURATION: float = 5.0
 @export_range(0, 64, 1) var beam_loop_start_frame: int = 0
 
 @export_group("Zap")
-## Minimum seconds a ZAP turret charges up before firing when targets enter range (0 = no mandatory windup).
+## Minimum seconds a ZAP tower charges up before firing when targets enter range (0 = no mandatory windup).
 @export_range(0.0, 2.0, 0.05) var zap_min_charge_time: float = 0.25
-## Maximum seconds a ZAP turret holds its burst while waiting for nearby zombies to enter range (0 = fire immediately).
+## Maximum seconds a ZAP tower holds its burst while waiting for nearby zombies to enter range (0 = fire immediately).
 @export_range(0.0, 2.0, 0.05) var zap_max_hold_delay: float = 0.4
 ## Extra radius in pixels beyond detection_range scanned for approaching zombies during ZAP hold.
 @export_range(0.0, 128.0, 4.0) var zap_sense_margin: float = 24.0
@@ -79,7 +79,7 @@ const MAX_STUN_DURATION: float = 5.0
 ## Duration in seconds of a full movement stun applied on hit (0 = disabled).
 @export_range(0.0, 5.0, 0.05) var stun_duration: float = 0.0
 
-## Runtime display name of the turret that owns this projectile (populated by TurretData.clone_item).
+## Runtime display name of the tower that owns this projectile (populated by TowerData.clone_item).
 var source_name: String = ""
 
 
@@ -103,7 +103,7 @@ func get_clamped_width() -> float:
 	return clampf(beam_width, MIN_BEAM_WIDTH, MAX_BEAM_WIDTH)
 
 
-## Scales this runtime copy's combat stats for a turret level and accumulated TurretLevelData perks.
+## Scales this runtime copy's combat stats for a tower level and accumulated TowerLevelData perks.
 func apply_level_scaling(
 	target_level: int,
 	damage_mult: float,
@@ -137,7 +137,7 @@ func apply_level_scaling(
 
 
 ## Applies direct damage, status effects (DoT, slow, stun, knockback), and optional splash AoE to a struck zombie.
-## Shared by TurretProjectile, TurretBeam, and TurretZap so all upgrades work identically across delivery modes.
+## Shared by TowerProjectile, TowerBeam, and TowerZap so all upgrades work identically across delivery modes.
 func apply_hit_to_zombie(primary_target: Zombie, hit_pos: Vector2, tree: SceneTree) -> void:
 	if primary_target == null or not is_instance_valid(primary_target):
 		return

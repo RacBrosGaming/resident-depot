@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brq72ww6mebqg"
-path="res://.godot/imported/turrets_small.png-fa9cee9d4fadf24663ea9a3783cd1012.ctex"
+uid="uid://7xgdlenu2rem"
+path="res://.godot/imported/towers_small.png-2564c87f493d55057c70edcc23a5b09b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Art/Turrets/turrets_small.png"
-dest_files=["res://.godot/imported/turrets_small.png-fa9cee9d4fadf24663ea9a3783cd1012.ctex"]
+source_file="res://Art/Towers/towers_small.png"
+dest_files=["res://.godot/imported/towers_small.png-2564c87f493d55057c70edcc23a5b09b.ctex"]
 
 [params]
 

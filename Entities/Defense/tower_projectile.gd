@@ -1,6 +1,6 @@
-class_name TurretProjectile
+class_name TowerProjectile
 extends Area2D
-## Projectile fired by a defense turret.
+## Projectile fired by a defense tower.
 ## Configured via a ProjectileData resource supporting direct damage, speed, splash AoE, and DoT.
 
 @onready var sprite: Sprite2D = $Sprite2D

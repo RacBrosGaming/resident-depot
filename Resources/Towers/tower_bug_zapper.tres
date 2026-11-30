@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="TurretData" format=3 uid="uid://bxikhlrrsarf"]
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bxikhlrrsarf"]
 
 [ext_resource type="AudioStream" uid="uid://dglu84tovoejx" path="res://Music/SFX/zap.wav" id="1_ium7m"]
 [ext_resource type="Script" uid="uid://bamm3e0oerox6" path="res://Resources/sprite_visual_data.gd" id="1_visual"]
-[ext_resource type="Texture2D" uid="uid://cl33aapfwova0" path="res://Art/Turrets/turrets_crate_large.png" id="2_crate"]
-[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/turret_level_data.gd" id="3_level"]
+[ext_resource type="Texture2D" uid="uid://csynwmityv8bh" path="res://Art/Towers/towers_crate_large.png" id="2_crate"]
+[ext_resource type="Script" uid="uid://dam8l6xbaotbs" path="res://Resources/tower_level_data.gd" id="3_level"]
 [ext_resource type="Resource" uid="uid://cfjqysxxkjv1u" path="res://Resources/Bullets/bullet_zap.tres" id="4_bullet"]
-[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/turret_data.gd" id="5_turret"]
-[ext_resource type="Texture2D" uid="uid://213uxhf0k4jf" path="res://Art/Turrets/turrets_large.png" id="6_turrets"]
+[ext_resource type="Script" uid="uid://c25a5ogakttg2" path="res://Resources/tower_data.gd" id="5_tower"]
+[ext_resource type="Texture2D" uid="uid://bstvtriebtrjd" path="res://Art/Towers/towers_large.png" id="6_towers"]
 
 [sub_resource type="Resource" id="Resource_ground"]
 script = ExtResource("1_visual")
@@ -37,7 +37,7 @@ stun_duration_bonus = 0.1
 
 [sub_resource type="Resource" id="Resource_top"]
 script = ExtResource("1_visual")
-texture = ExtResource("6_turrets")
+texture = ExtResource("6_towers")
 hframes = 6
 frame = 4
 animate = true
@@ -45,7 +45,7 @@ animation_frame_count = 2
 animation_fps = 3.0
 
 [resource]
-script = ExtResource("5_turret")
+script = ExtResource("5_tower")
 fire_cooldown = 1.1
 detection_range = 64.0
 projectile_data = ExtResource("4_bullet")
@@ -55,7 +55,7 @@ muzzle_offset = Vector2(0, 0)
 rotate_top = false
 fire_sfx = ExtResource("1_ium7m")
 fire_sfx_volume_db = 0.0
-item_name = "Bug Zapper Turret"
+item_name = "Bug Zapper Tower"
 short_tag = "ZAP"
 tier = 5
 accent_color = Color(0.35, 0.92, 1, 1)
