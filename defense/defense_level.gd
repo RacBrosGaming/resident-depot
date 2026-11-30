@@ -41,6 +41,7 @@ const DEBUG_LANE_OFFSETS: Array[Vector2] = [
 @onready var top_left_path: Path2D = $WorldEntities/Paths/TopLeftPath
 @onready var top_path: Path2D = $WorldEntities/Paths/TopPath
 @onready var top_right_path: Path2D = $WorldEntities/Paths/TopRightPath
+@onready var trash_bin: TrashBin = $WorldEntities/TrashBin
 @onready var defense_player: DefensePlayer = $PlatformEntities/DefensePlayer
 @onready var left_upgrade_zone: UpgradeZone = $PlatformEntities/LeftUpgradeZone
 @onready var right_upgrade_zone: UpgradeZone = $PlatformEntities/RightUpgradeZone
@@ -80,7 +81,8 @@ func _ready() -> void:
 			world_entities,
 			towers_container,
 			_upgrade_zones,
-			scale_factor
+			scale_factor,
+			trash_bin
 		)
 		placement_controller.projectile_fired.connect(_on_tower_projectile_fired)
 		placement_controller.consumable_used.connect(_on_consumable_used)
@@ -210,6 +212,9 @@ func _sync_paths_from_grid() -> void:
 		staging_cells.append_array(zone.get_zone_cells())
 	if not _upgrade_zones.is_empty():
 		defense_grid.set_staging_cells(staging_cells)
+
+	if trash_bin != null:
+		trash_bin.scale = Vector2(scale_factor, scale_factor)
 
 	if defense_player != null:
 		defense_player.scale = Vector2(scale_factor, scale_factor)

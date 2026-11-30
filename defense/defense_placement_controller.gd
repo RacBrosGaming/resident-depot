@@ -54,6 +54,7 @@ var _placement_overlay: PlacementOverlay = null
 var _world_entities: Node2D = null
 var _towers_container: Node2D = null
 var _upgrade_zones: Array[UpgradeZone] = []
+var _trash_bin: TrashBin = null
 var _entity_scale: float = 1.0
 
 var _tower_preview: Tower = null
@@ -71,7 +72,8 @@ func setup(
 	world_entities: Node2D,
 	towers_container: Node2D,
 	upgrade_zones: Array[UpgradeZone],
-	entity_scale: float
+	entity_scale: float,
+	trash_bin: TrashBin = null
 ) -> void:
 	_grid = grid
 	_player = player
@@ -79,6 +81,7 @@ func setup(
 	_world_entities = world_entities
 	_towers_container = towers_container
 	_upgrade_zones = upgrade_zones
+	_trash_bin = trash_bin
 	_entity_scale = entity_scale
 
 	_create_placement_previews()
@@ -143,6 +146,7 @@ func _update_placement_previews() -> void:
 		if _trap_preview != null:
 			_trap_preview.visible = false
 		_set_focused_node(null)
+		_update_trash_bin_highlight(carried_item != null, false)
 		if _player.is_break_mode():
 			_update_break_mode_highlights(true, null)
 		elif carried_item is TowerData:
@@ -154,6 +158,7 @@ func _update_placement_previews() -> void:
 			_tower_preview.visible = false
 		if _trap_preview != null:
 			_trap_preview.visible = false
+		_update_trash_bin_highlight(false)
 		if _player.is_break_mode():
 			_set_focused_node(null)
 			_update_break_mode_highlights(true, _find_nearby_tower(_player.global_position))
@@ -167,6 +172,18 @@ func _update_placement_previews() -> void:
 			_set_focused_node(pickup, focus_color)
 		else:
 			_set_focused_node(null)
+		return
+
+	var targeting_bin: bool = _is_near_trash_bin(_player.global_position)
+	_update_trash_bin_highlight(true, targeting_bin)
+	if targeting_bin:
+		if _tower_preview != null:
+			_tower_preview.visible = false
+		if _trap_preview != null:
+			_trap_preview.visible = false
+		_set_focused_node(null)
+		if carried_item is TowerData:
+			_update_upgrade_tower_highlights(carried_item as TowerData, null)
 		return
 
 	if carried_item is TowerData and _tower_preview != null:
@@ -228,6 +245,12 @@ func _on_player_interact_requested(world_pos: Vector2) -> void:
 
 
 func _handle_use_carried_item(world_pos: Vector2) -> void:
+	if _is_near_trash_bin(world_pos):
+		var discarded: UpgradeItemData = carried_item
+		_set_carried_item(null)
+		_trash_bin.discard_item(discarded)
+		return
+
 	if carried_item is TowerData:
 		_handle_place_or_upgrade_tower(world_pos, carried_item as TowerData)
 	elif carried_item is UpgradeTrapData:
@@ -443,7 +466,11 @@ func _refresh_carried_item_overlay() -> void:
 		if _placement_overlay != null:
 			_placement_overlay.clear_highlights()
 		_clear_upgrade_tower_highlights()
+		_update_trash_bin_highlight(false)
 		return
+
+	var targeting_bin: bool = _player != null and _is_near_trash_bin(_player.global_position)
+	_update_trash_bin_highlight(true, targeting_bin)
 
 	if carried_item is TowerData:
 		var t_data: TowerData = carried_item as TowerData
@@ -521,6 +548,23 @@ func _get_unique_placed_towers() -> Array[Tower]:
 			seen[t_id] = true
 			result.append(tower)
 	return result
+
+
+func _is_near_trash_bin(world_pos: Vector2) -> bool:
+	if _trash_bin == null or not is_instance_valid(_trash_bin):
+		return false
+	return _trash_bin.is_within_interact_range(world_pos, _entity_scale)
+
+
+func _update_trash_bin_highlight(active: bool, is_targeted: bool = false) -> void:
+	if _trash_bin == null or not is_instance_valid(_trash_bin):
+		return
+	if active:
+		FocusHighlightComponent.set_on_node(_trash_bin, true, BREAK_FOCUS_COLOR if is_targeted else BREAK_ALL_HIGHLIGHT_COLOR)
+		_trash_bin.set_delete_overlay_visible(true, is_targeted)
+	else:
+		FocusHighlightComponent.set_on_node(_trash_bin, false)
+		_trash_bin.set_delete_overlay_visible(false)
 
 
 func _update_upgrade_tower_highlights(t_data: TowerData, targeted_tower: Tower = null) -> void:

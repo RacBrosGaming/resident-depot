@@ -7,24 +7,25 @@
 [ext_resource type="Script" uid="uid://h3d2cft17v0b" path="res://data/upgrades/upgrade_item_data.gd" id="5_item_script"]
 [ext_resource type="Resource" uid="uid://d1xhbjhoobene" path="res://data/upgrades/towers/tower_nailgun.tres" id="6_nailgun"]
 [ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="7_world_ui"]
-[ext_resource type="PackedScene" path="res://shared/pixel_camera.tscn" id="8_camera"]
+[ext_resource type="PackedScene" uid="uid://doepgg1n7uu7o" path="res://shared/pixel_camera.tscn" id="8_camera"]
 [ext_resource type="PackedScene" uid="uid://bl5wp2kxrnt1c" path="res://defense/zombie_wave_manager.tscn" id="9_wave_manager"]
 [ext_resource type="Script" uid="uid://dqcc2fxmhglbk" path="res://defense/placement_overlay.gd" id="10_placement_overlay"]
 [ext_resource type="Script" uid="uid://bt6d4gxwvm15k" path="res://defense/defense_placement_controller.gd" id="11_placement_ctrl"]
+[ext_resource type="PackedScene" uid="uid://hc1mput8grnj" path="res://defense/trash_bin.tscn" id="12_trash_bin"]
 
-[sub_resource type="Curve2D" id="Curve2D_c7567"]
+[sub_resource type="Curve2D" id="Curve2D_w72lo"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 60, 60, 0, 0, 0, 0, 60, 96, 0, 0, 0, 0, 60, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 12
 
-[sub_resource type="Curve2D" id="Curve2D_w72lo"]
+[sub_resource type="Curve2D" id="Curve2D_titd7"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 156, 60, 0, 0, 0, 0, 156, 96, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
 point_count = 10
 
-[sub_resource type="Curve2D" id="Curve2D_titd7"]
+[sub_resource type="Curve2D" id="Curve2D_nuoqk"]
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 252, 60, 0, 0, 0, 0, 252, 96, 0, 0, 0, 0, 252, 144, 0, 0, 0, 0, 156, 144, 0, 0, 0, 0, 156, 192, 0, 0, 0, 0, 60, 192, 0, 0, 0, 0, 60, 240, 0, 0, 0, 0, 276, 240, 0, 0, 0, 0, 276, 288, 0, 0, 0, 0, 156, 288, 0, 0, 0, 0, 156, 360, 0, 0, 0, 0, 156, 372)
 }
@@ -42,15 +43,18 @@ y_sort_enabled = true
 
 [node name="TopLeftPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1214858524]
 y_sort_enabled = true
-curve = SubResource("Curve2D_c7567")
+curve = SubResource("Curve2D_w72lo")
 
 [node name="TopPath" type="Path2D" parent="WorldEntities/Paths" unique_id=2058727704]
 y_sort_enabled = true
-curve = SubResource("Curve2D_w72lo")
+curve = SubResource("Curve2D_titd7")
 
 [node name="TopRightPath" type="Path2D" parent="WorldEntities/Paths" unique_id=1112039234]
 y_sort_enabled = true
-curve = SubResource("Curve2D_titd7")
+curve = SubResource("Curve2D_nuoqk")
+
+[node name="TrashBin" parent="WorldEntities" unique_id=1379175463 instance=ExtResource("12_trash_bin")]
+position = Vector2(72, 360)
 
 [node name="DefenseGrid" parent="." unique_id=1307811938 instance=ExtResource("2_grid")]
 
@@ -67,13 +71,11 @@ y_sort_enabled = true
 position = Vector2(156, 204)
 
 [node name="LeftUpgradeZone" parent="PlatformEntities" unique_id=152090715 instance=ExtResource("4_upgrade_zone")]
-y_sort_enabled = false
 position = Vector2(0, 288)
 starting_upgrades = Array[ExtResource("5_item_script")]([ExtResource("6_nailgun")])
 
 [node name="RightUpgradeZone" parent="PlatformEntities" unique_id=89011242 instance=ExtResource("4_upgrade_zone")]
-y_sort_enabled = false
-position = Vector2(216, 288)
+position = Vector2(210, 288)
 
 [node name="Towers" type="Node2D" parent="PlatformEntities" unique_id=1183990848]
 y_sort_enabled = true

@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://hc1mput8grnj"]
+
+[ext_resource type="Script" uid="uid://pp46k5motn5u" path="res://defense/trash_bin.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bllbel6ly2s1v" path="res://assets/art/placeholder-trash_bin-48x24.svg" id="2_tex"]
+[ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://shared/focus_highlight_component.tscn" id="3_focus"]
+[ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="4_world_ui"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_l4xe1"]
+content_margin_left = 5.0
+content_margin_top = 2.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.06, 0.06, 0.08, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.45, 0.3, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="TrashBin" type="Node2D" unique_id=473750702]
+script = ExtResource("1_script")
+
+[node name="FocusHighlightComponent" parent="." unique_id=1723274081 instance=ExtResource("3_focus")]
+focus_radius = 36.0
+bracket_half_extent = 28.0
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1114521372]
+texture = ExtResource("2_tex")
+
+[node name="UILayer" type="Node2D" parent="." unique_id=475560808]
+visible = false
+z_index = 5
+scale = Vector2(0.33333334, 0.33333334)
+script = ExtResource("4_world_ui")
+
+[node name="StatusBadgeLabel" type="Label" parent="UILayer" unique_id=454026243]
+texture_filter = 2
+offset_left = -44.0
+offset_top = -12.0
+offset_right = 44.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_l4xe1")
+text = "Delete"
+horizontal_alignment = 1
+vertical_alignment = 1
