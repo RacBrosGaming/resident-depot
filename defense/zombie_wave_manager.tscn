@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://bl5wp2kxrnt1c"]
 
 [ext_resource type="Script" uid="uid://dt5m0isl2p7g" path="res://defense/zombie_wave_manager.gd" id="1_script"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_hurt_1.wav" id="2_hurt_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_hurt_2.wav" id="3_hurt_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_groan_1.wav" id="4_groan_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_groan_2.wav" id="5_groan_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_groan_3.wav" id="6_groan_3"]
+[ext_resource type="AudioStream" uid="uid://c1wwjti5q214r" path="res://assets/audio/sfx/zombie_hurt_1.wav" id="2_hurt_1"]
+[ext_resource type="AudioStream" uid="uid://bca44vi1xpxyy" path="res://assets/audio/sfx/zombie_hurt_2.wav" id="3_hurt_2"]
+[ext_resource type="AudioStream" uid="uid://cwcnb2m7ect6s" path="res://assets/audio/sfx/zombie_groan_1.wav" id="4_groan_1"]
+[ext_resource type="AudioStream" uid="uid://1kxt7mr6khls" path="res://assets/audio/sfx/zombie_groan_2.wav" id="5_groan_2"]
+[ext_resource type="AudioStream" uid="uid://hp4po73ipgi8" path="res://assets/audio/sfx/zombie_groan_3.wav" id="6_groan_3"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_hurt"]
 random_pitch = 1.12
@@ -35,15 +35,14 @@ volume_db = -9.0
 max_polyphony = 2
 bus = &"SFX"
 
-[node name="SpawnTimer" type="Timer" parent="."]
-one_shot = false
+[node name="SpawnTimer" type="Timer" parent="." unique_id=316209151]
 
-[node name="InterWaveTimer" type="Timer" parent="."]
+[node name="InterWaveTimer" type="Timer" parent="." unique_id=64909977]
 one_shot = true
 
-[node name="HurtCooldownTimer" type="Timer" parent="."]
+[node name="HurtCooldownTimer" type="Timer" parent="." unique_id=776310415]
 wait_time = 0.16
 one_shot = true
 
-[node name="GroanTimer" type="Timer" parent="."]
+[node name="GroanTimer" type="Timer" parent="." unique_id=1230439172]
 one_shot = true

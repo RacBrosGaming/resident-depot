@@ -1,9 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://87sppji5k5jo"]
 
-[ext_resource type="Script" path="res://defense/towers/tower_attack_component.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://uibw3occ6ymm" path="res://defense/towers/tower_attack_component.gd" id="1_script"]
 
-[node name="TowerAttackComponent" type="Node"]
+[node name="TowerAttackComponent" type="Node" unique_id=1864568327]
 script = ExtResource("1_script")
 
-[node name="CooldownTimer" type="Timer" parent="."]
+[node name="CooldownTimer" type="Timer" parent="." unique_id=1980425280]
 one_shot = true

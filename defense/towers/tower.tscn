@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dv1rp2eacgsn8"]
 
 [ext_resource type="Script" uid="uid://bo1if37gpto0a" path="res://defense/towers/tower.gd" id="1_nllni"]
-[ext_resource type="Texture2D" path="res://assets/art/towers/towers_small.png" id="2_small"]
+[ext_resource type="Texture2D" uid="uid://dli6w7y703rjm" path="res://assets/art/towers/towers_small.png" id="2_small"]
 [ext_resource type="PackedScene" path="res://defense/towers/tower_attack_component.tscn" id="3_attack"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://shared/focus_highlight_component.tscn" id="4_focus"]
 [ext_resource type="Script" uid="uid://bkkvjyrbvywas" path="res://defense/towers/tower_audio_player.gd" id="5_audio"]
@@ -11,7 +11,7 @@
 resource_local_to_scene = true
 radius = 108.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_status_badge"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d57wc"]
 content_margin_left = 5.0
 content_margin_top = 2.0
 content_margin_right = 5.0
@@ -33,15 +33,16 @@ script = ExtResource("1_nllni")
 
 [node name="FocusHighlightComponent" parent="." unique_id=539792846 instance=ExtResource("4_focus")]
 
-[node name="RangeDetector" type="Area2D" parent="."]
+[node name="RangeDetector" type="Area2D" parent="." unique_id=220151283]
 collision_layer = 0
 collision_mask = 2
+monitoring = false
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="RangeDetector"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RangeDetector" unique_id=1915335493]
 shape = SubResource("CircleShape2D_range")
 
-[node name="Visuals" type="Node2D" parent="."]
+[node name="Visuals" type="Node2D" parent="." unique_id=1240875986]
 position = Vector2(0, -12)
 
 [node name="BaseSprite" type="Sprite2D" parent="Visuals" unique_id=634659706]
@@ -50,7 +51,7 @@ texture = ExtResource("2_small")
 hframes = 5
 frame = 1
 
-[node name="TopPivot" type="Node2D" parent="Visuals"]
+[node name="TopPivot" type="Node2D" parent="Visuals" unique_id=931981024]
 position = Vector2(0, 12)
 
 [node name="TopSprite" type="Sprite2D" parent="Visuals/TopPivot" unique_id=2026130913]
@@ -58,7 +59,7 @@ texture = ExtResource("2_small")
 offset = Vector2(0, -4)
 hframes = 5
 
-[node name="TopAnimatedSprite" type="AnimatedSprite2D" parent="Visuals/TopPivot"]
+[node name="TopAnimatedSprite" type="AnimatedSprite2D" parent="Visuals/TopPivot" unique_id=1307871803]
 visible = false
 offset = Vector2(0, -4)
 
@@ -87,7 +88,7 @@ offset_bottom = 12.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 22
-theme_override_styles/normal = SubResource("StyleBoxFlat_status_badge")
+theme_override_styles/normal = SubResource("StyleBoxFlat_d57wc")
 text = "+0 HP"
 horizontal_alignment = 1
 vertical_alignment = 1

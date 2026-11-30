@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://ky82i2q3u1pm"]
 
-[ext_resource type="Resource" path="res://data/attacks/beam_water.tres" id="1_vs47t"]
+[ext_resource type="Resource" uid="uid://b3egx3cs1ek2q" path="res://data/attacks/beam_water.tres" id="1_vs47t"]
 [ext_resource type="Texture2D" uid="uid://dlw0nm1f72bw6" path="res://assets/art/towers/towers_large.png" id="2_ik5u1"]
 [ext_resource type="AudioStream" uid="uid://c0hykgrr8abfc" path="res://assets/audio/sfx/water.wav" id="3_bpwau"]
 [ext_resource type="Texture2D" uid="uid://cwaxkflncslxd" path="res://assets/art/towers/towers_crate_large.png" id="4_kujpf"]

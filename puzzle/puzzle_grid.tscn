@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://da5icyl3604lj" path="res://puzzle/puzzle_grid.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://ofuuewk2ilvj" path="res://puzzle/puzzle_path_layer.gd" id="2_path_layer"]
-[ext_resource type="TileSet" path="res://data/tilesets/store_tileset.tres" id="3_4emnp"]
+[ext_resource type="TileSet" uid="uid://b0mmoa7lngv6b" path="res://data/tilesets/store_tileset.tres" id="3_4emnp"]
 [ext_resource type="PackedScene" uid="uid://bq1nk1kjn57b3" path="res://shared/exit_door.tscn" id="4_exit_door"]
 
 [node name="PuzzleGrid" type="Node2D" unique_id=1014108829]

@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwv4c6h4iplma"]
 
-[ext_resource type="Script" path="res://ui/storefront_backdrop.gd" id="1_backdrop_script"]
-[ext_resource type="Texture2D" path="res://assets/art/sign.png" id="2_sign"]
-[ext_resource type="Texture2D" path="res://assets/art/door-sploded.png" id="3_door_sploded"]
-[ext_resource type="Texture2D" path="res://assets/art/barricade.png" id="4_barricade"]
-[ext_resource type="Texture2D" path="res://assets/art/cone.png" id="5_cone"]
-[ext_resource type="SpriteFrames" path="res://data/sprites/zombie_sprite_frames.tres" id="6_zombie_frames"]
+[ext_resource type="Script" uid="uid://dhyhn350284sk" path="res://ui/storefront_backdrop.gd" id="1_backdrop_script"]
+[ext_resource type="Texture2D" uid="uid://cdh00bk1qernd" path="res://assets/art/sign.png" id="2_sign"]
+[ext_resource type="Texture2D" uid="uid://btusjte38gmh2" path="res://assets/art/door-sploded.png" id="3_door_sploded"]
+[ext_resource type="Texture2D" uid="uid://dug561spf5htb" path="res://assets/art/barricade.png" id="4_barricade"]
+[ext_resource type="Texture2D" uid="uid://qd2ag31lqc65" path="res://assets/art/cone.png" id="5_cone"]
+[ext_resource type="SpriteFrames" uid="uid://tnomrv7unuj3" path="res://data/sprites/zombie_sprite_frames.tres" id="6_zombie_frames"]
 
 [sub_resource type="Gradient" id="Gradient_sign_glow"]
-colors = PackedColorArray(0.85, 0.24, 0.05, 0.38, 0.45, 0.06, 0.02, 0.12, 0, 0, 0, 0)
 offsets = PackedFloat32Array(0, 0.45, 1)
+colors = PackedColorArray(0.85, 0.24, 0.05, 0.38, 0.45, 0.06, 0.02, 0.12, 0, 0, 0, 0)
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_sign_glow"]
 gradient = SubResource("Gradient_sign_glow")
@@ -19,7 +19,7 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(0.5, 0)
 
-[node name="StorefrontBackdrop" type="Control"]
+[node name="StorefrontBackdrop" type="Control" unique_id=860577745]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_backdrop_script")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=701803669]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -39,7 +39,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="StageViewportContainer" type="SubViewportContainer" parent="."]
+[node name="StageViewportContainer" type="SubViewportContainer" parent="." unique_id=1028733936]
 texture_filter = 1
 layout_mode = 1
 anchors_preset = 15
@@ -50,62 +50,62 @@ grow_vertical = 2
 mouse_filter = 2
 stretch = true
 
-[node name="StageViewport" type="SubViewport" parent="StageViewportContainer"]
+[node name="StageViewport" type="SubViewport" parent="StageViewportContainer" unique_id=836022210]
 handle_input_locally = false
 snap_2d_transforms_to_pixel = true
 canvas_item_default_texture_filter = 0
-size = Vector2i(640, 360)
+size = Vector2i(1920, 1080)
 size_2d_override = Vector2i(640, 360)
 size_2d_override_stretch = true
 render_target_update_mode = 4
 
-[node name="StageBackground" type="ColorRect" parent="StageViewportContainer/StageViewport"]
+[node name="StageBackground" type="ColorRect" parent="StageViewportContainer/StageViewport" unique_id=1652371765]
 offset_right = 640.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0, 0, 0, 1)
 
-[node name="StageRoot" type="Node2D" parent="StageViewportContainer/StageViewport"]
+[node name="StageRoot" type="Node2D" parent="StageViewportContainer/StageViewport" unique_id=1889568333]
 
-[node name="PropsLayer" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot"]
+[node name="PropsLayer" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot" unique_id=1687250121]
 unique_name_in_owner = true
 
-[node name="SplodedDoor" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+[node name="SplodedDoor" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer" unique_id=501738019]
 modulate = Color(0.55, 0.46, 0.48, 1)
 position = Vector2(320, 224)
 scale = Vector2(2, 2)
 texture = ExtResource("3_door_sploded")
 
-[node name="LeftBarricade" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+[node name="LeftBarricade" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer" unique_id=1125679564]
 modulate = Color(0.45, 0.39, 0.41, 1)
 position = Vector2(204, 236)
 scale = Vector2(2, 2)
 texture = ExtResource("4_barricade")
 
-[node name="RightBarricade" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+[node name="RightBarricade" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer" unique_id=633627362]
 modulate = Color(0.45, 0.39, 0.41, 1)
 position = Vector2(436, 238)
 scale = Vector2(2, 2)
 texture = ExtResource("4_barricade")
 flip_h = true
 
-[node name="LeftCone" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+[node name="LeftCone" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer" unique_id=231403509]
 modulate = Color(0.42, 0.35, 0.36, 1)
 position = Vector2(142, 260)
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("5_cone")
 
-[node name="RightCone" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer"]
+[node name="RightCone" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/PropsLayer" unique_id=223651037]
 modulate = Color(0.42, 0.35, 0.36, 1)
 position = Vector2(498, 262)
 rotation = 0.22
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("5_cone")
 
-[node name="ZombiesLayer" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot"]
+[node name="ZombiesLayer" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot" unique_id=343677160]
 unique_name_in_owner = true
 
-[node name="ZombieLeftFar" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+[node name="ZombieLeftFar" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer" unique_id=1277549550]
 unique_name_in_owner = true
 modulate = Color(0.3, 0.32, 0.28, 1)
 position = Vector2(66, 240)
@@ -114,7 +114,7 @@ sprite_frames = ExtResource("6_zombie_frames")
 animation = &"backdrop_side"
 flip_h = true
 
-[node name="ZombieLeftNear" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+[node name="ZombieLeftNear" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer" unique_id=1138086195]
 unique_name_in_owner = true
 modulate = Color(0.44, 0.43, 0.39, 1)
 position = Vector2(128, 262)
@@ -124,7 +124,7 @@ animation = &"backdrop_side"
 frame = 2
 flip_h = true
 
-[node name="ZombieRightFar" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+[node name="ZombieRightFar" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer" unique_id=1205480537]
 unique_name_in_owner = true
 modulate = Color(0.3, 0.32, 0.28, 1)
 position = Vector2(574, 242)
@@ -133,7 +133,7 @@ sprite_frames = ExtResource("6_zombie_frames")
 animation = &"backdrop_side"
 frame = 3
 
-[node name="ZombieDoorway" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer"]
+[node name="ZombieDoorway" type="AnimatedSprite2D" parent="StageViewportContainer/StageViewport/StageRoot/ZombiesLayer" unique_id=1732724134]
 unique_name_in_owner = true
 modulate = Color(0.5, 0.42, 0.42, 1)
 position = Vector2(320, 226)
@@ -141,20 +141,20 @@ scale = Vector2(1.6, 1.6)
 sprite_frames = ExtResource("6_zombie_frames")
 animation = &"backdrop_front"
 
-[node name="SignGroup" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot"]
+[node name="SignGroup" type="Node2D" parent="StageViewportContainer/StageViewport/StageRoot" unique_id=859719092]
 unique_name_in_owner = true
 
-[node name="SignGlow" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/SignGroup"]
+[node name="SignGlow" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/SignGroup" unique_id=1124639267]
 unique_name_in_owner = true
 position = Vector2(320, 128)
 scale = Vector2(1.6, 1.2)
 texture = SubResource("GradientTexture2D_sign_glow")
 
-[node name="SignSprite" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/SignGroup"]
+[node name="SignSprite" type="Sprite2D" parent="StageViewportContainer/StageViewport/StageRoot/SignGroup" unique_id=1160270417]
 position = Vector2(320, 124)
 scale = Vector2(2, 2)
 texture = ExtResource("2_sign")
 
-[node name="FlickerTimer" type="Timer" parent="."]
+[node name="FlickerTimer" type="Timer" parent="." unique_id=732859587]
 unique_name_in_owner = true
 one_shot = true

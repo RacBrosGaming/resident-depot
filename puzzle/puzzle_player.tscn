@@ -1,18 +1,17 @@
 [gd_scene format=3 uid="uid://qwffswvv0q2u"]
 
 [ext_resource type="Script" uid="uid://cwjlpfqfhmk8" path="res://puzzle/puzzle_player.gd" id="1_script"]
-[ext_resource type="SpriteFrames" path="res://data/sprites/puzzle_player_sprite_frames.tres" id="2_frames"]
+[ext_resource type="SpriteFrames" uid="uid://2gylshtol7kj" path="res://data/sprites/puzzle_player_sprite_frames.tres" id="2_frames"]
 [ext_resource type="PackedScene" uid="uid://7vf7n4p3fbc2" path="res://shared/health_component.tscn" id="3_health"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/cart.wav" id="4_cart_sfx"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/storage_dude_hurt_1.wav" id="5_hurt_1"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/storage_dude_hurt_2.wav" id="6_hurt_2"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/storage_dude_hurt_3.wav" id="7_hurt_3"]
+[ext_resource type="AudioStream" uid="uid://dtsb1qye6detl" path="res://assets/audio/sfx/cart.wav" id="4_cart_sfx"]
+[ext_resource type="AudioStream" uid="uid://dqby4lb1ljf26" path="res://assets/audio/sfx/storage_dude_hurt_1.wav" id="5_hurt_1"]
+[ext_resource type="AudioStream" uid="uid://blri6n5agb2jp" path="res://assets/audio/sfx/storage_dude_hurt_2.wav" id="6_hurt_2"]
+[ext_resource type="AudioStream" uid="uid://bebmog0nq5nqh" path="res://assets/audio/sfx/storage_dude_hurt_3.wav" id="7_hurt_3"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_foot"]
 radius = 8.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(20, 20)
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_hurt"]
 playback_mode = 2
@@ -23,7 +22,6 @@ stream_2/stream = ExtResource("7_hurt_3")
 
 [node name="PuzzlePlayer" type="CharacterBody2D" unique_id=542903729]
 collision_layer = 0
-collision_mask = 1
 motion_mode = 1
 script = ExtResource("1_script")
 
@@ -43,7 +41,6 @@ collision_mask = 24
 shape = SubResource("RectangleShape2D_hitbox")
 
 [node name="HealthComponent" parent="." unique_id=1871067774 instance=ExtResource("3_health")]
-max_health = 3
 
 [node name="HurtAudioPlayer" type="AudioStreamPlayer2D" parent="." unique_id=649709878]
 stream = SubResource("AudioStreamRandomizer_hurt")

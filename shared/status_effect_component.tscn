@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://l7083j0semjd"]
 
-[ext_resource type="Script" path="res://shared/status_effect_component.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cie1cimnt2b5a" path="res://shared/status_effect_component.gd" id="1_script"]
 
-[node name="StatusEffectComponent" type="Node"]
+[node name="StatusEffectComponent" type="Node" unique_id=1263829539]
 script = ExtResource("1_script")

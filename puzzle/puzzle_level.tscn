@@ -1,10 +1,10 @@
-[gd_scene format=4 uid="uid://oqswsftj5h6y"]
+[gd_scene format=3 uid="uid://oqswsftj5h6y"]
 
 [ext_resource type="Script" uid="uid://jp38da8or0lc" path="res://puzzle/puzzle_level.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://boi0um27upc0k" path="res://puzzle/puzzle_grid.tscn" id="2_grid"]
 [ext_resource type="PackedScene" uid="uid://qwffswvv0q2u" path="res://puzzle/puzzle_player.tscn" id="3_player"]
-[ext_resource type="Texture2D" path="res://assets/art/window.png" id="5_oxxbc"]
-[ext_resource type="Texture2D" path="res://assets/art/sign.png" id="6_lo1as"]
+[ext_resource type="Texture2D" uid="uid://bm7mki5iorhkw" path="res://assets/art/window.png" id="5_oxxbc"]
+[ext_resource type="Texture2D" uid="uid://cdh00bk1qernd" path="res://assets/art/sign.png" id="6_lo1as"]
 [ext_resource type="PackedScene" path="res://shared/pixel_camera.tscn" id="7_camera"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_win_0"]
@@ -83,7 +83,7 @@ animations = [{
 "duration": 6.0,
 "texture": SubResource("AtlasTexture_win_0")
 }],
-"loop": true,
+"loop": 1,
 "name": &"default",
 "speed": 4.0
 }]

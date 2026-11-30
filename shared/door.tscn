@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://df52okbl32nhb"]
 
 [ext_resource type="Script" uid="uid://w0pm1smw05aq" path="res://shared/door.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/door.png" id="2_door_tex"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/glass_door.wav" id="3_glass_door"]
+[ext_resource type="Texture2D" uid="uid://bbsy8easxyliw" path="res://assets/art/door.png" id="2_door_tex"]
+[ext_resource type="AudioStream" uid="uid://dunqxyqd60qja" path="res://assets/audio/sfx/glass_door.wav" id="3_glass_door"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mskt3"]
 atlas = ExtResource("2_door_tex")
@@ -28,7 +28,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_33y3a")
 }],
-"loop": false,
+"loop": 0,
 "name": &"open",
 "speed": 6.0
 }]
@@ -53,7 +53,7 @@ monitorable = false
 position = Vector2(0, -24)
 shape = SubResource("RectangleShape2D_detector")
 
-[node name="GraceTimer" type="Timer" parent="."]
+[node name="GraceTimer" type="Timer" parent="." unique_id=1439545329]
 wait_time = 0.25
 one_shot = true
 

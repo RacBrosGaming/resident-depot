@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bj882w0qwl3l"]
 
-[ext_resource type="Resource" path="res://data/attacks/bullet_sawblade.tres" id="1_215v2"]
+[ext_resource type="Resource" uid="uid://dfhg5txidno62" path="res://data/attacks/bullet_sawblade.tres" id="1_215v2"]
 [ext_resource type="Texture2D" uid="uid://dli6w7y703rjm" path="res://assets/art/towers/towers_small.png" id="2_d2gf6"]
 [ext_resource type="AudioStream" uid="uid://cbkul170g3n1y" path="res://assets/audio/sfx/saw.wav" id="3_7qp8l"]
 [ext_resource type="Texture2D" uid="uid://ck7g4rk03d08k" path="res://assets/art/towers/towers_crate_small.png" id="4_xb44s"]

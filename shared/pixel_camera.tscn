@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://doepgg1n7uu7o"]
 
-[ext_resource type="Script" path="res://shared/pixel_camera.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://okytuh5ylpic" path="res://shared/pixel_camera.gd" id="1_script"]
 
-[node name="PixelCamera" type="Camera2D"]
+[node name="PixelCamera" type="Camera2D" unique_id=816247616]
 anchor_mode = 0
 zoom = Vector2(3, 3)
 script = ExtResource("1_script")

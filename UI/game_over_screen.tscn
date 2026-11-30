@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://b2j5ewjf8h7ky" path="res://ui/game_over_screen.gd" id="1_game_over_script"]
 [ext_resource type="PackedScene" path="res://ui/storefront_backdrop.tscn" id="2_storefront_backdrop"]
-[ext_resource type="AudioStream" path="res://assets/audio/music/splash_theme.ogg" id="3_splash_theme"]
-[ext_resource type="AudioStream" path="res://assets/audio/sfx/zombie_groan_1.wav" id="4_zombie_groan"]
+[ext_resource type="AudioStream" uid="uid://4o1aqitf4jxy" path="res://assets/audio/music/splash_theme.ogg" id="3_splash_theme"]
+[ext_resource type="AudioStream" uid="uid://cwcnb2m7ect6s" path="res://assets/audio/sfx/zombie_groan_1.wav" id="4_zombie_groan"]
 
 [node name="GameOverScreen" type="Control" unique_id=2039768054]
 layout_mode = 3

@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://blwywhsrlcc50"]
 
-[ext_resource type="Script" path="res://shared/floating_text.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://id6so0d42vkc" path="res://shared/floating_text.gd" id="1_script"]
 
-[node name="FloatingText" type="Node2D"]
+[node name="FloatingText" type="Node2D" unique_id=884860402]
 z_index = 20
 z_as_relative = false
 scale = Vector2(0.33333334, 0.33333334)
 script = ExtResource("1_script")
 
-[node name="Label" type="Label" parent="."]
+[node name="Label" type="Label" parent="." unique_id=374463430]
 texture_filter = 2
 offset_left = -80.0
 offset_top = -12.0
@@ -16,7 +16,6 @@ offset_right = 80.0
 offset_bottom = 12.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 36
 horizontal_alignment = 1
 vertical_alignment = 1

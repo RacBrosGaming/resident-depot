@@ -1,14 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://oydhlpvaaje5"]
 
-[ext_resource type="Script" path="res://autoloads/scene_transition.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://xu7wtgrbv2s0" path="res://autoloads/scene_transition.gd" id="1_script"]
 
-[node name="SceneTransition" type="CanvasLayer"]
+[node name="SceneTransition" type="CanvasLayer" unique_id=144293772]
 process_mode = 3
 layer = 100
 visible = false
 script = ExtResource("1_script")
 
-[node name="FadeOverlay" type="ColorRect" parent="."]
+[node name="FadeOverlay" type="ColorRect" parent="." unique_id=1301687329]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

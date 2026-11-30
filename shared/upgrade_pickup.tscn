@@ -1,9 +1,12 @@
 [gd_scene format=3 uid="uid://c2do3ipwyevye"]
 
 [ext_resource type="Script" uid="uid://i7myq5q8n4wx" path="res://shared/upgrade_pickup.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/towers/towers_crate_small.png" id="2_dvuxa"]
+[ext_resource type="Texture2D" uid="uid://ck7g4rk03d08k" path="res://assets/art/towers/towers_crate_small.png" id="2_dvuxa"]
 [ext_resource type="PackedScene" uid="uid://cc5if1bddv77u" path="res://shared/focus_highlight_component.tscn" id="3_focus"]
-[ext_resource type="Script" path="res://shared/world_ui.gd" id="4_world_ui"]
+[ext_resource type="Script" uid="uid://nbterdfbac3v" path="res://shared/world_ui.gd" id="4_world_ui"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
+size = Vector2(36, 36)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
 content_margin_left = 4.0
@@ -17,9 +20,6 @@ border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.85, 0.9, 1, 0.55)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_pickup"]
-size = Vector2(36, 36)
-
 [node name="UpgradePickup" type="Node2D" unique_id=1998381683]
 script = ExtResource("1_script")
 
@@ -31,12 +31,13 @@ texture = ExtResource("2_dvuxa")
 hframes = 8
 frame = 2
 
-[node name="PickupArea" type="Area2D" parent="."]
+[node name="PickupArea" type="Area2D" parent="." unique_id=1751401798]
 collision_layer = 16
 collision_mask = 0
 monitoring = false
+monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PickupArea" unique_id=320660928]
 shape = SubResource("RectangleShape2D_pickup")
 
 [node name="UILayer" type="Node2D" parent="." unique_id=607254959]

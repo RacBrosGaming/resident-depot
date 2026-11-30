@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dnq6dedghl66s"]
 
 [ext_resource type="Script" uid="uid://cbghwj5vdohym" path="res://defense/upgrade_zone.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/pallet-boxes.png" id="2_cpjn0"]
+[ext_resource type="Texture2D" uid="uid://dvo7cb5tf3b1" path="res://assets/art/pallet-boxes.png" id="2_cpjn0"]
 
 [node name="UpgradeZone" type="Node2D" unique_id=1774873170]
 y_sort_enabled = true

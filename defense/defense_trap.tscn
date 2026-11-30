@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://cd0c5twypbcw7"]
 
 [ext_resource type="Script" uid="uid://ceiypfh4sngsw" path="res://defense/defense_trap.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/cone.png" id="2_d5k6l"]
+[ext_resource type="Texture2D" uid="uid://qd2ag31lqc65" path="res://assets/art/cone.png" id="2_d5k6l"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_trap"]
-size = Vector2(20, 20)
 
 [node name="DefenseTrap" type="Area2D" unique_id=945553696]
 collision_layer = 0
@@ -17,7 +16,7 @@ texture_filter = 1
 position = Vector2(0, -8)
 texture = ExtResource("2_d5k6l")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=927057039]
 visible = false
 texture_filter = 1
 position = Vector2(0, -8)
