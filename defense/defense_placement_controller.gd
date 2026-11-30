@@ -90,6 +90,8 @@ func setup(
 	if _player != null:
 		if not _player.interact_requested.is_connected(_on_player_interact_requested):
 			_player.interact_requested.connect(_on_player_interact_requested)
+		if not _player.attack_requested.is_connected(_on_player_attack_requested):
+			_player.attack_requested.connect(_on_player_attack_requested)
 		if not _player.break_mode_changed.is_connected(_on_player_break_mode_changed):
 			_player.break_mode_changed.connect(_on_player_break_mode_changed)
 		if not _player.break_requested.is_connected(_on_player_break_requested):
@@ -627,6 +629,16 @@ func _find_nearby_tower(world_pos: Vector2) -> Tower:
 	return best_tower
 
 
+func _on_player_attack_requested(world_pos: Vector2) -> void:
+	if _player == null or carried_item != null:
+		return
+	var nearby_pickup: Dictionary = _find_nearby_pickup(world_pos)
+	if nearby_pickup["zone"] != null and nearby_pickup["cell"] != Vector2i(-1, -1):
+		_handle_pickup_item(world_pos)
+		return
+	_player.perform_hammer_swing(true)
+
+
 func _on_player_break_requested(world_pos: Vector2) -> void:
 	if _player == null or carried_item != null:
 		return
@@ -647,15 +659,14 @@ func _on_player_break_action_requested(world_pos: Vector2, from_attack_key: bool
 			target_tower.break_tower()
 		return
 
-	if from_attack_key:
-		_player.perform_hammer_swing(true)
-		_player.exit_break_mode()
-		return
-
 	_player.exit_break_mode()
 	var nearby_pickup: Dictionary = _find_nearby_pickup(world_pos)
 	if nearby_pickup["zone"] != null and nearby_pickup["cell"] != Vector2i(-1, -1):
 		_handle_pickup_item(world_pos)
+		return
+
+	if from_attack_key:
+		_player.perform_hammer_swing(true)
 
 
 func _on_tower_broken(tower: Tower) -> void:

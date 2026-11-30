@@ -7,6 +7,8 @@ extends CharacterBody2D
 
 ## Emitted when the player presses defense_interact to pick up, place, or consume an item.
 signal interact_requested(world_pos: Vector2)
+## Emitted when the player presses defense_attack outside Break Mode with empty hands.
+signal attack_requested(world_pos: Vector2)
 ## Emitted when Break Mode is toggled on or off.
 signal break_mode_changed(active: bool)
 ## Emitted when the player presses defense_break outside Break Mode.
@@ -321,8 +323,10 @@ func _handle_action_inputs() -> void:
 		elif Input.is_action_just_pressed(&"defense_attack"):
 			if _is_break_mode:
 				break_action_requested.emit(global_position, true)
-			else:
+			elif attack_requested.get_connections().is_empty():
 				perform_hammer_swing(true)
+			else:
+				attack_requested.emit(global_position)
 
 
 func _get_effective_move_speed() -> float:
