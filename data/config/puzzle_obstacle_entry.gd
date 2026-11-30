@@ -1,3 +1,4 @@
+@tool
 class_name PuzzleObstacleEntry
 extends Resource
 ## Single store fixture definition used by PuzzleMazeGenerator to pack empty puzzle cells.

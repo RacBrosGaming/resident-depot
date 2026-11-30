@@ -1,3 +1,4 @@
+@tool
 class_name PuzzleMazeGenerator
 extends RefCounted
 ## Pure procedural maze and store-obstacle generator for PuzzleGrid.

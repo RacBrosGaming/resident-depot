@@ -1,3 +1,4 @@
+@tool
 class_name PuzzleObstacleCatalog
 extends Resource
 ## Data-driven catalog of store fixtures and barricade visuals for PuzzleGrid.
