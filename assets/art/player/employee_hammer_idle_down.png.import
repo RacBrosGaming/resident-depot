@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr6dhrkgp7vle"
-path="res://.godot/imported/employee_attack_left.png-922e7d4fa24106cd04b9457d1b6486b4.ctex"
+uid="uid://bmnf8156r0uk6"
+path="res://.godot/imported/employee_hammer_idle_down.png-676cfdcb7e99a78cfd09d50ce784ec4c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/player/employee_attack_left.png"
-dest_files=["res://.godot/imported/employee_attack_left.png-922e7d4fa24106cd04b9457d1b6486b4.ctex"]
+source_file="res://assets/art/player/employee_hammer_idle_down.png"
+dest_files=["res://.godot/imported/employee_hammer_idle_down.png-676cfdcb7e99a78cfd09d50ce784ec4c.ctex"]
 
 [params]
 

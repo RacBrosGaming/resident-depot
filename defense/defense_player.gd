@@ -167,6 +167,7 @@ func enter_break_mode() -> void:
 		return
 	_is_break_mode = true
 	_apply_carried_tag_label()
+	_swap_hammer_animation_variant()
 	break_mode_changed.emit(true)
 
 
@@ -176,6 +177,7 @@ func exit_break_mode() -> void:
 		return
 	_is_break_mode = false
 	_apply_carried_tag_label()
+	_swap_hammer_animation_variant()
 	break_mode_changed.emit(false)
 
 
@@ -540,20 +542,61 @@ func _play_attack_animation() -> void:
 		sprite.frame_progress = 0.0
 
 
+func _strip_hammer_prefix(anim_name: StringName) -> StringName:
+	var anim_str: String = String(anim_name)
+	if anim_str.begins_with("hammer_"):
+		return StringName(anim_str.substr(7))
+	return anim_name
+
+
+func _resolve_movement_animation(base_anim: StringName) -> StringName:
+	if _is_break_mode and sprite != null and sprite.sprite_frames != null:
+		var hammer_anim: StringName = StringName("hammer_" + String(base_anim))
+		if sprite.sprite_frames.has_animation(hammer_anim):
+			return hammer_anim
+	return base_anim
+
+
+func _swap_hammer_animation_variant() -> void:
+	if sprite == null or sprite.sprite_frames == null or _state == State.ATTACKING:
+		return
+	var base_anim: StringName = _strip_hammer_prefix(sprite.animation)
+	var target_anim: StringName = _resolve_movement_animation(base_anim)
+	if target_anim == sprite.animation or not sprite.sprite_frames.has_animation(target_anim):
+		return
+	var prev_frame: int = sprite.frame
+	var prev_progress: float = sprite.frame_progress
+	var was_playing: bool = sprite.is_playing()
+	sprite.play(target_anim)
+	var frame_count: int = sprite.sprite_frames.get_frame_count(target_anim)
+	if frame_count > 0:
+		sprite.set_frame_and_progress(mini(prev_frame, frame_count - 1), prev_progress)
+	if not was_playing:
+		sprite.pause()
+
+
 func _update_animation(is_moving: bool) -> void:
 	if sprite == null or sprite.sprite_frames == null or _state == State.ATTACKING:
 		return
 
-	var target_anim: StringName
+	var base_anim: StringName
 	if absf(facing_direction.x) > absf(facing_direction.y):
-		target_anim = &"walk_left" if is_moving else &"idle_left"
+		base_anim = &"walk_left" if is_moving else &"idle_left"
 		sprite.flip_h = facing_direction.x > 0.0
 	else:
 		sprite.flip_h = false
 		if facing_direction.y < 0.0:
-			target_anim = &"walk_up" if is_moving else &"idle_up"
+			base_anim = &"walk_up" if is_moving else &"idle_up"
 		else:
-			target_anim = &"walk_down" if is_moving else &"idle_down"
+			base_anim = &"walk_down" if is_moving else &"idle_down"
 
+	var target_anim: StringName = _resolve_movement_animation(base_anim)
 	if sprite.sprite_frames.has_animation(target_anim) and (sprite.animation != target_anim or not sprite.is_playing()):
+		var preserve_frame: bool = _strip_hammer_prefix(sprite.animation) == base_anim and sprite.is_playing()
+		var prev_frame: int = sprite.frame
+		var prev_progress: float = sprite.frame_progress
 		sprite.play(target_anim)
+		if preserve_frame:
+			var frame_count: int = sprite.sprite_frames.get_frame_count(target_anim)
+			if frame_count > 0:
+				sprite.set_frame_and_progress(mini(prev_frame, frame_count - 1), prev_progress)
